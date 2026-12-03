@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -8,19 +7,20 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 *{box-sizing:border-box}
-  .hidden{display:none!important}
+.hidden{display:none!important}
 body{margin:0;padding:18px;background:#09291f;color:#fff;font-family:Arial,sans-serif}
 h1{text-align:center;color:#f2cc70}
 .panel{background:#123b2d;border:1px solid #d9ad53;border-radius:15px;padding:16px;margin:14px 0}
 input,button{width:100%;padding:14px;margin:6px 0;border-radius:10px;font-size:17px}
 input{background:#fff;color:#111;border:0}
-button{background:#d9ad53;color:#171717;border:0;font-weight:bold}
+button{background:#d9ad53;color:#171717;border:0;font-weight:bold;cursor:pointer}
+button.secondary{background:#235c49;color:#fff;border:1px solid #d9ad53}
 button:disabled{opacity:.5}
 .players{display:grid;grid-template-columns:1fr 1fr;gap:9px}
 .player{background:#102d25;border:1px solid #398b70;border-radius:10px;padding:12px}
 .small{color:#b9d4c8;font-size:13px}
 #message{padding:10px;color:#ffe08a;white-space:pre-wrap}
-#cards{font-size:25px;text-align:center;letter-spacing:5px}
+#cards{font-size:25px;text-align:center;letter-spacing:5px;padding:10px}
 </style>
 </head>
 <body>
@@ -29,7 +29,7 @@ button:disabled{opacity:.5}
 <div class="panel" id="loginPanel">
 <h3>دخول اللعبة</h3>
 <input id="name" placeholder="اكتب اسمك">
-  <button onclick="window.loginGame()">دخول</button>
+<button onclick="window.loginGame()">دخول</button>
 </div>
 
 <div class="panel hidden" id="homePanel">
@@ -46,9 +46,10 @@ button:disabled{opacity:.5}
 <p>رمز الغرفة:</p>
 <h1 id="code"></h1>
 <p id="roomStatus">بانتظار اللاعبين</p>
+<button class="secondary" onclick="refreshRoom()">تحديث قائمة اللاعبين</button>
 <h3>اللاعبون</h3>
 <div class="players" id="players"></div>
-  <button id="startGameBtn" class="hidden" onclick="startGame()">بدء اللعبة ♠️</button>
+<button id="startGameBtn" class="hidden" onclick="startGame()">بدء اللعبة ♠️</button>
 <p class="small">كل لاعب يرى أوراقه الخاصة فقط.</p>
 <h3>أوراقك</h3>
 <div id="cards">بانتظار بدء اللعب</div>
@@ -57,81 +58,76 @@ button:disabled{opacity:.5}
 </div>
 
 <script>
-const SUPABASE_URL = "https://msyyzlwazqsglvgkffyr.supabase.co"; 
-  const SUPABASE_KEY = "sb_publishable_n_jjV1oEsLZevdF7o8VrJQ_rbxgzwX6";
+const SUPABASE_URL = "https://msyyzlwazqsglvgkffyr.supabase.co";
+const SUPABASE_KEY = "sb_publishable_n_jjV1oEsLZevdF7o8VrJQ_rbxgzwX6";
 
-const db = window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
-let user=null, playerName="", room=null, myPlayer=null;
-let roomChannel=null, playersChannel=null;
+let user = null, playerName = "", room = null, myPlayer = null;
+let roomChannel = null;
 
 const $ = id => document.getElementById(id);
-function show(id){$(id).classList.remove("hidden")}
-function hide(id){$(id).classList.add("hidden")}
-function say(t){$("message").textContent=t}
+function show(id){ $(id).classList.remove("hidden"); }
+function hide(id){ $(id).classList.add("hidden"); }
+function say(t){ $("message").textContent = t; }
 
 window.loginGame = async function(){
-  playerName=$("name").value.trim();
-  if(!playerName)return alert("اكتب اسمك أولاً");
+  playerName = $("name").value.trim();
+  if(!playerName) return alert("اكتب اسمك أولاً");
   say("جاري تسجيل الدخول...");
-  const {data,error}=await db.auth.signInAnonymously();
-  if(error){alert("تعذر الدخول: "+error.message);return}
-  user=data.user;
+  const { data, error } = await db.auth.signInAnonymously();
+  if(error){ alert("تعذر الدخول: " + error.message); return; }
+  user = data.user;
   hide("loginPanel");
   show("homePanel");
   say("");
-}
+};
 
 function makeCode(){
-  return Math.random().toString(36).substring(2,7).toUpperCase();
+  return Math.random().toString(36).substring(2, 7).toUpperCase();
 }
 
 async function createRoom(){
-  if(!user)return;
-  const code=makeCode();
-  const {data,error}=await db.from("mdk_rooms").insert({
-    room_code:code,
-    room_name:$("roomName").value.trim()||"مداقش خالد",
-    host_id:user.id,
-    status:"waiting",
-    game_state:{round:1,started:false}
+  if(!user) return;
+  const code = makeCode();
+  const { data, error } = await db.from("mdk_rooms").insert({
+    room_code: code,
+    room_name: $("roomName").value.trim() || "مداقش خالد",
+    host_id: user.id,
+    status: "waiting",
+    game_state: { round: 1, started: false }
   }).select().single();
 
-  if(error){alert("تعذر إنشاء الغرفة: "+error.message);return}
-  room=data;
-  const joined=await addPlayer();
-  if(joined)await openRoom();
+  if(error){ alert("تعذر إنشاء الغرفة: " + error.message); return; }
+  room = data;
+  const joined = await addPlayer();
+  if(joined) await openRoom();
 }
 
 async function joinRoom(){
-  if(!user){
-  alert("المستخدم غير مسجل الدخول");
-  return;
-}
-  const code=$("roomCode").value.trim().toUpperCase();
-  if(!code)return alert("اكتب رمز الغرفة");
-  const {data,error}=await db.from("mdk_rooms")
-    .select("*").eq("room_code",code).maybeSingle();
+  if(!user){ alert("المستخدم غير مسجل الدخول"); return; }
+  const code = $("roomCode").value.trim().toUpperCase();
+  if(!code) return alert("اكتب رمز الغرفة");
 
-  if(error||!data){alert("الغرفة غير موجودة أو لا يمكن الوصول إليها");return}
-  if(data.status!=="waiting"){alert("اللعبة بدأت أو الغرفة مغلقة");return}
-  room=data;
-  const joined=await addPlayer();
-  if(joined)await openRoom();
+  const { data, error } = await db.from("mdk_rooms")
+    .select("*").eq("room_code", code).maybeSingle();
+
+  if(error || !data){ alert("الغرفة غير موجودة أو لا يمكن الوصول إليها"); return; }
+  if(data.status !== "waiting"){ alert("اللعبة بدأت أو الغرفة مغلقة"); return; }
+
+  room = data;
+  const joined = await addPlayer();
+  if(joined) await openRoom();
 }
 
-  
 async function addPlayer(){
-
-  const {data:{user:authUser},error:authError} =
-    await db.auth.getUser();
-
+  const { data: { user: authUser }, error: authError } = await db.auth.getUser();
   if(authError || !authUser || authUser.id !== user?.id){
     alert("تعذر التحقق من هوية المستخدم");
     return false;
   }
 
-  const {data,error} = await db.rpc("mdk_join_room",{
+  const { data, error } = await db.rpc("mdk_join_room", {
     p_room_id: room.id,
     p_player_name: playerName
   });
@@ -148,99 +144,133 @@ async function addPlayer(){
 async function openRoom(){
   hide("homePanel");
   show("gamePanel");
-  $("roomTitle").textContent=room.room_name;
-  $("code").textContent=room.room_code;
+  $("roomTitle").textContent = room.room_name;
+  $("code").textContent = room.room_code;
+  $("cards").textContent = "بانتظار بدء اللعب";
   await refreshRoom();
+  if(room.status === "playing") await loadMyCards();
   subscribeRoom();
+  // إعادة مزامنة سريعة بعد ثانية لضمان التقاط أي دخول متزامن
+  setTimeout(() => { if(room) refreshRoom(); }, 1000);
 }
 
 async function refreshRoom(){
-  const {data,error}=await db.from("mdk_players")
-    .select("player_number,player_name,team_number,score,is_connected")
-    .eq("room_id",room.id).order("player_number");
+  if(!room || !user) return;
 
-  if(error){say("تعذر تحديث اللاعبين: "+error.message);return}
-  $("players").innerHTML="";
-  data.forEach(p=>{
-    const div=document.createElement("div");
-    div.className="player";
-    div.innerHTML=
-      "<b>اللاعب "+p.player_number+"</b><br>"+
-      p.player_name+"<br>"+
-      "<span class='small'>الفريق "+p.team_number+
-      " | النقاط: "+p.score+
-      " | "+(p.is_connected?"متصل":"غير متصل")+"</span>";
+  // تحديث بيانات الغرفة أيضاً تحسباً لتغير الحالة أو المضيف
+  const { data: freshRoom } = await db.from("mdk_rooms")
+    .select("*").eq("id", room.id).maybeSingle();
+  if(freshRoom) room = freshRoom;
+
+  const { data, error } = await db.from("mdk_players")
+    .select("player_number,player_name,team_number,score,is_connected")
+    .eq("room_id", room.id).order("player_number");
+
+  if(error){ say("تعذر تحديث اللاعبين: " + error.message); return; }
+
+  const playersList = Array.isArray(data) ? data : [];
+  $("players").innerHTML = "";
+  playersList.forEach(p => {
+    const div = document.createElement("div");
+    div.className = "player";
+    div.innerHTML =
+      "<b>اللاعب " + p.player_number + "</b><br>" +
+      p.player_name + "<br>" +
+      "<span class='small'>الفريق " + p.team_number +
+      " | النقاط: " + p.score +
+      " | " + (p.is_connected ? "متصل" : "غير متصل") + "</span>";
     $("players").appendChild(div);
   });
 
-  $("roomStatus").textContent=data.length+" من 6 لاعبين";
-    const startBtn = $("startGameBtn");
-  startBtn.classList.toggle("hidden", !(room.status === "waiting" && room.host_id === user.id && data.length === 6));
+  $("roomStatus").textContent = playersList.length + " من 6 لاعبين" + (room.status === "playing" ? " — اللعبة جارية" : "");
+  const isHost = String(room.host_id) === String(user.id);
+  const startBtn = $("startGameBtn");
+  startBtn.classList.toggle("hidden", !(room.status === "waiting" && isHost && playersList.length === 6));
+}
+
+async function loadMyCards(){
+  if(!room || !user) return;
+
+  const { data, error } = await db.from("mdk_players")
+    .select("cards")
+    .eq("room_id", room.id)
+    .eq("user_id", user.id)
+    .maybeSingle();
+
+  if(error){
+    say("تعذر جلب الأوراق: " + error.message);
+    return;
+  }
+
+  if(!data || !data.cards || data.cards.length === 0){
+    $("cards").textContent = "لا توجد أوراق بعد";
+    return;
+  }
+
+  $("cards").textContent = Array.isArray(data.cards) ? data.cards.join(" ") : String(data.cards);
 }
 
 function subscribeRoom(){
-  if(roomChannel)db.removeChannel(roomChannel);
-  roomChannel=db.channel("room-"+room.id)
-    .on("postgres_changes",{
-      event:"*",schema:"public",table:"mdk_players",
-      filter:"room_id=eq."+room.id
-    },()=>refreshRoom())
-    .on("postgres_changes",{
-      event:"UPDATE",schema:"public",table:"mdk_rooms",
-      filter:"id=eq."+room.id
-    },payload=>{
-      room=payload.new;
-      refreshRoom();
+  if(roomChannel){
+    db.removeChannel(roomChannel);
+    roomChannel = null;
+  }
+  roomChannel = db.channel("room-" + room.id + "-" + user.id.slice(0, 6))
+    .on("postgres_changes", {
+      event: "*", schema: "public", table: "mdk_players",
+      filter: "room_id=eq." + room.id
+    }, async () => {
+      await refreshRoom();
+      if(room?.status === "playing") await loadMyCards();
+    })
+    .on("postgres_changes", {
+      event: "UPDATE", schema: "public", table: "mdk_rooms",
+      filter: "id=eq." + room.id
+    }, async payload => {
+      const prevStatus = room?.status;
+      room = payload.new;
+      await refreshRoom();
+      if(room.status === "playing" && prevStatus !== "playing"){
+        await loadMyCards();
+      }
     }).subscribe();
 }
 
+async function startGame(){
+  if(!room || !user) return;
+  if(String(room.host_id) !== String(user.id)) return alert("مالك الغرفة فقط يستطيع بدء اللعبة");
+  if(room.status !== "waiting") return alert("اللعبة بدأت بالفعل");
 
-  async function startGame(){
-if(!room || !user) return;
-
-if(room.host_id !== user.id){
-  return alert("مالك الغرفة فقط يستطيع بدء اللعبة");
-}
-
-if(room.status !== "waiting"){
-  return alert("اللعبة بدأت بالفعل");
-}
-  const {data,error}=await db.rpc("mdk_start_game",{
-    p_room_id:room.id
+  const { data, error } = await db.rpc("mdk_start_game", {
+    p_room_id: room.id
   });
 
-  if(error){
-    return alert("تعذر بدء اللعبة وتوزيع الأوراق: "+error.message);
-  }
+  if(error) return alert("تعذر بدء اللعبة وتوزيع الأوراق: " + error.message);
+  if(!data || data.ok !== true) return alert("لم يتم بدء اللعبة: " + JSON.stringify(data));
 
-  if(!data || data.ok !== true){
-    return alert("لم يتم بدء اللعبة: "+JSON.stringify(data));
-  }
-
-  room.status="playing";
+  room.status = "playing";
   await refreshRoom();
   await loadMyCards();
   alert("بدأت اللعبة وتم توزيع الأوراق!");
 }
 
-  async function leaveRoom(){
-  if(myPlayer){
+async function leaveRoom(){
+  if(myPlayer && room && user){
     await db.from("mdk_players")
-      .update({is_connected:false})
-      .eq("room_id",room.id).eq("user_id",user.id);
+      .update({ is_connected: false })
+      .eq("room_id", room.id).eq("user_id", user.id);
   }
-  if(roomChannel)await db.removeChannel(roomChannel);
-  room=null;myPlayer=null;
-  hide("gamePanel");show("homePanel");
+  if(roomChannel){
+    await db.removeChannel(roomChannel);
+    roomChannel = null;
+  }
+  room = null; myPlayer = null;
+  hide("gamePanel"); show("homePanel");
 }
 
-window.addEventListener("beforeunload",()=>{
-  if(roomChannel)db.removeChannel(roomChannel);
+window.addEventListener("beforeunload", () => {
+  if(roomChannel) db.removeChannel(roomChannel);
 });
 </script>
-
-<style>
-.hidden{display:none!important}
-</style>
 </body>
 </html>

@@ -194,46 +194,35 @@ function subscribeRoom(){
     }).subscribe();
 }
 
-async function startGame(){
-  if(!room || !user) return;
 
-  if(room.host_id !== user.id){
-    return alert("فقط مالك الغرفة يستطيع بدء اللعبة");
-  }
+  async function startGame(){
+if(!room || !user) return;
 
-  if(room.status !== "waiting"){
-    return alert("اللعبة بدأت بالفعل");
-  }
-
-  const {data:players,error:playersError}=await db
-    .from("mdk_players")
-    .select("id")
-    .eq("room_id",room.id);
-
-  if(playersError) return alert("تعذر التحقق من اللاعبين: "+playersError.message);
-
-  if(players.length !== 6){
-    return alert("يجب اكتمال دخول 6 لاعبين أولاً");
-  }
-
-  const {data,error}=await db
-    .from("mdk_rooms")
-    .update({
-      status:"playing",
-      game_state:{round:1,started:true}
-    })
-    .eq("id",room.id)
-    .eq("host_id",user.id)
-    .eq("status","waiting")
-    .select()
-    .single();
-
-  if(error) return alert("تعذر بدء اللعبة: "+error.message);
-
-  room=data;
-  await refreshRoom();
-  alert("بدأت اللعبة!");
+if(room.host_id !== user.id){
+  return alert("مالك الغرفة فقط يستطيع بدء اللعبة");
 }
+
+if(room.status !== "waiting"){
+  return alert("اللعبة بدأت بالفعل");
+}
+  const {data,error}=await db.rpc("mdk_start_game",{
+    p_room_id:room.id
+  });
+
+  if(error){
+    return alert("تعذر بدء اللعبة وتوزيع الأوراق: "+error.message);
+  }
+
+  if(!data || data.ok !== true){
+    return alert("لم يتم بدء اللعبة: "+JSON.stringify(data));
+  }
+
+  room.status="playing";
+  await refreshRoom();
+  await loadMyCards();
+  alert("بدأت اللعبة وتم توزيع الأوراق!");
+}
+
   async function leaveRoom(){
   if(myPlayer){
     await db.from("mdk_players")

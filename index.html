@@ -174,6 +174,8 @@ async function refreshRoom(){
   });
 
   $("roomStatus").textContent=data.length+" من 6 لاعبين";
+    const startBtn = $("startGameBtn");
+  startBtn.classList.toggle("hidden", !(room.status === "waiting" && room.host_id === user.id && data.length === 6));
 }
 
 function subscribeRoom(){
@@ -188,11 +190,51 @@ function subscribeRoom(){
       filter:"id=eq."+room.id
     },payload=>{
       room=payload.new;
-      $("roomStatus").textContent="تم تحديث حالة الغرفة";
+      refreshRoom();
     }).subscribe();
 }
 
-async function leaveRoom(){
+async function startGame(){
+  if(!room || !user) return;
+
+  if(room.host_id !== user.id){
+    return alert("فقط مالك الغرفة يستطيع بدء اللعبة");
+  }
+
+  if(room.status !== "waiting"){
+    return alert("اللعبة بدأت بالفعل");
+  }
+
+  const {data:players,error:playersError}=await db
+    .from("mdk_players")
+    .select("id")
+    .eq("room_id",room.id);
+
+  if(playersError) return alert("تعذر التحقق من اللاعبين: "+playersError.message);
+
+  if(players.length !== 6){
+    return alert("يجب اكتمال دخول 6 لاعبين أولاً");
+  }
+
+  const {data,error}=await db
+    .from("mdk_rooms")
+    .update({
+      status:"playing",
+      game_state:{round:1,started:true}
+    })
+    .eq("id",room.id)
+    .eq("host_id",user.id)
+    .eq("status","waiting")
+    .select()
+    .single();
+
+  if(error) return alert("تعذر بدء اللعبة: "+error.message);
+
+  room=data;
+  await refreshRoom();
+  alert("بدأت اللعبة!");
+}
+  async function leaveRoom(){
   if(myPlayer){
     await db.from("mdk_players")
       .update({is_connected:false})

@@ -271,6 +271,21 @@ async function leaveRoom(){
 window.addEventListener("beforeunload", () => {
   if(roomChannel) db.removeChannel(roomChannel);
 });
+  window.mdkStartGame = (roomId) =>
+  db.rpc('mdk_start_game', { p_room_id: roomId });
+
+window.mdkResolveRound = (roomId, bidAmount, marketHolderNum, challengerNums = [], giftAllocations = {}) =>
+  db.rpc('mdk_resolve_round', {
+    p_room_id: roomId,
+    p_bid_amount: bidAmount,
+    p_market_holder_num: marketHolderNum,
+    p_challenger_nums: challengerNums,
+    p_gift_allocations: giftAllocations
+  });
+
+window.mdkNextRound = (roomId) =>
+  db.rpc('mdk_next_round', { p_room_id: roomId });
+
 </script>
 </body>
 </html>

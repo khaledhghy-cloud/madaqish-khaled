@@ -11,8 +11,8 @@
 body{margin:0;padding:18px;background:#09291f;color:#fff;font-family:Arial,sans-serif}
 h1{text-align:center;color:#f2cc70}
 .panel{background:#123b2d;border:1px solid #d9ad53;border-radius:15px;padding:16px;margin:14px 0}
-input,button{width:100%;padding:14px;margin:6px 0;border-radius:10px;font-size:17px}
-input{background:#fff;color:#111;border:0}
+input,button,select{width:100%;padding:14px;margin:6px 0;border-radius:10px;font-size:17px}
+input,select{background:#fff;color:#111;border:0}
 button{background:#d9ad53;color:#171717;border:0;font-weight:bold;cursor:pointer}
 button.secondary{background:#235c49;color:#fff;border:1px solid #d9ad53}
 button:disabled{opacity:.5}
@@ -21,6 +21,7 @@ button:disabled{opacity:.5}
 .small{color:#b9d4c8;font-size:13px}
 #message{padding:10px;color:#ffe08a;white-space:pre-wrap}
 #cards{font-size:25px;text-align:center;letter-spacing:5px;padding:10px}
+.round-box{background:#102d25;border:1px dashed #d9ad53;border-radius:12px;padding:12px;margin:12px 0}
 </style>
 </head>
 <body>
@@ -47,12 +48,33 @@ button:disabled{opacity:.5}
 <h1 id="code"></h1>
 <p id="roomStatus">بانتظار اللاعبين</p>
 <button class="secondary" onclick="refreshRoom()">تحديث قائمة اللاعبين</button>
+
 <h3>اللاعبون</h3>
 <div class="players" id="players"></div>
+
 <button id="startGameBtn" class="hidden" onclick="startGame()">بدء اللعبة ♠️</button>
+
 <p class="small">كل لاعب يرى أوراقه الخاصة فقط.</p>
 <h3>أوراقك</h3>
 <div id="cards">بانتظار بدء اللعب</div>
+
+<div id="hostRoundControls" class="round-box hidden">
+<h3>إدارة الجولة (مالك الغرفة)</h3>
+<input id="bidAmount" type="number" min="1" placeholder="قيمة المزايدة (مثال: 15)">
+<select id="marketHolderNum">
+  <option value="1">ماسك السوق: اللاعب 1</option>
+  <option value="2">ماسك السوق: اللاعب 2</option>
+  <option value="3">ماسك السوق: اللاعب 3</option>
+  <option value="4">ماسك السوق: اللاعب 4</option>
+  <option value="5">ماسك السوق: اللاعب 5</option>
+  <option value="6">ماسك السوق: اللاعب 6</option>
+</select>
+<input id="challengerNums" placeholder="أرقام المداقشين مفصولة بفاصلة (مثال: 2,4 أو اتركه فارغاً)">
+<input id="giftAllocations" placeholder='توزيع النقاط/الهدايا JSON (مثال: {"3": 5})'>
+<button onclick="resolveRound()">حسم الجولة وتحديث النقاط</button>
+<button id="nextRoundBtn" class="secondary" onclick="nextRound()">الجولة التالية ⏭️</button>
+</div>
+
 <div id="message"></div>
 <button onclick="leaveRoom()">مغادرة الغرفة</button>
 </div>
@@ -150,25 +172,25 @@ async function openRoom(){
   await refreshRoom();
   if(room.status === "playing") await loadMyCards();
   subscribeRoom();
-  // إعادة مزامنة سريعة بعد ثانية لضمان التقاط أي دخول متزامن
   setTimeout(() => { if(room) refreshRoom(); }, 1000);
 }
 
 async function refreshRoom(){
   if(!room || !user) return;
 
-  // تحديث بيانات الغرفة أيضاً تحسباً لتغير الحالة أو المضيف
   const { data: freshRoom } = await db.from("mdk_rooms")
     .select("*").eq("id", room.id).maybeSingle();
   if(freshRoom) room = freshRoom;
 
   const { data, error } = await db.from("mdk_players")
-    .select("player_number,player_name,team_number,score,is_connected")
+    .select("id,player_number,player_name,team_number,score,is_connected,user_id")
     .eq("room_id", room.id).order("player_number");
 
   if(error){ say("تعذر تحديث اللاعبين: " + error.message); return; }
 
   const playersList = Array.isArray(data) ? data : [];
+  myPlayer = playersList.find(p => String(p.user_id) === String(user.id)) || myPlayer;
+
   $("players").innerHTML = "";
   playersList.forEach(p => {
     const div = document.createElement("div");
@@ -182,32 +204,49 @@ async function refreshRoom(){
     $("players").appendChild(div);
   });
 
-  $("roomStatus").textContent = playersList.length + " من 6 لاعبين" + (room.status === "playing" ? " — اللعبة جارية" : "");
+  const roundNum = room.game_state?.round ?? 1;
+  const starterNum = room.game_state?.starter_player ?? "";
+  const extraInfo = room.status === "playing"
+    ? ` — اللعبة جارية (الجولة ${roundNum}${starterNum ? ` | البادئ: اللاعب ${starterNum}` : ""})`
+    : "";
+
+  $("roomStatus").textContent = playersList.length + " من 6 لاعبين" + extraInfo;
+
   const isHost = String(room.host_id) === String(user.id);
-  const startBtn = $("startGameBtn");
-  startBtn.classList.toggle("hidden", !(room.status === "waiting" && isHost && playersList.length === 6));
+  $("startGameBtn").classList.toggle("hidden", !(room.status === "waiting" && isHost && playersList.length === 6));
+  $("hostRoundControls").classList.toggle("hidden", !(room.status === "playing" && isHost));
+}
+
+function formatCards(rawCards){
+  if(!rawCards) return "";
+  if(Array.isArray(rawCards)) return rawCards.join(" ");
+  if(typeof rawCards === "object") return Object.values(rawCards).join(" ");
+  return String(rawCards);
 }
 
 async function loadMyCards(){
   if(!room || !user) return;
 
-  const { data, error } = await db.from("mdk_players")
+  const targetPlayerId = myPlayer?.id;
+  let query = db.from("mdk_private_cards")
     .select("cards")
-    .eq("room_id", room.id)
-    .eq("user_id", user.id)
-    .maybeSingle();
+    .eq("room_id", room.id);
+
+  if(targetPlayerId){
+    query = query.eq("player_id", targetPlayerId);
+  } else {
+    query = query.eq("user_id", user.id);
+  }
+
+  const { data, error } = await query.maybeSingle();
 
   if(error){
     say("تعذر جلب الأوراق: " + error.message);
     return;
   }
 
-  if(!data || !data.cards || data.cards.length === 0){
-    $("cards").textContent = "لا توجد أوراق بعد";
-    return;
-  }
-
-  $("cards").textContent = Array.isArray(data.cards) ? data.cards.join(" ") : String(data.cards);
+  const formatted = formatCards(data?.cards);
+  $("cards").textContent = formatted || "لا توجد أوراق بعد";
 }
 
 function subscribeRoom(){
@@ -221,6 +260,11 @@ function subscribeRoom(){
       filter: "room_id=eq." + room.id
     }, async () => {
       await refreshRoom();
+    })
+    .on("postgres_changes", {
+      event: "*", schema: "public", table: "mdk_private_cards",
+      filter: "room_id=eq." + room.id
+    }, async () => {
       if(room?.status === "playing") await loadMyCards();
     })
     .on("postgres_changes", {
@@ -230,28 +274,98 @@ function subscribeRoom(){
       const prevStatus = room?.status;
       room = payload.new;
       await refreshRoom();
-      if(room.status === "playing" && prevStatus !== "playing"){
+      if(room.status === "playing"){
         await loadMyCards();
+      } else if(prevStatus === "playing" && room.status !== "playing"){
+        $("cards").textContent = "بانتظار بدء اللعب";
       }
     }).subscribe();
 }
+
+window.mdkStartGame = (roomId) =>
+  db.rpc("mdk_start_game", { p_room_id: roomId });
+
+window.mdkResolveRound = (roomId, bidAmount, marketHolderNum, challengerNums = [], giftAllocations = {}) =>
+  db.rpc("mdk_resolve_round", {
+    p_room_id: roomId,
+    p_bid_amount: bidAmount,
+    p_market_holder_num: marketHolderNum,
+    p_challenger_nums: challengerNums,
+    p_gift_allocations: giftAllocations
+  });
+
+window.mdkNextRound = (roomId) =>
+  db.rpc("mdk_next_round", { p_room_id: roomId });
 
 async function startGame(){
   if(!room || !user) return;
   if(String(room.host_id) !== String(user.id)) return alert("مالك الغرفة فقط يستطيع بدء اللعبة");
   if(room.status !== "waiting") return alert("اللعبة بدأت بالفعل");
 
-  const { data, error } = await db.rpc("mdk_start_game", {
-    p_room_id: room.id
-  });
+  const { data, error } = await window.mdkStartGame(room.id);
 
   if(error) return alert("تعذر بدء اللعبة وتوزيع الأوراق: " + error.message);
-  if(!data || data.ok !== true) return alert("لم يتم بدء اللعبة: " + JSON.stringify(data));
+  if(data && data.ok === false) return alert("لم يتم بدء اللعبة: " + JSON.stringify(data));
 
   room.status = "playing";
   await refreshRoom();
   await loadMyCards();
-  alert("بدأت اللعبة وتم توزيع الأوراق!");
+  say("بدأت اللعبة وتم توزيع الأوراق!");
+}
+
+async function resolveRound(){
+  if(!room || !user) return;
+  if(String(room.host_id) !== String(user.id)) return alert("مالك الغرفة فقط يستطيع حسم الجولة");
+
+  const bidAmount = Number($("bidAmount").value);
+  const marketHolderNum = Number($("marketHolderNum").value);
+
+  if(!Number.isFinite(bidAmount) || bidAmount <= 0){
+    return alert("أدخل قيمة مزايدة صحيحة");
+  }
+
+  const rawChallengers = $("challengerNums").value.trim();
+  const challengerNums = rawChallengers
+    ? rawChallengers.split(",").map(n => Number(n.trim())).filter(n => Number.isInteger(n) && n >= 1 && n <= 6)
+    : [];
+
+  let giftAllocations = {};
+  const rawGifts = $("giftAllocations").value.trim();
+  if(rawGifts){
+    try {
+      giftAllocations = JSON.parse(rawGifts);
+    } catch {
+      return alert('صيغة JSON للهدايا غير صحيحة، مثال: {"3": 5}');
+    }
+  }
+
+  const { data, error } = await window.mdkResolveRound(
+    room.id,
+    bidAmount,
+    marketHolderNum,
+    challengerNums,
+    giftAllocations
+  );
+
+  if(error) return alert("تعذر حسم الجولة: " + error.message);
+  if(data && data.ok === false) return alert("لم يتم حسم الجولة: " + JSON.stringify(data));
+
+  await refreshRoom();
+  say("تم حسم الجولة وتحديث النقاط.");
+}
+
+async function nextRound(){
+  if(!room || !user) return;
+  if(String(room.host_id) !== String(user.id)) return alert("مالك الغرفة فقط يستطيع بدء الجولة التالية");
+
+  const { data, error } = await window.mdkNextRound(room.id);
+
+  if(error) return alert("تعذر الانتقال للجولة التالية: " + error.message);
+  if(data && data.ok === false) return alert("لم يتم الانتقال للجولة التالية: " + JSON.stringify(data));
+
+  await refreshRoom();
+  await loadMyCards();
+  say("تم بدء الجولة التالية وتوزيع الأوراق!");
 }
 
 async function leaveRoom(){
@@ -271,21 +385,6 @@ async function leaveRoom(){
 window.addEventListener("beforeunload", () => {
   if(roomChannel) db.removeChannel(roomChannel);
 });
-  window.mdkStartGame = (roomId) =>
-  db.rpc('mdk_start_game', { p_room_id: roomId });
-
-window.mdkResolveRound = (roomId, bidAmount, marketHolderNum, challengerNums = [], giftAllocations = {}) =>
-  db.rpc('mdk_resolve_round', {
-    p_room_id: roomId,
-    p_bid_amount: bidAmount,
-    p_market_holder_num: marketHolderNum,
-    p_challenger_nums: challengerNums,
-    p_gift_allocations: giftAllocations
-  });
-
-window.mdkNextRound = (roomId) =>
-  db.rpc('mdk_next_round', { p_room_id: roomId });
-
 </script>
 </body>
 </html>

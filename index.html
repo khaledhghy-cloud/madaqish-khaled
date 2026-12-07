@@ -19,9 +19,11 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .players{display:grid;grid-template-columns:1fr 1fr;gap:9px}
 .player{background:#102d25;border:1px solid #398b70;border-radius:10px;padding:12px}
 .player.active-turn{border:2px solid #ffe08a;box-shadow:0 0 10px rgba(255,224,138,.35)}
-.player.eliminated{opacity:.55;border-color:#c62828;background:#261313}
+.player.eliminated{opacity:.58;border-color:#c62828;background:#261313}
+.player.qualified{opacity:.72;border-color:#f2cc70;background:#26210c}
 .badge-warn{color:#ffb74d;font-weight:bold}
 .badge-out{color:#ff6b6b;font-weight:bold}
+.badge-win{color:#ffe08a;font-weight:bold}
 .small{color:#b9d4c8;font-size:13px}
 #message{padding:10px;color:#ffe08a;white-space:pre-wrap}
 .cards-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;padding:8px 0}
@@ -211,16 +213,24 @@ async function openRoom(){
   setTimeout(() => { if(room) refreshRoom(); }, 1000);
 }
 
-function getEliminatedNumbers(){
+function isPlayerQualified(p){
+  return !Boolean(p?.is_eliminated) && Number(p?.score || 0) >= 1000;
+}
+
+function isPlayerInactive(p){
+  return Boolean(p?.is_eliminated) || isPlayerQualified(p);
+}
+
+function getInactiveNumbers(){
   return playersCache
-    .filter(p => Boolean(p.is_eliminated))
+    .filter(p => isPlayerInactive(p))
     .map(p => Number(p.player_number));
 }
 
-function getNextActiveTurn(fromNum, passedList, eliminatedList = []){
+function getNextActiveTurn(fromNum, passedList, inactiveList = []){
   for(let step = 1; step <= 6; step++){
     const candidate = ((fromNum - 1 + step) % 6) + 1;
-    if(!passedList.includes(candidate) && !eliminatedList.includes(candidate)){
+    if(!passedList.includes(candidate) && !inactiveList.includes(candidate)){
       return candidate;
     }
   }
@@ -253,19 +263,23 @@ function renderBidsPanel(){
   const bids = gs.bids || {};
   const passed = Array.isArray(gs.passed) ? gs.passed : [];
   const challengers = Array.isArray(gs.challengers) ? gs.challengers : [];
-  const eliminated = getEliminatedNumbers();
+  const inactive = getInactiveNumbers();
   const starter = Number(gs.starter_player) || 1;
   const currentTurn = Number(gs.current_turn) || starter;
-  const activeTotal = 6 - eliminated.length;
-  const activePassed = passed.filter(n => !eliminated.includes(n)).length;
+  const activeTotal = 6 - inactive.length;
+  const activePassed = passed.filter(n => !inactive.includes(n)).length;
   const biddingClosed = Boolean(gs.bidding_closed) || activePassed >= Math.max(1, activeTotal - 1);
   const top = getHighestBidderFromGs(gs);
 
   const myNum = Number(myPlayer?.player_number);
-  const amEliminated = Boolean(myPlayer?.is_eliminated) || eliminated.includes(myNum);
-  const isMyTurn = !amEliminated && !biddingClosed && myNum === currentTurn && !passed.includes(myNum);
+  const amEliminated = Boolean(myPlayer?.is_eliminated);
+  const amQualified = isPlayerQualified(myPlayer);
+  const amInactive = amEliminated || amQualified || inactive.includes(myNum);
+  const isMyTurn = !amInactive && !biddingClosed && myNum === currentTurn && !passed.includes(myNum);
 
-  if(amEliminated){
+  if(amQualified){
+    $("turnBanner").textContent = "وصلت إلى 1000 نقطة 🏆 — أنت خارج اللعب النشط بانتظار فوز زميلك أو نهاية الجولة";
+  } else if(amEliminated){
     $("turnBanner").textContent = "لقد خرجت من اللعبة بعد الوصول للصفر مرتين 🚫";
   } else if(biddingClosed){
     const holderText = top
@@ -284,12 +298,7 @@ function renderBidsPanel(){
   $("myBidInput").disabled = !isMyTurn;
   $("raiseBidBtn").disabled = !isMyTurn;
   $("passBidBtn").disabled = !isMyTurn;
-
-  if(top){
-    $("myBidInput").placeholder = `أدخل سومة أعلى من ${top.amount}`;
-  } else {
-    $("myBidInput").placeholder = "أدخل سومته (مثال: 15)";
-  }
+  $("myBidInput").placeholder = top ? `أدخل سومة أعلى من ${top.amount}` : "أدخل سومته (مثال: 15)";
 
   const lines = [];
   playersCache.forEach(p => {
@@ -297,22 +306,24 @@ function renderBidsPanel(){
     const numStr = String(pNum);
     const bidVal = bids[numStr];
     const isOut = Boolean(p.is_eliminated);
+    const isQual = isPlayerQualified(p);
     const isPassed = passed.includes(pNum);
     const isChallenger = challengers.includes(pNum);
 
     let statusText = "بانتظار دوره";
-    if(isOut) statusText = "خارج اللعبة 🚫";
+    if(isQual) statusText = "متأهل 1000 نقطة (بانتظار زميله) 🏆";
+    else if(isOut) statusText = "خارج اللعبة 🚫";
     else if(isPassed) statusText = "منسحب 🏳️";
     else if(bidVal !== undefined) statusText = `مزايدة: ${bidVal}`;
     else if(!biddingClosed && pNum === currentTurn) statusText = "عليه الدور الآن ⏳";
 
-    if(!isOut && isChallenger) statusText += " | 🔥 مداقش";
+    if(!isOut && !isQual && isChallenger) statusText += " | 🔥 مداقش";
     lines.push(`اللاعب ${pNum} (${p.player_name}): ${statusText}`);
   });
 
   $("bidsSummary").innerHTML = lines.length ? lines.join("<br>") : "لا توجد مزايدات مسجلة في هذه الجولة بعد.";
 
-  const canChallenge = !amEliminated && biddingClosed && top && myNum && myNum !== top.playerNum;
+  const canChallenge = !amInactive && biddingClosed && top && myNum && myNum !== top.playerNum;
   $("toggleChallengeBtn").classList.toggle("hidden", !canChallenge);
   const amChallenger = myNum && challengers.includes(myNum);
   $("toggleChallengeBtn").textContent = amChallenger ? "إلغاء المداقشة ✓" : "إعلان مداقشة 🔥";
@@ -368,6 +379,7 @@ async function updateGameStatePatch(patchFn){
 
 async function submitBid(){
   if(!myPlayer?.player_number) return alert("لم يتم تحديد رقم لاعبك بعد");
+  if(isPlayerQualified(myPlayer)) return alert("وصلت إلى 1000 نقطة وتنتظر فوز زميلك");
   if(myPlayer.is_eliminated) return alert("لقد خرجت من اللعبة ولا يمكنك المزايدة");
 
   const num = Number(myPlayer.player_number);
@@ -386,14 +398,14 @@ async function submitBid(){
     return alert(`يجب أن ترفع السوق أعلى من السومة الحالية (${top.amount})`);
   }
 
-  const eliminated = getEliminatedNumbers();
+  const inactive = getInactiveNumbers();
   await updateGameStatePatch(state => {
     state.bids[String(num)] = val;
-    const remaining = [1, 2, 3, 4, 5, 6].filter(n => !eliminated.includes(n) && !state.passed.includes(n));
+    const remaining = [1, 2, 3, 4, 5, 6].filter(n => !inactive.includes(n) && !state.passed.includes(n));
     if(remaining.length <= 1){
       state.bidding_closed = true;
     } else {
-      const nextTurn = getNextActiveTurn(num, state.passed, eliminated);
+      const nextTurn = getNextActiveTurn(num, state.passed, inactive);
       if(!nextTurn || nextTurn === num) state.bidding_closed = true;
       else state.current_turn = nextTurn;
     }
@@ -406,7 +418,7 @@ async function submitBid(){
 
 async function passBid(){
   if(!myPlayer?.player_number) return alert("لم يتم تحديد رقم لاعبك بعد");
-  if(myPlayer.is_eliminated) return alert("لقد خرجت من اللعبة");
+  if(isPlayerInactive(myPlayer)) return alert("أنت خارج المزايدة حالياً");
 
   const num = Number(myPlayer.player_number);
   const gs = room?.game_state || {};
@@ -416,10 +428,10 @@ async function passBid(){
   if(num !== currentTurn) return alert(`ليس دورك الآن! الدور عند اللاعب ${currentTurn}`);
   if((gs.passed || []).includes(num)) return alert("لقد انسحبت مسبقاً في هذه الجولة");
 
-  const eliminated = getEliminatedNumbers();
+  const inactive = getInactiveNumbers();
   await updateGameStatePatch(state => {
     if(!state.passed.includes(num)) state.passed.push(num);
-    const remaining = [1, 2, 3, 4, 5, 6].filter(n => !eliminated.includes(n) && !state.passed.includes(n));
+    const remaining = [1, 2, 3, 4, 5, 6].filter(n => !inactive.includes(n) && !state.passed.includes(n));
     const topNow = getHighestBidderFromGs(state);
 
     if(remaining.length <= 1 && topNow){
@@ -428,7 +440,7 @@ async function passBid(){
     } else if(remaining.length === 0){
       state.bidding_closed = true;
     } else {
-      const nextTurn = getNextActiveTurn(num, state.passed, eliminated);
+      const nextTurn = getNextActiveTurn(num, state.passed, inactive);
       if(!nextTurn) state.bidding_closed = true;
       else state.current_turn = nextTurn;
     }
@@ -440,10 +452,9 @@ async function passBid(){
 
 async function toggleChallenge(){
   if(!myPlayer?.player_number) return alert("لم يتم تحديد رقم لاعبك بعد");
-  if(myPlayer.is_eliminated) return alert("لقد خرجت من اللعبة ولا يمكنك المداقشة");
+  if(isPlayerInactive(myPlayer)) return alert("أنت خارج المزايدة والمداقشة حالياً");
 
   const num = Number(myPlayer.player_number);
-
   await updateGameStatePatch(state => {
     if(state.challengers.includes(num)){
       state.challengers = state.challengers.filter(n => n !== num);
@@ -483,15 +494,18 @@ async function refreshRoom(){
   playersList.forEach(p => {
     const pNum = Number(p.player_number);
     const isOut = Boolean(p.is_eliminated);
+    const isQual = isPlayerQualified(p);
     const hits = Number(zeroHitsMap[String(pNum)] || 0);
-    const isTurnPlayer = isPlaying && !isOut && !biddingClosed && pNum === currentTurnNum;
+    const isTurnPlayer = isPlaying && !isOut && !isQual && !biddingClosed && pNum === currentTurnNum;
 
     let extraBadge = "";
-    if(isOut) extraBadge = " | <span class='badge-out'>خارج اللعبة 🚫</span>";
+    if(isQual) extraBadge = " | <span class='badge-win'>1000 نقطة (بانتظار زميله) 🏆</span>";
+    else if(isOut) extraBadge = " | <span class='badge-out'>خارج اللعبة 🚫</span>";
     else if(hits === 1) extraBadge = " | <span class='badge-warn'>فرصة أخيرة ⚠️</span>";
 
+    const stateClass = isTurnPlayer ? " active-turn" : isOut ? " eliminated" : isQual ? " qualified" : "";
     const div = document.createElement("div");
-    div.className = "player" + (isTurnPlayer ? " active-turn" : "") + (isOut ? " eliminated" : "");
+    div.className = "player" + stateClass;
     div.innerHTML =
       "<b>اللاعب " + pNum + (pNum === starterNum && isPlaying ? " (البادئ)" : "") + "</b><br>" +
       p.player_name + "<br>" +
@@ -510,8 +524,9 @@ async function refreshRoom(){
 
   if(isFinished){
     const winnerTeam = room.game_state?.winner_team;
+    const winReason = room.game_state?.win_reason || "اكتملت شروط الفوز";
     $("winnerBanner").textContent = winnerTeam
-      ? `🏆 انتهت اللعبة! الفائز هو الفريق ${winnerTeam} بعد خروج لاعبين من الفريق الآخر`
+      ? `🏆 انتهت اللعبة! الفائز هو الفريق ${winnerTeam} (${winReason})`
       : "🏆 انتهت اللعبة!";
     show("winnerBanner");
   } else {
@@ -713,10 +728,10 @@ async function nextRound(){
   const { data: freshAfterRpc } = await db.from("mdk_rooms")
     .select("game_state").eq("id", room.id).single();
 
-  const eliminated = getEliminatedNumbers();
+  const inactive = getInactiveNumbers();
   let nextStarter = Number(freshAfterRpc?.game_state?.starter_player) || ((prevStarter % 6) + 1);
-  if(eliminated.includes(nextStarter)){
-    nextStarter = getNextActiveTurn(nextStarter, [], eliminated) || nextStarter;
+  if(inactive.includes(nextStarter)){
+    nextStarter = getNextActiveTurn(nextStarter, [], inactive) || nextStarter;
   }
   const nextRoundNum = Number(freshAfterRpc?.game_state?.round) || ((Number(room.game_state?.round) || 1) + 1);
 

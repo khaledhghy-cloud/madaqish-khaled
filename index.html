@@ -85,6 +85,13 @@ button:disabled{opacity:.45;cursor:not-allowed}
 <div id="bidsSummary" class="bids-list">لا توجد مزايدات مسجلة في هذه الجولة بعد.</div>
 </div>
 
+<div id="marketHolderGiftBox" class="box hidden">
+<h3>توزيع نقاط الفوز (ماسك السوق الفائز)</h3>
+<p class="small">متاح لماسك السوق الفائز بالجولة/المداقشة لتوزيع النقاط على زملائه أو من يختار.</p>
+<input id="holderGiftAllocations" placeholder='مثال: {"3": 10, "5": 10}'>
+<button onclick="distributeHolderGifts()">توزيع النقاط الآن 🎁</button>
+</div>
+
 <div id="hostRoundControls" class="round-box hidden">
 <h3>إدارة الجولة (مالك الغرفة)</h3>
 <input id="bidAmount" type="number" min="1" placeholder="قيمة المزايدة النهائية">
@@ -154,7 +161,8 @@ async function createRoom(){
       bids: {},
       passed: [],
       challengers: [],
-      zero_hits: {}
+      zero_hits: {},
+      gifts_distributed: false
     }
   }).select().single();
 
@@ -258,6 +266,21 @@ function getHighestBidder(){
   return getHighestBidderFromGs(room?.game_state);
 }
 
+function canCurrentPlayerDistributeGifts(){
+  const gs = room?.game_state || {};
+  const top = getHighestBidderFromGs(gs);
+  const myNum = Number(myPlayer?.player_number);
+  if(!top || !myNum || myNum !== top.playerNum) return false;
+  if(Boolean(myPlayer?.is_eliminated) || isPlayerQualified(myPlayer)) return false;
+
+  const challengers = Array.isArray(gs.challengers) ? gs.challengers : [];
+  const bidClosed = Boolean(gs.bidding_closed);
+  const resolved = Boolean(gs.round_resolved);
+  const alreadyDistributed = Boolean(gs.gifts_distributed);
+
+  return bidClosed && resolved && !alreadyDistributed && !challengers.includes(myNum);
+}
+
 function renderBidsPanel(){
   const gs = room?.game_state || {};
   const bids = gs.bids || {};
@@ -328,6 +351,8 @@ function renderBidsPanel(){
   const amChallenger = myNum && challengers.includes(myNum);
   $("toggleChallengeBtn").textContent = amChallenger ? "إلغاء المداقشة ✓" : "إعلان مداقشة 🔥";
 
+  $("marketHolderGiftBox").classList.toggle("hidden", !canCurrentPlayerDistributeGifts());
+
   if(biddingClosed && top){
     if(!$("bidAmount").value) $("bidAmount").value = top.amount;
     $("marketHolderNum").value = String(top.playerNum);
@@ -366,6 +391,17 @@ async function updateGameStatePatch(patchFn){
     zero_hits: { ...(currentGs.zero_hits || {}) }
   });
 
+  const { data: rpcData, error: rpcErr } = await db.rpc("mdk_update_game_state", {
+    p_room_id: room.id,
+    p_game_state: nextGs
+  });
+
+  if(!rpcErr && rpcData){
+    room = rpcData;
+    renderBidsPanel();
+    return;
+  }
+
   const { data, error } = await db.from("mdk_rooms")
     .update({ game_state: nextGs })
     .eq("id", room.id)
@@ -378,6 +414,47 @@ async function updateGameStatePatch(patchFn){
 
   room = data[0];
   renderBidsPanel();
+}
+
+async function distributeHolderGifts(){
+  if(!canCurrentPlayerDistributeGifts()) return alert("التوزيع متاح لماسك السوق الفائز فقط");
+
+  const rawGifts = $("holderGiftAllocations").value.trim();
+  if(!rawGifts) return alert('أدخل توزيع النقاط بصيغة JSON مثل: {"3": 10}');
+
+  let giftAllocations = {};
+  try {
+    giftAllocations = JSON.parse(rawGifts);
+  } catch {
+    return alert('صيغة JSON غير صحيحة، مثال: {"3": 10}');
+  }
+
+  for(const [numStr, pts] of Object.entries(giftAllocations)){
+    const pNum = Number(numStr);
+    const addPts = Number(pts);
+    if(!Number.isInteger(pNum) || pNum < 1 || pNum > 6 || !Number.isFinite(addPts) || addPts <= 0){
+      return alert("تحقق من أرقام اللاعبين (1 إلى 6) وقيمة النقاط الموجبة");
+    }
+
+    const target = playersCache.find(p => Number(p.player_number) === pNum);
+    if(!target || Boolean(target.is_eliminated) || isPlayerQualified(target)) continue;
+
+    const newScore = Math.max(0, Number(target.score || 0) + addPts);
+    const { error } = await db.from("mdk_players")
+      .update({ score: newScore })
+      .eq("id", target.id);
+
+    if(error) return alert("تعذر توزيع النقاط للاعب " + pNum + ": " + error.message);
+  }
+
+  await updateGameStatePatch(gs => ({
+    ...gs,
+    gifts_distributed: true
+  }));
+
+  $("holderGiftAllocations").value = "";
+  await refreshRoom();
+  say("تم توزيع نقاط الفوز على اللاعبين المحددين بنجاح!");
 }
 
 async function submitBid(){
@@ -663,7 +740,9 @@ async function startGame(){
     bids: {},
     passed: [],
     challengers: [],
-    zero_hits: {}
+    zero_hits: {},
+    round_resolved: false,
+    gifts_distributed: false
   }));
 
   room.status = "playing";
@@ -709,6 +788,13 @@ async function resolveRound(){
   if(error) return alert("تعذر حسم الجولة: " + error.message);
   if(data && data.ok === false) return alert("لم يتم حسم الجولة: " + JSON.stringify(data));
 
+  await updateGameStatePatch(gs => ({
+    ...gs,
+    bidding_closed: true,
+    round_resolved: true,
+    gifts_distributed: Object.keys(giftAllocations).length > 0
+  }));
+
   await refreshRoom();
   if(data?.game_over){
     say(`انتهت اللعبة! الفائز الفريق ${data.winner_team}.`);
@@ -747,7 +833,9 @@ async function nextRound(){
     bids: {},
     passed: [],
     challengers: [],
-    zero_hits: gs.zero_hits || {}
+    zero_hits: gs.zero_hits || {},
+    round_resolved: false,
+    gifts_distributed: false
   }));
 
   $("bidAmount").value = "";

@@ -350,10 +350,10 @@ function syncHighestBidToHost(){
 async function updateGameStatePatch(patchFn){
   if(!room || !user) return;
   const { data: freshRoom, error: fetchErr } = await db.from("mdk_rooms")
-    .select("game_state").eq("id", room.id).single();
+    .select("game_state").eq("id", room.id).maybeSingle();
   if(fetchErr) return alert("تعذر قراءة حالة الجولة: " + fetchErr.message);
 
-  const currentGs = freshRoom?.game_state || {};
+  const currentGs = freshRoom?.game_state || room?.game_state || {};
   const starter = Number(currentGs.starter_player) || 1;
   const nextGs = patchFn({
     ...currentGs,
@@ -369,11 +369,14 @@ async function updateGameStatePatch(patchFn){
   const { data, error } = await db.from("mdk_rooms")
     .update({ game_state: nextGs })
     .eq("id", room.id)
-    .select()
-    .single();
+    .select();
 
   if(error) return alert("تعذر تحديث المزايدة: " + error.message);
-  room = data;
+  if(!data || data.length === 0){
+    return alert("لا توجد صلاحية لتحديث الغرفة — تأكد من تشغيل سياسة RLS في Supabase");
+  }
+
+  room = data[0];
   renderBidsPanel();
 }
 
@@ -726,7 +729,7 @@ async function nextRound(){
   if(data && data.ok === false) return alert("لم يتم الانتقال للجولة التالية: " + JSON.stringify(data));
 
   const { data: freshAfterRpc } = await db.from("mdk_rooms")
-    .select("game_state").eq("id", room.id).single();
+    .select("game_state").eq("id", room.id).maybeSingle();
 
   const inactive = getInactiveNumbers();
   let nextStarter = Number(freshAfterRpc?.game_state?.starter_player) || ((prevStarter % 6) + 1);

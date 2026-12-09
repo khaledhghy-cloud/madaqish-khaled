@@ -221,28 +221,14 @@ async function addBotPlayer(){
   if(room.status !== "waiting") return alert("يمكن إضافة الكمبيوتر قبل بدء اللعبة فقط");
   if(playersCache.length >= 6) return alert("الغرفة مكتملة (6 لاعبين)");
 
-  const takenNums = new Set(playersCache.map(p => Number(p.player_number)));
-  let nextNum = 1;
-  while(takenNums.has(nextNum) && nextNum <= 6) nextNum++;
-
-  const botIndex = playersCache.filter(isBotPlayer).length + 1;
-  const teamNum = nextNum % 2 === 1 ? 1 : 2;
-
-  const { error } = await db.from("mdk_players").insert({
-    room_id: room.id,
-    player_number: nextNum,
-    player_name: `كمبيوتر ${botIndex}`,
-    team_number: teamNum,
-    score: 100,
-    is_connected: true,
-    is_eliminated: false,
-    is_bot: true,
-    user_id: null
+  const { data, error } = await db.rpc("mdk_add_bot_player", {
+    p_room_id: room.id
   });
 
   if(error) return alert("تعذر إضافة لاعب الكمبيوتر: " + error.message);
+
   await refreshRoom();
-  say(`تمت إضافة اللاعب ${nextNum} (كمبيوتر ${botIndex}) إلى الفريق ${teamNum}.`);
+  say(`تمت إضافة ${data?.player_name || "لاعب كمبيوتر"} (اللاعب ${data?.player_number || ""}) إلى الفريق ${data?.team_number || ""}.`);
 }
 
 async function openRoom(){

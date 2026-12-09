@@ -43,6 +43,8 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .gift-row{display:grid;grid-template-columns:1.5fr 1fr;gap:8px;align-items:center;margin:6px 0}
 .gift-row label{font-size:14px;color:#e4f3ec}
 .gift-row input{margin:0;padding:10px;font-size:15px}
+.reveal-card{background:#0b241c;border:1px solid #398b70;border-radius:10px;padding:10px;margin:8px 0}
+.reveal-card.top-winner{border:2px solid #ffe08a;background:#1d3d2e}
 </style>
 </head>
 <body>
@@ -111,9 +113,16 @@ button:disabled{opacity:.45;cursor:not-allowed}
 <div id="bidsSummary" class="bids-list">لا توجد مزايدات مسجلة في هذه الجولة بعد.</div>
 </div>
 
+<div id="showdownRevealBox" class="box hidden">
+<h3>كشف أوراق المتنافسين وحسم أعلى ورق</h3>
+<p class="small" id="showdownSummary">تُكشف أوراق المتنافسين لتحديد صاحب أعلى ورق.</p>
+<button class="secondary" onclick="revealAllHandsAndComputeWinner()">كشف الأوراق وحساب أعلى ورق 🃏</button>
+<div id="revealedHandsList"></div>
+</div>
+
 <div id="marketHolderGiftBox" class="box hidden">
-<h3>توزيع نقاط السوق (لخويك غير المداقش)</h3>
-<p class="small" id="giftPoolInfo">متاح فقط إذا فزت بالجولة كـ ماسك سوق، وتعطي خويك الذي لم يداقش.</p>
+<h3>توزيع نقاط السوق (الزميل الداخل السوق غير المداقش)</h3>
+<p class="small" id="giftPoolInfo">متاح فقط إذا فزت بالجولة كـ ماسك سوق، وللزميل الداخل السوق غير المداقش.</p>
 <div id="giftInputsContainer"></div>
 <button onclick="distributeHolderGifts()">توزيع النقاط الآن 🎁</button>
 </div>
@@ -152,6 +161,24 @@ const $ = id => document.getElementById(id);
 function show(id){ $(id).classList.remove("hidden"); }
 function hide(id){ $(id).classList.add("hidden"); }
 function say(t){ $("message").textContent = t; }
+
+function cardStrengthValue(cardStr){
+  const t = String(cardStr || "").toLowerCase();
+  if(/(إك|اكة|إكة|آس|ace)/i.test(t)) return 100;
+  if(/(شيبة|شايب|باشا|ملك|king)/i.test(t)) return 90;
+  if(/(بنت|queen)/i.test(t)) return 80;
+  if(/(ولد|جاك|jack)/i.test(t)) return 70;
+  if(/(عشرة|10)/i.test(t)) return 60;
+  if(/(تسعة|9)/i.test(t)) return 50;
+  if(/(ثمانية|8)/i.test(t)) return 40;
+  if(/(سبعة|7)/i.test(t)) return 30;
+  if(/(ستة|6)/i.test(t)) return 20;
+  if(/(خمسة|5)/i.test(t)) return 15;
+  if(/(أربعة|اربعة|4)/i.test(t)) return 12;
+  if(/(ثلاثة|3)/i.test(t)) return 10;
+  if(/(اثنان|اثنين|2)/i.test(t)) return 8;
+  return 1;
+}
 
 window.loginGame = async function(){
   playerName = $("name").value.trim();
@@ -265,6 +292,7 @@ async function openRoom(){
   $("roomTitle").textContent = room.room_name;
   $("code").textContent = room.room_code;
   $("cards").innerHTML = "بانتظار بدء اللعب";
+  $("revealedHandsList").innerHTML = "";
   await refreshRoom();
   if(room.status === "playing" || room.status === "finished") await loadMyCards();
   subscribeRoom();
@@ -341,7 +369,102 @@ function hasEnteredMarket(gs, pNum){
   return Object.prototype.hasOwnProperty.call(bids, String(pNum)) && Number(bids[String(pNum)]) > 0;
 }
 
-// التوزيع متاح فقط إذا كان ماسك السوق هو الفائز بالجولة
+async function revealAllHandsAndComputeWinner(){
+  if(!room) return;
+  const gs = room.game_state || {};
+  const challengers = Array.isArray(gs.challengers) ? gs.challengers.map(Number) : [];
+  const passed = Array.isArray(gs.passed) ? gs.passed.map(Number) : [];
+  const top = getHighestBidderFromGs(gs);
+  const holderNum = top ? Number(top.playerNum) : Number($("marketHolderNum")?.value || 1);
+  const myTeam = Number(myPlayer?.team_number);
+  const myNum = Number(myPlayer?.player_number);
+
+  const { data: cardsRows, error } = await db
+    .from("mdk_private_cards")
+    .select("player_id,cards")
+    .eq("room_id", room.id);
+
+  const rows = !error && Array.isArray(cardsRows) ? cardsRows : [];
+
+  const contendersPlayers = playersCache.filter(p => {
+    const pNum = Number(p.player_number);
+    if(Boolean(p.is_eliminated) || isPlayerQualified(p)) return false;
+    if(passed.includes(pNum)) return false;
+    return pNum === myNum || challengers.includes(pNum) || hasEnteredMarket(gs, pNum);
+  });
+
+  const evaluated = contendersPlayers.map(p => {
+    const pNum = Number(p.player_number);
+    const matchRow = rows.find(r => p.id && String(r.player_id) === String(p.id));
+    const hand = normalizeCardList(matchRow?.cards);
+    let maxRank = 0;
+    let bestCard = "أوراق خاصة";
+    hand.forEach(c => {
+      const val = cardStrengthValue(c);
+      if(val > maxRank){
+        maxRank = val;
+        bestCard = c;
+      }
+    });
+
+    const isTeammate = Number(p.team_number) === myTeam && pNum !== myNum;
+    const relationLabel = pNum === myNum ? "أنت" : isTeammate ? "زميلك" : "خصم";
+
+    return {
+      playerNum: pNum,
+      playerName: p.player_name,
+      teamNum: Number(p.team_number),
+      relationLabel,
+      hand,
+      maxRank,
+      bestCard,
+      isChallenger: challengers.includes(pNum),
+      isHolder: pNum === holderNum
+    };
+  });
+
+  evaluated.sort((a, b) => b.maxRank - a.maxRank || a.playerNum - b.playerNum);
+  const winner = evaluated[0] || null;
+  const container = $("revealedHandsList");
+  container.innerHTML = "";
+
+  if(!evaluated.length){
+    container.innerHTML = "<p class='small'>لا توجد أوراق متنافسين حالياً.</p>";
+    return;
+  }
+
+  if(winner && winner.hand.length){
+    $("showdownSummary").textContent =
+      `صاحب أعلى ورق: اللاعب ${winner.playerNum} (${winner.playerName}) بورقة (${winner.bestCard}) — ${winner.relationLabel}`;
+    if(String(room.host_id) === String(user?.id)){
+      $("marketHolderNum").value = String(winner.playerNum);
+    }
+  }
+
+  evaluated.forEach(item => {
+    const isTop = winner && winner.hand.length && winner.playerNum === item.playerNum;
+    const cardBox = document.createElement("div");
+    cardBox.className = "reveal-card" + (isTop ? " top-winner" : "");
+    const badges = [
+      item.relationLabel,
+      `الفريق ${item.teamNum}`,
+      item.isHolder ? "ماسك السوق" : "",
+      item.isChallenger ? "🔥 مداقش" : "",
+      isTop ? "🏆 أعلى ورق" : ""
+    ].filter(Boolean).join(" | ");
+
+    const cardsLine = item.hand.length
+      ? `أوراقه: ${item.hand.join(" ، ")}<br>أقوى ورقة: <b>${item.bestCard}</b> (قوة: ${item.maxRank})`
+      : `أوراقه: محمية بخصوصية اللاعب`;
+
+    cardBox.innerHTML =
+      `<b>اللاعب ${item.playerNum} (${item.playerName})</b> <span class="small">(${badges})</span><br>` +
+      `<span class="small">${cardsLine}</span>`;
+    container.appendChild(cardBox);
+  });
+}
+
+// الخاسر لا يوزع أبداً، والمداقش لا يُوزَّع له نهائياً، والتوزيع فقط للزميل الداخل السوق غير المداقش
 function canCurrentPlayerDistributeGifts(){
   const gs = room?.game_state || {};
   const top = getHighestBidderFromGs(gs);
@@ -366,13 +489,14 @@ function renderGiftInputsForHolder(){
   const poolCap = getMarketPoolAmount();
 
   $("giftPoolInfo").textContent =
-    `فزت بالجولة كـ ماسك سوق (الحد الأقصى: ${poolCap}) — وزّع لخويك الذي لم يداقش فقط.`;
+    `فزت بالجولة كـ ماسك سوق (الحد الأقصى: ${poolCap}) — التوزيع فقط للزميل الداخل السوق وغير المداقش.`;
 
   const eligibleTeammates = playersCache.filter(p => {
     const pNum = Number(p.player_number);
     return (
       pNum !== myNum &&
       Number(p.team_number) === myTeam &&
+      hasEnteredMarket(gs, pNum) &&
       !challengers.includes(pNum) &&
       !Boolean(p.is_eliminated) &&
       !isPlayerQualified(p)
@@ -381,16 +505,15 @@ function renderGiftInputsForHolder(){
 
   container.innerHTML = "";
   if(!eligibleTeammates.length){
-    container.innerHTML = "<p class='small'>لا يوجد خوي متاح غير مداقش للتوزيع له.</p>";
+    container.innerHTML = "<p class='small'>لا يوجد زميل دخل السوق ولم يداقش للتوزيع له.</p>";
     return;
   }
 
   eligibleTeammates.forEach(p => {
-    const marketTag = hasEnteredMarket(gs, Number(p.player_number)) ? "دخل السوق ولم يداقش" : "لم يداقش";
     const row = document.createElement("div");
     row.className = "gift-row";
     row.innerHTML = `
-      <label for="gift_p_${p.player_number}">اللاعب ${p.player_number} — ${p.player_name} (${marketTag})</label>
+      <label for="gift_p_${p.player_number}">اللاعب ${p.player_number} — ${p.player_name} (داخل السوق | غير مداقش)</label>
       <input id="gift_p_${p.player_number}" data-player-num="${p.player_number}" type="number" min="0" max="${poolCap}" placeholder="0">
     `;
     container.appendChild(row);
@@ -420,10 +543,13 @@ async function distributeHolderGifts(){
     if(rawVal > 0){
       const target = playersCache.find(p => Number(p.player_number) === pNum);
       if(!target || Number(target.team_number) !== myTeam){
-        return alert("ممنوع التوزيع لغير خويك في الفريق");
+        return alert("التوزيع للزميل في فريقك فقط");
+      }
+      if(!hasEnteredMarket(gs, pNum)){
+        return alert("التوزيع للزميل الذي دخل السوق فقط");
       }
       if(challengers.includes(pNum)){
-        return alert(`اللاعب ${pNum} داقش ولا يأخذ من التوزيع`);
+        return alert("المداقش لا يُوزَّع له نهائياً");
       }
       if(Boolean(target.is_eliminated) || isPlayerQualified(target)){
         continue;
@@ -433,7 +559,7 @@ async function distributeHolderGifts(){
     }
   }
 
-  if(totalToTeammates <= 0) return alert("أدخل نقاطاً لخويك غير المداقش");
+  if(totalToTeammates <= 0) return alert("أدخل نقاطاً لزميلك الداخل السوق غير المداقش");
   if(totalToTeammates > poolCap){
     return alert(`الحد الأقصى للتوزيع هو (${poolCap}) — المدخل: (${totalToTeammates})`);
   }
@@ -453,7 +579,7 @@ async function distributeHolderGifts(){
   }));
 
   await refreshRoom();
-  say(`تم توزيع (${totalToTeammates}) نقطة لخويك غير المداقش.`);
+  say(`تم توزيع (${totalToTeammates}) نقطة لزميلك الداخل السوق غير المداقش.`);
 }
 
 function renderBidsPanel(){
@@ -526,6 +652,9 @@ function renderBidsPanel(){
   $("toggleChallengeBtn").classList.toggle("hidden", !canChallenge);
   const amChallenger = myNum && challengers.includes(myNum);
   $("toggleChallengeBtn").textContent = amChallenger ? "إلغاء المداقشة ✓" : "إعلان مداقشة 🔥";
+
+  const showRevealBox = Boolean(biddingClosed && (challengers.length > 0 || gs.round_resolved));
+  $("showdownRevealBox").classList.toggle("hidden", !showRevealBox);
 
   const lines = [];
   playersCache.forEach(p => {
@@ -1037,6 +1166,7 @@ async function startGame(){
   }));
 
   room.status = "playing";
+  $("revealedHandsList").innerHTML = "";
   await refreshRoom();
   await loadMyCards();
   say(`بدأت اللعبة وتم توزيع الأوراق! الدور عند اللاعب 1 وتنتهي المزايدة عند اللاعب ${endNum}.`);
@@ -1079,6 +1209,7 @@ async function resolveRound(){
   }));
 
   await refreshRoom();
+  await revealAllHandsAndComputeWinner();
 
   if(data?.game_over){
     say(`انتهت اللعبة! الفائز الفريق ${data.winner_team}.`);
@@ -1131,6 +1262,7 @@ async function nextRound(){
   $("bidAmount").value = "";
   $("challengerNums").value = "";
   $("myBidInput").value = "";
+  $("revealedHandsList").innerHTML = "";
 
   await refreshRoom();
   await loadMyCards();

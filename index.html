@@ -75,11 +75,11 @@ button:disabled{opacity:.45;cursor:not-allowed}
 <button class="secondary" onclick="refreshRoom()">تحديث قائمة اللاعبين</button>
 
 <div class="box" id="teamVoiceBox">
-  <h3>🎙️ صوت الزملاء (محادثة صوتية مع فريقك)</h3>
-  <p class="small" id="voiceStatusText">المايك متوقف — اضغط تشغيل المايك للتحدث مع زميلك في الفريق.</p>
+  <h3>🎙️ صوت الغرفة المباشر (سوالف الستة لاعبين)</h3>
+  <p class="small" id="voiceStatusText">المايك متوقف — اضغط تشغيل المايك للتحدث مباشرة مع الستة في الغرفة.</p>
   <div class="row-btns">
-    <button id="toggleMicBtn" class="secondary" onclick="toggleTeamMic()">تشغيل المايك 🎤</button>
-    <button id="toggleSpeakerBtn" class="secondary" onclick="toggleTeamSpeaker()">كتم صوت الزملاء 🔊</button>
+    <button id="toggleMicBtn" class="secondary" onclick="toggleLiveMic()">تشغيل المايك 🎤</button>
+    <button id="toggleSpeakerBtn" class="secondary" onclick="toggleLiveSpeaker()">تفعيل / كتم السماعة 🔊</button>
   </div>
   <div id="remoteAudioContainer"></div>
 </div>
@@ -169,17 +169,44 @@ const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 let user = null, playerName = "", room = null, myPlayer = null, playersCache = [];
 let roomChannel = null, botTimer = null, botThinkingKey = "";
 
+// نظام المكالمة الصوتية الحية (WebRTC) للستة لاعبين في الغرفة
 let localAudioStream = null;
 let micEnabled = false;
 let speakerMuted = false;
+let audioCtx = null;
 const peerConnections = new Map();
 const pendingIceCandidates = new Map();
-const rtcConfig = { iceServers: [{ urls: "stun:stun.l.google.com:19302" }] };
+const rtcConfig = {
+  iceServers: [
+    { urls: "stun:stun.l.google.com:19302" },
+    { urls: "stun:stun1.l.google.com:19302" },
+    { urls: "stun:stun2.l.google.com:19302" },
+    { urls: "stun:stun3.l.google.com:19302" },
+    { urls: "stun:stun4.l.google.com:19302" }
+  ]
+};
 
 const $ = id => document.getElementById(id);
 function show(id){ $(id).classList.remove("hidden"); }
 function hide(id){ $(id).classList.add("hidden"); }
 function say(t){ $("message").textContent = t; }
+
+function unlockMobileAudio(){
+  try {
+    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+    if(AudioContextClass){
+      if(!audioCtx) audioCtx = new AudioContextClass();
+      if(audioCtx.state === "suspended") audioCtx.resume();
+    }
+  } catch (_) {}
+  document.querySelectorAll("#remoteAudioContainer audio").forEach(el => {
+    el.muted = speakerMuted;
+    el.volume = 1.0;
+    if(!speakerMuted){
+      el.play().catch(() => {});
+    }
+  });
+}
 
 function updateVoiceUI(){
   const micBtn = $("toggleMicBtn");
@@ -189,23 +216,33 @@ function updateVoiceUI(){
     micBtn.classList.toggle("mic-active", micEnabled);
   }
   if(spkBtn){
-    spkBtn.textContent = speakerMuted ? "تشغيل صوت الزملاء 🔇" : "كتم صوت الزملاء 🔊";
+    spkBtn.textContent = speakerMuted ? "السماعة مكتومة 🔇" : "السماعة شغالة 🔊";
   }
   if($("voiceStatusText")){
-    $("voiceStatusText").textContent = micEnabled
-      ? "المايك شغال — صوتك يرسل لزميلك في نفس الفريق."
-      : "المايك متوقف — اضغط تشغيل المايك للتحدث مع زميلك في الفريق.";
+    const activePeers = Array.from(peerConnections.values()).filter(
+      pc => pc.connectionState === "connected" || pc.iceConnectionState === "connected"
+    ).length;
+    if(micEnabled){
+      $("voiceStatusText").textContent = activePeers > 0
+        ? `المايك شغال مباشرة 🟢 — متصل صوتياً مع (${activePeers}) من اللاعبين.`
+        : "المايك شغال 🟢 — بانتظار دخول أو تفعيل صوت بقية اللاعبين في الغرفة.";
+    } else {
+      $("voiceStatusText").textContent = activePeers > 0
+        ? `تستمع الآن للغرفة (${activePeers} متصل) — اضغط تشغيل المايك للتحدث.`
+        : "المايك متوقف — اضغط تشغيل المايك للسوالف المباشرة مع الستة.";
+    }
   }
   document.querySelectorAll("#remoteAudioContainer audio").forEach(el => {
     el.muted = speakerMuted;
+    el.volume = 1.0;
+    if(!speakerMuted) el.play().catch(() => {});
   });
 }
 
-function getTeammateUserIds(){
-  if(!myPlayer || !user) return [];
-  const myTeam = Number(myPlayer.team_number);
+function getAllOtherRoomUserIds(){
+  if(!user) return [];
   return playersCache
-    .filter(p => !isBotPlayer(p) && p.user_id && String(p.user_id) !== String(user.id) && Number(p.team_number) === myTeam)
+    .filter(p => !isBotPlayer(p) && p.user_id && String(p.user_id) !== String(user.id))
     .map(p => String(p.user_id));
 }
 
@@ -216,15 +253,25 @@ async function createPeerConnectionFor(peerUserId, isInitiator){
   const pc = new RTCPeerConnection(rtcConfig);
   peerConnections.set(peerUserId, pc);
 
+  // استقبال الصوت حتى لو لم يفتح المستخدم مايكه بعد
+  pc.addTransceiver("audio", { direction: "sendrecv" });
+
   if(localAudioStream){
-    localAudioStream.getTracks().forEach(track => pc.addTrack(track, localAudioStream));
+    localAudioStream.getTracks().forEach(track => {
+      const sender = pc.getSenders().find(s => s.track?.kind === "audio");
+      if(sender) sender.replaceTrack(track);
+      else pc.addTrack(track, localAudioStream);
+    });
   }
 
+  pc.onconnectionstatechange = () => updateVoiceUI();
+  pc.oniceconnectionstatechange = () => updateVoiceUI();
+
   pc.onicecandidate = event => {
-    if(event.candidate && roomChannel){
+    if(event.candidate && roomChannel && user){
       roomChannel.send({
         type: "broadcast",
-        event: "voice-signal",
+        event: "live-voice-signal",
         payload: {
           from: String(user.id),
           to: peerUserId,
@@ -236,26 +283,29 @@ async function createPeerConnectionFor(peerUserId, isInitiator){
   };
 
   pc.ontrack = event => {
-    const stream = event.streams?.[0];
-    if(!stream) return;
+    const stream = event.streams?.[0] || new MediaStream([event.track]);
     let audioEl = document.getElementById("audio-" + peerUserId);
     if(!audioEl){
       audioEl = document.createElement("audio");
       audioEl.id = "audio-" + peerUserId;
       audioEl.autoplay = true;
       audioEl.playsInline = true;
+      audioEl.setAttribute("playsinline", "");
       $("remoteAudioContainer").appendChild(audioEl);
     }
     audioEl.srcObject = stream;
     audioEl.muted = speakerMuted;
+    audioEl.volume = 1.0;
+    audioEl.play().catch(() => {});
+    updateVoiceUI();
   };
 
-  if(isInitiator && roomChannel){
-    const offer = await pc.createOffer();
+  if(isInitiator && roomChannel && user){
+    const offer = await pc.createOffer({ offerToReceiveAudio: true });
     await pc.setLocalDescription(offer);
     roomChannel.send({
       type: "broadcast",
-      event: "voice-signal",
+      event: "live-voice-signal",
       payload: {
         from: String(user.id),
         to: peerUserId,
@@ -268,15 +318,25 @@ async function createPeerConnectionFor(peerUserId, isInitiator){
   return pc;
 }
 
-async function handleVoiceSignal(payload){
-  if(!payload || !user || !myPlayer) return;
-  if(String(payload.to) !== String(user.id)) return;
+async function handleLiveVoiceSignal(payload){
+  if(!payload || !user) return;
   const senderId = String(payload.from);
-  const allowedPeers = getTeammateUserIds();
-  if(!allowedPeers.includes(senderId)) return;
+  if(senderId === String(user.id)) return;
+
+  if(payload.type === "ready"){
+    // لاعب جديد فتح المايك أو دخل الغرفة -> نربط معه مباشرة
+    const shouldInitiate = String(user.id) > senderId;
+    if(shouldInitiate && !peerConnections.has(senderId)){
+      await createPeerConnectionFor(senderId, true);
+    }
+    return;
+  }
+
+  if(String(payload.to) !== String(user.id)) return;
 
   if(payload.type === "offer"){
-    const pc = await createPeerConnectionFor(senderId, false);
+    let pc = peerConnections.get(senderId);
+    if(!pc) pc = await createPeerConnectionFor(senderId, false);
     await pc.setRemoteDescription(new RTCSessionDescription(payload.sdp));
     const queued = pendingIceCandidates.get(senderId) || [];
     for(const cand of queued){
@@ -288,7 +348,7 @@ async function handleVoiceSignal(payload){
     await pc.setLocalDescription(answer);
     roomChannel?.send({
       type: "broadcast",
-      event: "voice-signal",
+      event: "live-voice-signal",
       payload: {
         from: String(user.id),
         to: senderId,
@@ -318,39 +378,71 @@ async function handleVoiceSignal(payload){
   }
 }
 
-async function toggleTeamMic(){
+async function connectWithAllRoomPlayers(){
+  if(!user || !roomChannel) return;
+  roomChannel.send({
+    type: "broadcast",
+    event: "live-voice-signal",
+    payload: { from: String(user.id), type: "ready" }
+  });
+  for(const peerId of getAllOtherRoomUserIds()){
+    if(!peerConnections.has(peerId) && String(user.id) > peerId){
+      await createPeerConnectionFor(peerId, true);
+    }
+  }
+}
+
+async function toggleLiveMic(){
+  unlockMobileAudio();
   if(!user || !myPlayer) return say("ادخل غرفة أولاً لتشغيل المايك");
   if(!micEnabled){
     if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
-      return say("المتصفح لا يدعم الوصول للمايك في هذا الرابط");
+      return say("المتصفح لا يدعم المايك في هذا الرابط");
     }
     try {
       if(!localAudioStream){
-        localAudioStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+        localAudioStream = await navigator.mediaDevices.getUserMedia({
+          audio: {
+            echoCancellation: true,
+            noiseSuppression: true,
+            autoGainControl: true
+          },
+          video: false
+        });
       }
       localAudioStream.getAudioTracks().forEach(t => { t.enabled = true; });
       micEnabled = true;
 
-      for(const mateId of getTeammateUserIds()){
-        const existingPc = peerConnections.get(mateId);
-        if(existingPc){
-          existingPc.getSenders().forEach(s => {
-            if(s.track?.kind === "audio") existingPc.removeTrack(s);
-          });
-          localAudioStream.getTracks().forEach(track => existingPc.addTrack(track, localAudioStream));
-          const offer = await existingPc.createOffer();
+      const audioTrack = localAudioStream.getAudioTracks()[0];
+      for(const peerId of getAllOtherRoomUserIds()){
+        const existingPc = peerConnections.get(peerId);
+        if(existingPc && audioTrack){
+          const sender = existingPc.getSenders().find(s => s.track?.kind === "audio" || !s.track);
+          if(sender){
+            await sender.replaceTrack(audioTrack);
+          } else {
+            existingPc.addTrack(audioTrack, localAudioStream);
+          }
+          const offer = await existingPc.createOffer({ offerToReceiveAudio: true });
           await existingPc.setLocalDescription(offer);
           roomChannel?.send({
             type: "broadcast",
-            event: "voice-signal",
-            payload: { from: String(user.id), to: mateId, type: "offer", sdp: offer }
+            event: "live-voice-signal",
+            payload: { from: String(user.id), to: peerId, type: "offer", sdp: offer }
           });
         } else {
-          await createPeerConnectionFor(mateId, true);
+          await createPeerConnectionFor(peerId, true);
         }
       }
+
+      roomChannel?.send({
+        type: "broadcast",
+        event: "live-voice-signal",
+        payload: { from: String(user.id), type: "ready" }
+      });
+
       updateVoiceUI();
-      say("تم تشغيل المايك 🎤");
+      say("المايك شغال مباشرة — تقدر تسولف مع الجميع 🎤");
     } catch (err) {
       say("تعذر تشغيل المايك: " + (err?.message || "اسمح بإذن المايك من إعدادات المتصفح"));
     }
@@ -360,13 +452,15 @@ async function toggleTeamMic(){
     }
     micEnabled = false;
     updateVoiceUI();
-    say("تم إيقاف المايك");
+    say("تم كتم المايك (ما زلت تسمع الغرفة)");
   }
 }
 
-function toggleTeamSpeaker(){
+function toggleLiveSpeaker(){
   speakerMuted = !speakerMuted;
+  unlockMobileAudio();
   updateVoiceUI();
+  say(speakerMuted ? "تم كتم صوت الغرفة" : "تم تفعيل السماعة 🔊");
 }
 
 function cleanupVoiceChat(){
@@ -464,6 +558,7 @@ function evaluateHandPattern(hand){
 }
 
 window.loginGame = async function(){
+  unlockMobileAudio();
   playerName = $("name").value.trim();
   if(!playerName) return say("اكتب اسمك أولاً");
   say("جاري تسجيل الدخول...");
@@ -480,6 +575,7 @@ function makeCode(){
 }
 
 async function createRoom(){
+  unlockMobileAudio();
   if(!user) return;
   const code = makeCode();
   const { data, error } = await db.from("mdk_rooms").insert({
@@ -515,6 +611,7 @@ async function createRoom(){
 }
 
 async function joinRoom(){
+  unlockMobileAudio();
   if(!user){ say("المستخدم غير مسجل الدخول"); return; }
   const code = $("roomCode").value.trim().toUpperCase();
   if(!code) return say("اكتب رمز الغرفة");
@@ -583,7 +680,12 @@ async function openRoom(){
   await refreshRoom();
   if(room.status === "playing" || room.status === "finished") await loadMyCards();
   subscribeRoom();
-  setTimeout(() => { if(room) refreshRoom(); }, 1000);
+  setTimeout(() => {
+    if(room){
+      refreshRoom();
+      connectWithAllRoomPlayers();
+    }
+  }, 1000);
 }
 
 function isPlayerQualified(p){
@@ -684,7 +786,6 @@ function getEffectiveChallengerNums(gs = room?.game_state){
   return Array.from(set).sort((a, b) => a - b);
 }
 
-// كشف أوراق المداقشين وماسك السوق في نهاية الجولة وعرض ورق الفائز بوضوح
 async function revealAllHandsAndComputeWinner(){
   if(!room) return;
   const gs = room.game_state || {};
@@ -1425,6 +1526,7 @@ async function refreshRoom(){
   $("hostRoundControls").classList.toggle("hidden", !(isPlaying && isHost));
 
   if(isPlaying) renderBidsPanel();
+  connectWithAllRoomPlayers();
 }
 
 function normalizeCardList(rawCards){
@@ -1500,9 +1602,13 @@ function subscribeRoom(){
         $("cards").textContent = "بانتظار بدء اللعب";
       }
     })
-    .on("broadcast", { event: "voice-signal" }, async ({ payload }) => {
-      await handleVoiceSignal(payload);
-    }).subscribe();
+    .on("broadcast", { event: "live-voice-signal" }, async ({ payload }) => {
+      await handleLiveVoiceSignal(payload);
+    }).subscribe(status => {
+      if(status === "SUBSCRIBED"){
+        connectWithAllRoomPlayers();
+      }
+    });
 }
 
 window.mdkStartGame = (roomId) =>

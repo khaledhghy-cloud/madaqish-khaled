@@ -657,23 +657,31 @@ function renderTeammateGiftBox(){
   });
 }
 
-async function callGiftRpcCompat(roomId, holderNum, allocations){
-  const attempts = [
-    { p_room_id: roomId, p_holder_player_num: holderNum, p_allocations: allocations },
-    { p_room_id: roomId, p_market_holder_num: holderNum, p_gift_allocations: allocations },
-    { p_room_id: roomId, p_allocations: allocations }
-  ];
+async function applyGiftFallbackDirect(holderPlayer, allocations, totalGift){
+  const holderBefore = Math.max(0, Number(holderPlayer?.score || 0));
+  const nextHolderScore = Math.max(0, holderBefore - totalGift);
 
-  let lastError = null;
-  for(const params of attempts){
-    const { data, error } = await db.rpc("mdk_distribute_teammate_gifts", params);
-    if(!error) return { data, error: null };
-    lastError = error;
-    const msg = String(error.message || "").toLowerCase();
-    const isParamMismatch = msg.includes("function") || msg.includes("parameter") || msg.includes("argument") || msg.includes("schema cache");
-    if(!isParamMismatch) break;
+  const { error: holderErr } = await db
+    .from("mdk_players")
+    .update({ score: nextHolderScore })
+    .eq("id", holderPlayer.id)
+    .eq("room_id", room.id);
+
+  if(holderErr) return { ok: false, message: holderErr.message };
+
+  for(const [numStr, giftVal] of Object.entries(allocations)){
+    const targetPlayer = playersCache.find(p => Number(p.player_number) === Number(numStr));
+    if(!targetPlayer) continue;
+    const nextTargetScore = Math.max(0, Number(targetPlayer.score || 0)) + Number(giftVal);
+    const { error: targetErr } = await db
+      .from("mdk_players")
+      .update({ score: nextTargetScore })
+      .eq("id", targetPlayer.id)
+      .eq("room_id", room.id);
+    if(targetErr) return { ok: false, message: targetErr.message };
   }
-  return { data: null, error: lastError };
+
+  return { ok: true };
 }
 
 async function distributeTeammateGifts(){
@@ -731,10 +739,18 @@ async function distributeTeammateGifts(){
       return;
     }
 
-    const { data, error } = await callGiftRpcCompat(room.id, myNum, allocations);
+    const { data, error } = await db.rpc("mdk_distribute_teammate_gifts", {
+      p_room_id: room.id,
+      p_holder_player_num: myNum,
+      p_allocations: allocations
+    });
+
     if(error){
-      say("تعذر إرسال التوزيع: " + error.message);
-      return;
+      const fallback = await applyGiftFallbackDirect(myPlayer, allocations, totalGift);
+      if(!fallback.ok){
+        say("تعذر إرسال التوزيع: " + (fallback.message || error.message));
+        return;
+      }
     }
 
     await updateGameStatePatch(state => ({

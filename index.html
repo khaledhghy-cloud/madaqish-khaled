@@ -3,6 +3,9 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
 <title>مداقش خالد</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
@@ -101,7 +104,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
 </div>
 
 <div id="marketHolderGiftBox" class="box hidden">
-<h3>توزيع نقاط السوق (ماسك السوق الفائز)</h3>
+<h3>توزيع نقاط السوق (زملاء الفريق فقط)</h3>
 <p class="small" id="giftPoolInfo">المتاح للتوزيع لزملائك في الفريق فقط ضمن قيمة السوق.</p>
 <div id="giftInputsContainer"></div>
 <button onclick="distributeHolderGifts()">توزيع النقاط الآن 🎁</button>
@@ -348,7 +351,7 @@ function renderGiftInputsForHolder(){
   const poolCap = getMarketPoolAmount();
 
   $("giftPoolInfo").textContent =
-    `قيمة السوق المتاحة للتوزيع: ${poolCap} نقطة — التوزيع متاح لزملائك في الفريق فقط (غير المداقشين).`;
+    `الحد الأقصى للتوزيع لزملائك في الفريق فقط: ${poolCap} نقطة (لا يشمل الخصم أو المداقش).`;
 
   const teammates = playersCache.filter(p => {
     const pNum = Number(p.player_number);
@@ -363,7 +366,7 @@ function renderGiftInputsForHolder(){
 
   container.innerHTML = "";
   if(!teammates.length){
-    container.innerHTML = "<p class='small'>لا يوجد زملاء مؤهلون للتوزيع في فريقك حالياً (قد يكونوا داقشوا أو خارج اللعب).</p>";
+    container.innerHTML = "<p class='small'>لا يوجد زملاء مؤهلون للتوزيع في فريقك حالياً.</p>";
     return;
   }
 
@@ -636,36 +639,37 @@ async function distributeHolderGifts(){
   const myTeam = Number(myPlayer?.team_number);
   const poolCap = getMarketPoolAmount();
 
+  if(poolCap <= 0) return alert("لا توجد قيمة سوق متاحة للتوزيع");
+
   const inputs = Array.from(document.querySelectorAll("#giftInputsContainer input[data-player-num]"));
   let totalToTeammates = 0;
   const allocations = [];
 
   for(const inp of inputs){
     const pNum = Number(inp.getAttribute("data-player-num"));
-    const addPts = Number(inp.value || 0);
-    if(!Number.isFinite(addPts) || addPts < 0){
+    const rawVal = Number(inp.value || 0);
+    if(!Number.isFinite(rawVal) || rawVal < 0){
       return alert("أدخل رقماً صحيحاً غير سالب");
     }
-    if(addPts > 0){
+    if(rawVal > 0){
       const target = playersCache.find(p => Number(p.player_number) === pNum);
-      if(!target) continue;
-      if(Number(target.team_number) !== myTeam){
-        return alert("يمكن التوزيع لزملائك في نفس الفريق فقط");
+      if(!target || Number(target.team_number) !== myTeam){
+        return alert("ممنوع التوزيع لأي لاعب خارج فريقك");
       }
       if(challengers.includes(pNum)){
-        return alert(`اللاعب ${pNum} داقش ولا يحق له أخذ نقاط من التوزيع`);
+        return alert(`اللاعب ${pNum} داقش ولا يأخذ من التوزيع`);
       }
       if(Boolean(target.is_eliminated) || isPlayerQualified(target)){
         continue;
       }
-      totalToTeammates += addPts;
-      allocations.push({ target, addPts });
+      totalToTeammates += rawVal;
+      allocations.push({ target, addPts: rawVal });
     }
   }
 
-  if(totalToTeammates <= 0) return alert("أدخل نقاطاً للتوزيع لزميل واحد على الأقل");
+  if(totalToTeammates <= 0) return alert("أدخل نقاطاً لزميل واحد على الأقل");
   if(totalToTeammates > poolCap){
-    return alert(`المجموع الموزع (${totalToTeammates}) يتجاوز قيمة السوق (${poolCap})`);
+    return alert(`ممنوع توزيع أكثر من قيمة المزايدة (${poolCap}) — المجموع المدخل: ${totalToTeammates}`);
   }
 
   for(const item of allocations){
@@ -677,7 +681,6 @@ async function distributeHolderGifts(){
     if(error) return alert("تعذر توزيع النقاط للاعب " + item.target.player_number + ": " + error.message);
   }
 
-  // خصم النقاط الموزعة من رصيد ماسك السوق حتى لا تتضاعف خارج قيمة السوق
   const holderCurrentScore = Number(myPlayer?.score || 0);
   const holderUpdatedScore = Math.max(0, holderCurrentScore - totalToTeammates);
   const { error: holderErr } = await db.from("mdk_players")
@@ -692,7 +695,7 @@ async function distributeHolderGifts(){
   }));
 
   await refreshRoom();
-  say(`تم توزيع (${totalToTeammates}) نقطة من أصل (${poolCap}) على زملائك بنجاح!`);
+  say(`تم توزيع (${totalToTeammates}) نقطة من أصل (${poolCap}) على زملائك فقط.`);
 }
 
 async function submitBid(){

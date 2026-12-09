@@ -177,7 +177,7 @@ function say(t){ $("message").textContent = t; }
 function buildAutoRoomVoiceUrl(){
   const cleanCode = String(room?.room_code || "").trim().replace(/[^a-zA-Z0-9_-]/g, "");
   return cleanCode
-    ? `https://meet.jit.si/madaqish-khaled-${cleanCode}#config.startWithVideoMuted=true`
+    ? `https://meet.jit.si/madaqish-khaled-${cleanCode}`
     : DEFAULT_QUICK_VOICE_URL;
 }
 

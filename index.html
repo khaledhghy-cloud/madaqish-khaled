@@ -76,10 +76,10 @@ button:disabled{opacity:.45;cursor:not-allowed}
 
 <div class="box" id="teamVoiceBox">
   <h3>🎙️ صوت الغرفة المباشر (سوالف الستة لاعبين)</h3>
-  <p class="small" id="voiceStatusText">المايك متوقف — اضغط تشغيل المايك للتحدث مباشرة مع الستة في الغرفة.</p>
+  <p class="small" id="voiceStatusText">المايك متوقف — اضغط تشغيل المايك للتحدث مباشرة.</p>
   <div class="row-btns">
     <button id="toggleMicBtn" class="secondary" onclick="toggleLiveMic()">تشغيل المايك 🎤</button>
-    <button id="toggleSpeakerBtn" class="secondary" onclick="toggleLiveSpeaker()">تفعيل / كتم السماعة 🔊</button>
+    <button id="toggleSpeakerBtn" class="secondary" onclick="toggleLiveSpeaker()">تفعيل السماعة 🔊</button>
   </div>
   <div id="remoteAudioContainer"></div>
 </div>
@@ -102,7 +102,8 @@ button:disabled{opacity:.45;cursor:not-allowed}
   <button id="raiseBidBtn" onclick="submitBid()">رفع السوق ⬆️</button>
   <button id="passBidBtn" class="secondary" onclick="passBid()">انسحاب 🏳️</button>
 </div>
-<button id="myMarketBtn" class="secondary hidden" onclick="enterWithMyMarket()">دخول بسوقي 💰</button>
+<button id="equalMarketBtn" class="secondary hidden" onclick="takeEqualMarket()">مسك السوق بنفس الرصيد 👑</button>
+<button id="shortMarketBtn" class="secondary hidden" onclick="enterShortMarket()">دخول بسوقي (بدون أخذ السوق) 💰</button>
 
 <div id="holderConsultBox" class="box hidden">
   <b>مشاورة زملاء الفريق للمداقشة:</b>
@@ -164,25 +165,48 @@ button:disabled{opacity:.45;cursor:not-allowed}
 const SUPABASE_URL = "https://msyyzlwazqsglvgkffyr.supabase.co";
 const SUPABASE_KEY = "sb_publishable_n_jjV1oEsLZevdF7o8VrJQ_rbxgzwX6";
 
+const TURN_SERVERS = [
+  {
+    urls: "stun:stun.relay.metered.ca:80"
+  },
+  {
+    urls: "turn:global.relay.metered.ca:80",
+    username: "38aaf33d894355d405bf30fd",
+    credential: "lHc4JVxg8cBRDjp4"
+  },
+  {
+    urls: "turn:global.relay.metered.ca:80?transport=tcp",
+    username: "38aaf33d894355d405bf30fd",
+    credential: "lHc4JVxg8cBRDjp4"
+  },
+  {
+    urls: "turn:global.relay.metered.ca:443",
+    username: "38aaf33d894355d405bf30fd",
+    credential: "lHc4JVxg8cBRDjp4"
+  },
+  {
+    urls: "turns:global.relay.metered.ca:443?transport=tcp",
+    username: "38aaf33d894355d405bf30fd",
+    credential: "lHc4JVxg8cBRDjp4"
+  }
+];
+
 const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 let user = null, playerName = "", room = null, myPlayer = null, playersCache = [];
 let roomChannel = null, botTimer = null, botThinkingKey = "";
 
-// نظام المكالمة الصوتية الحية (WebRTC) للستة لاعبين في الغرفة
 let localAudioStream = null;
 let micEnabled = false;
 let speakerMuted = false;
 let audioCtx = null;
 const peerConnections = new Map();
 const pendingIceCandidates = new Map();
+
 const rtcConfig = {
   iceServers: [
     { urls: "stun:stun.l.google.com:19302" },
-    { urls: "stun:stun1.l.google.com:19302" },
-    { urls: "stun:stun2.l.google.com:19302" },
-    { urls: "stun:stun3.l.google.com:19302" },
-    { urls: "stun:stun4.l.google.com:19302" }
+    ...TURN_SERVERS
   ]
 };
 
@@ -202,9 +226,7 @@ function unlockMobileAudio(){
   document.querySelectorAll("#remoteAudioContainer audio").forEach(el => {
     el.muted = speakerMuted;
     el.volume = 1.0;
-    if(!speakerMuted){
-      el.play().catch(() => {});
-    }
+    if(!speakerMuted) el.play().catch(() => {});
   });
 }
 
@@ -224,12 +246,12 @@ function updateVoiceUI(){
     ).length;
     if(micEnabled){
       $("voiceStatusText").textContent = activePeers > 0
-        ? `المايك شغال مباشرة 🟢 — متصل صوتياً مع (${activePeers}) من اللاعبين.`
-        : "المايك شغال 🟢 — بانتظار دخول أو تفعيل صوت بقية اللاعبين في الغرفة.";
+        ? `المايك شغال 🟢 — متصل صوتياً مع (${activePeers}) من اللاعبين.`
+        : "المايك شغال 🟢 — بانتظار دخول أو تفعيل صوت بقية اللاعبين.";
     } else {
       $("voiceStatusText").textContent = activePeers > 0
-        ? `تستمع الآن للغرفة (${activePeers} متصل) — اضغط تشغيل المايك للتحدث.`
-        : "المايك متوقف — اضغط تشغيل المايك للسوالف المباشرة مع الستة.";
+        ? `تستمع للغرفة (${activePeers} متصل) — اضغط تشغيل المايك للتحدث.`
+        : "المايك متوقف — اضغط تشغيل المايك للسوالف المباشرة.";
     }
   }
   document.querySelectorAll("#remoteAudioContainer audio").forEach(el => {
@@ -247,13 +269,9 @@ function getAllOtherRoomUserIds(){
 }
 
 async function createPeerConnectionFor(peerUserId, isInitiator){
-  if(peerConnections.has(peerUserId)){
-    return peerConnections.get(peerUserId);
-  }
+  if(peerConnections.has(peerUserId)) return peerConnections.get(peerUserId);
   const pc = new RTCPeerConnection(rtcConfig);
   peerConnections.set(peerUserId, pc);
-
-  // استقبال الصوت حتى لو لم يفتح المستخدم مايكه بعد
   pc.addTransceiver("audio", { direction: "sendrecv" });
 
   if(localAudioStream){
@@ -272,12 +290,7 @@ async function createPeerConnectionFor(peerUserId, isInitiator){
       roomChannel.send({
         type: "broadcast",
         event: "live-voice-signal",
-        payload: {
-          from: String(user.id),
-          to: peerUserId,
-          type: "ice",
-          candidate: event.candidate
-        }
+        payload: { from: String(user.id), to: peerUserId, type: "ice", candidate: event.candidate }
       });
     }
   };
@@ -306,15 +319,9 @@ async function createPeerConnectionFor(peerUserId, isInitiator){
     roomChannel.send({
       type: "broadcast",
       event: "live-voice-signal",
-      payload: {
-        from: String(user.id),
-        to: peerUserId,
-        type: "offer",
-        sdp: offer
-      }
+      payload: { from: String(user.id), to: peerUserId, type: "offer", sdp: offer }
     });
   }
-
   return pc;
 }
 
@@ -324,9 +331,7 @@ async function handleLiveVoiceSignal(payload){
   if(senderId === String(user.id)) return;
 
   if(payload.type === "ready"){
-    // لاعب جديد فتح المايك أو دخل الغرفة -> نربط معه مباشرة
-    const shouldInitiate = String(user.id) > senderId;
-    if(shouldInitiate && !peerConnections.has(senderId)){
+    if(String(user.id) > senderId && !peerConnections.has(senderId)){
       await createPeerConnectionFor(senderId, true);
     }
     return;
@@ -343,18 +348,12 @@ async function handleLiveVoiceSignal(payload){
       await pc.addIceCandidate(new RTCIceCandidate(cand));
     }
     pendingIceCandidates.delete(senderId);
-
     const answer = await pc.createAnswer();
     await pc.setLocalDescription(answer);
     roomChannel?.send({
       type: "broadcast",
       event: "live-voice-signal",
-      payload: {
-        from: String(user.id),
-        to: senderId,
-        type: "answer",
-        sdp: answer
-      }
+      payload: { from: String(user.id), to: senderId, type: "answer", sdp: answer }
     });
   } else if(payload.type === "answer"){
     const pc = peerConnections.get(senderId);
@@ -402,11 +401,7 @@ async function toggleLiveMic(){
     try {
       if(!localAudioStream){
         localAudioStream = await navigator.mediaDevices.getUserMedia({
-          audio: {
-            echoCancellation: true,
-            noiseSuppression: true,
-            autoGainControl: true
-          },
+          audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
           video: false
         });
       }
@@ -418,11 +413,8 @@ async function toggleLiveMic(){
         const existingPc = peerConnections.get(peerId);
         if(existingPc && audioTrack){
           const sender = existingPc.getSenders().find(s => s.track?.kind === "audio" || !s.track);
-          if(sender){
-            await sender.replaceTrack(audioTrack);
-          } else {
-            existingPc.addTrack(audioTrack, localAudioStream);
-          }
+          if(sender) await sender.replaceTrack(audioTrack);
+          else existingPc.addTrack(audioTrack, localAudioStream);
           const offer = await existingPc.createOffer({ offerToReceiveAudio: true });
           await existingPc.setLocalDescription(offer);
           roomChannel?.send({
@@ -442,17 +434,15 @@ async function toggleLiveMic(){
       });
 
       updateVoiceUI();
-      say("المايك شغال مباشرة — تقدر تسولف مع الجميع 🎤");
+      say("تم تشغيل المايك مباشرة 🎤");
     } catch (err) {
-      say("تعذر تشغيل المايك: " + (err?.message || "اسمح بإذن المايك من إعدادات المتصفح"));
+      say("تعذر تشغيل المايك: " + (err?.message || "اسمح بإذن المايك من المتصفح"));
     }
   } else {
-    if(localAudioStream){
-      localAudioStream.getAudioTracks().forEach(t => { t.enabled = false; });
-    }
+    if(localAudioStream) localAudioStream.getAudioTracks().forEach(t => { t.enabled = false; });
     micEnabled = false;
     updateVoiceUI();
-    say("تم كتم المايك (ما زلت تسمع الغرفة)");
+    say("تم إيقاف المايك");
   }
 }
 
@@ -460,7 +450,6 @@ function toggleLiveSpeaker(){
   speakerMuted = !speakerMuted;
   unlockMobileAudio();
   updateVoiceUI();
-  say(speakerMuted ? "تم كتم صوت الغرفة" : "تم تفعيل السماعة 🔊");
 }
 
 function cleanupVoiceChat(){
@@ -594,6 +583,7 @@ async function createRoom(){
       consult_declined: [],
       bids: {},
       short_bids: {},
+      market_holder_num: null,
       passed: [],
       challengers: [],
       zero_hits: {},
@@ -727,19 +717,33 @@ function getNextTurnWithinCycle(fromNum, endNum, passedList, inactiveList = []){
 
 function getHighestBidderFromGs(gs){
   const bids = gs?.bids || {};
-  let bestNum = null;
-  let bestAmount = -Infinity;
+  let maxMarket = 0;
 
   Object.entries(bids).forEach(([numStr, val]) => {
     const num = Number(numStr);
     const amount = Number(val);
-    if(Number.isInteger(num) && Number.isFinite(amount) && amount > bestAmount){
-      bestAmount = amount;
-      bestNum = num;
+    if(Number.isInteger(num) && Number.isFinite(amount) && amount > maxMarket){
+      maxMarket = amount;
     }
   });
 
-  return bestNum ? { playerNum: bestNum, amount: bestAmount } : null;
+  if(maxMarket <= 0) return null;
+
+  const explicitHolder = Number(gs?.market_holder_num || 0);
+  if(explicitHolder > 0 && Number(bids[String(explicitHolder)] || 0) >= maxMarket){
+    return { playerNum: explicitHolder, amount: maxMarket };
+  }
+
+  let fallbackNum = null;
+  Object.entries(bids).forEach(([numStr, val]) => {
+    const num = Number(numStr);
+    const amount = Number(val);
+    if(Number.isInteger(num) && amount === maxMarket){
+      fallbackNum = num;
+    }
+  });
+
+  return fallbackNum ? { playerNum: fallbackNum, amount: maxMarket } : null;
 }
 
 function getHighestBidder(){
@@ -1055,7 +1059,7 @@ function renderBidsPanel(){
   } else {
     const turnPlayer = playersCache.find(p => Number(p.player_number) === currentTurn);
     const turnName = turnPlayer ? ` (${turnPlayer.player_name})` : "";
-    const topText = top ? ` | أعلى سومة: ${top.amount} (اللاعب ${top.playerNum})` : "";
+    const topText = top ? ` | السوق الحالي: ${top.amount} (ماسك السوق: اللاعب ${top.playerNum})` : "";
     $("turnBanner").textContent = isMyTurn
       ? `دورك الآن في المزايدة! (رصيدك: ${myScore} | تنتهي الدورة عند اللاعب ${endPlayer})${topText}`
       : `الدور الآن عند: اللاعب ${currentTurn}${turnName} (نهاية الدورة: اللاعب ${endPlayer})${topText}`;
@@ -1064,12 +1068,18 @@ function renderBidsPanel(){
   $("myBidInput").disabled = !isMyTurn;
   $("raiseBidBtn").disabled = !isMyTurn;
   $("passBidBtn").disabled = !isMyTurn;
-  $("myBidInput").placeholder = top ? `أدخل سومة أعلى من ${top.amount}` : "أدخل سومته (مثال: 15)";
+  $("myBidInput").placeholder = top ? `أدخل سومة أعلى من ${top.amount}` : "أدخل سومته (مثال: 100)";
 
-  const canEnterShortMarket = Boolean(isMyTurn && top && myScore <= top.amount);
-  $("myMarketBtn").classList.toggle("hidden", !canEnterShortMarket);
-  if(canEnterShortMarket){
-    $("myMarketBtn").textContent = `دخول بسوقي (رصيدك: ${myScore} — أقل من السوق) 💰`;
+  const canTakeEqual = Boolean(isMyTurn && top && myScore > 0 && myScore === top.amount && myNum !== top.playerNum);
+  $("equalMarketBtn").classList.toggle("hidden", !canTakeEqual);
+  if(canTakeEqual){
+    $("equalMarketBtn").textContent = `مسك السوق بنفس الرصيد (${myScore}) 👑`;
+  }
+
+  const canEnterShort = Boolean(isMyTurn && top && myScore < top.amount);
+  $("shortMarketBtn").classList.toggle("hidden", !canEnterShort);
+  if(canEnterShort){
+    $("shortMarketBtn").textContent = `دخول بسوقي (${myScore}) — السوق يبقى عند اللاعب ${top.playerNum} 💰`;
   }
 
   const isMarketHolder = Boolean(top && myNum && myNum === top.playerNum && !amInactive);
@@ -1122,7 +1132,7 @@ function renderBidsPanel(){
     if(isQual) statusText = "متأهل 1000 نقطة (بانتظار زميله) 🏆";
     else if(isOut) statusText = "خارج اللعبة 🚫";
     else if(isPassed) statusText = "منسحب 🏳️";
-    else if(bidVal !== undefined) statusText = isShort ? `سوقي (${bidVal})` : `مزايدة: ${bidVal}`;
+    else if(bidVal !== undefined) statusText = isShort ? `سوقه (${bidVal})` : `مزايدة: ${bidVal}`;
     else if(!biddingClosed && pNum === currentTurn) statusText = "عليه الدور الآن ⏳";
 
     if(!isOut && !isQual && !isPassed && biddingClosed && top){
@@ -1149,15 +1159,23 @@ function renderBidsPanel(){
   scheduleBotMoveIfNeeded();
 }
 
-async function enterWithMyMarket(){
+async function takeEqualMarket(){
   if(!myPlayer?.player_number) return;
+  const top = getHighestBidderFromGs(room?.game_state);
+  if(!top) return;
   const myScore = Math.max(0, Number(myPlayer?.score || 0));
+  if(myScore !== top.amount) return say("أخذ مسك السوق بنفس الرصيد متاح فقط إذا كان رصيدك مساوياً للسوق");
+
   const num = Number(myPlayer.player_number);
   const inactive = getInactiveNumbers();
 
   await updateGameStatePatch(state => {
     state.bids[String(num)] = myScore;
-    state.short_bids = { ...(state.short_bids || {}), [String(num)]: true };
+    state.market_holder_num = num;
+    const nextShort = { ...(state.short_bids || {}) };
+    delete nextShort[String(num)];
+    state.short_bids = nextShort;
+
     const endNum = Number(state.end_player) || getLastBidderInCycle(Number(state.starter_player) || 1, inactive);
     if(num === endNum){
       state.bidding_closed = true;
@@ -1170,7 +1188,37 @@ async function enterWithMyMarket(){
   });
 
   $("myBidInput").value = "";
-  say(`دخلت السوق بـ (سوقي: ${myScore}) وانتقل الدور للاعب التالي.`);
+  say(`أنت الآن ماسك السوق بنفس الرصيد (${myScore}) وانتقل الدور للاعب التالي.`);
+}
+
+async function enterShortMarket(){
+  if(!myPlayer?.player_number) return;
+  const top = getHighestBidderFromGs(room?.game_state);
+  if(!top) return;
+  const myScore = Math.max(0, Number(myPlayer?.score || 0));
+  if(myScore >= top.amount) return say("رصيدك ليس أقل من السوق الحالي");
+
+  const num = Number(myPlayer.player_number);
+  const inactive = getInactiveNumbers();
+
+  await updateGameStatePatch(state => {
+    state.bids[String(num)] = myScore;
+    state.short_bids = { ...(state.short_bids || {}), [String(num)]: true };
+    state.market_holder_num = top.playerNum;
+
+    const endNum = Number(state.end_player) || getLastBidderInCycle(Number(state.starter_player) || 1, inactive);
+    if(num === endNum){
+      state.bidding_closed = true;
+    } else {
+      const nextTurn = getNextTurnWithinCycle(num, endNum, state.passed, inactive);
+      if(!nextTurn) state.bidding_closed = true;
+      else state.current_turn = nextTurn;
+    }
+    return state;
+  });
+
+  $("myBidInput").value = "";
+  say(`دخلت بسوقك (${myScore}) وبقي ماسك السوق هو اللاعب ${top.playerNum} بـ (${top.amount}).`);
 }
 
 async function setConsultTeammates(enabled){
@@ -1301,13 +1349,32 @@ function scheduleBotMoveIfNeeded(){
 async function executeBotBid(botPlayer){
   if(!room || room.status !== "playing") return;
   const num = Number(botPlayer.player_number);
+  const botScore = Math.max(0, Number(botPlayer.score || 0));
   const top = getHighestBidderFromGs(room.game_state);
   const currentTop = top ? Number(top.amount) : 0;
-
-  const shouldPass = currentTop >= 35 || (currentTop > 0 && Math.random() < 0.45);
   const inactive = getInactiveNumbers();
 
-  if(shouldPass){
+  if(currentTop > 0 && botScore < currentTop){
+    await updateGameStatePatch(state => {
+      state.bids[String(num)] = botScore;
+      state.short_bids = { ...(state.short_bids || {}), [String(num)]: true };
+      state.market_holder_num = top.playerNum;
+      const endNum = Number(state.end_player) || getLastBidderInCycle(Number(state.starter_player) || 1, inactive);
+      if(num === endNum){
+        state.bidding_closed = true;
+      } else {
+        const nextTurn = getNextTurnWithinCycle(num, endNum, state.passed, inactive);
+        if(!nextTurn) state.bidding_closed = true;
+        else state.current_turn = nextTurn;
+      }
+      return state;
+    });
+    say(`${botPlayer.player_name} (اللاعب ${num}) دخل بسوقه (${botScore}).`);
+    return;
+  }
+
+  const nextVal = currentTop === 0 ? Math.min(100, botScore || 10) : currentTop + 5;
+  if(nextVal > botScore || currentTop >= 100){
     await updateGameStatePatch(state => {
       if(!state.passed.includes(num)) state.passed.push(num);
       const endNum = Number(state.end_player) || getLastBidderInCycle(Number(state.starter_player) || 1, inactive);
@@ -1328,10 +1395,9 @@ async function executeBotBid(botPlayer){
     });
     say(`${botPlayer.player_name} (اللاعب ${num}) انسحب من المزايدة.`);
   } else {
-    const step = currentTop === 0 ? 10 : 5;
-    const nextVal = currentTop + step;
     await updateGameStatePatch(state => {
       state.bids[String(num)] = nextVal;
+      state.market_holder_num = num;
       const endNum = Number(state.end_player) || getLastBidderInCycle(Number(state.starter_player) || 1, inactive);
       if(num === endNum){
         state.bidding_closed = true;
@@ -1362,20 +1428,21 @@ async function submitBid(){
 
   const val = Number($("myBidInput").value);
   if(!Number.isFinite(val) || val <= 0){
-    return say("أدخل رقماً أكبر من 0 — أو اضغط «دخول بسوقي» إذا رصيدك أقل من السوق");
+    return say("أدخل رقماً أكبر من 0");
   }
   if(val > myScore){
-    return say(`لا يمكنك المزايدة بأعلى من رصيدك (${myScore}) — استخدم «دخول بسوقي»`);
+    return say(`لا يمكنك المزايدة بأعلى من رصيدك (${myScore})`);
   }
 
   const top = getHighestBidder();
   if(top && val <= top.amount){
-    return say(`يجب أن ترفع السوق أعلى من (${top.amount}) — أو استخدم «دخول بسوقي» إذا رصيدك أقل`);
+    return say(`أدخل رقماً أعلى من السوق الحالي (${top.amount})`);
   }
 
   const inactive = getInactiveNumbers();
   await updateGameStatePatch(state => {
     state.bids[String(num)] = val;
+    state.market_holder_num = num;
     const nextShort = { ...(state.short_bids || {}) };
     delete nextShort[String(num)];
     state.short_bids = nextShort;
@@ -1392,7 +1459,7 @@ async function submitBid(){
   });
 
   $("myBidInput").value = "";
-  say(`رفعت السوق إلى ${val} وانتقل الدور للاعب التالي.`);
+  say(`رفعت السوق إلى ${val} وأصبحت ماسك السوق.`);
 }
 
 async function passBid(){
@@ -1651,6 +1718,7 @@ async function startGame(){
     consult_declined: [],
     bids: {},
     short_bids: {},
+    market_holder_num: null,
     passed: [],
     challengers: [],
     zero_hits: {},
@@ -1755,6 +1823,7 @@ async function nextRound(){
     consult_declined: [],
     bids: {},
     short_bids: {},
+    market_holder_num: null,
     passed: [],
     challengers: [],
     zero_hits: gs.zero_hits || {},

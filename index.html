@@ -79,7 +79,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
 <div id="cards" class="cards-grid">بانتظار بدء اللعب</div>
 
 <div id="playerBidControls" class="box hidden">
-<h3>المزايدة بالدور والمداقشة</h3>
+<h3>المزايدة بالدور والتحدي</h3>
 <div id="turnBanner" class="turn-banner">بانتظار تحديد الدور...</div>
 <input id="myBidInput" type="number" min="1" placeholder="أدخل سومته أعلى من السوق الحالي">
 <div class="row-btns">
@@ -88,7 +88,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
 </div>
 
 <div id="holderConsultBox" class="box hidden">
-  <b>مشاورة زملاء الفريق للمداقشة:</b>
+  <b>مشاورة زملاء الفريق للتحدي:</b>
   <p class="small" id="consultStatusText">أنت ماسك السوق — اختر هل تشاور زملاءك في فريقك أم لا.</p>
   <div class="row-btns">
     <button id="enableConsultBtn" onclick="setConsultTeammates(true)">شاور زملائي ✓</button>
@@ -96,13 +96,15 @@ button:disabled{opacity:.45;cursor:not-allowed}
   </div>
 </div>
 
-<button id="toggleChallengeBtn" class="secondary hidden" onclick="toggleChallenge()">إعلان مداقشة 🔥</button>
+<button id="toggleChallengeBtn" class="secondary hidden" onclick="toggleChallenge()">دخول التحدي 🔥</button>
 <div id="bidsSummary" class="bids-list">لا توجد مزايدات مسجلة في هذه الجولة بعد.</div>
 </div>
 
 <div id="marketHolderGiftBox" class="box hidden">
 <h3>توزيع نقاط الفوز (ماسك السوق الفائز)</h3>
-<p class="small">أدخل النقاط لكل لاعب مباشرة في الخانة المخصصة له ثم اضغط توزيع.</p>
+<p class="small">اكتب النقاط لكل لاعب مباشرة في خانته، أو استخدم زر التوزيع السريع لزملائك.</p>
+<input id="quickGiftAmount" type="number" min="1" placeholder="مبلغ سريع لزملائك في الفريق (مثال: 10)">
+<button class="secondary" onclick="fillTeammatesQuickGift()">تعبئة المبلغ لزملائي تلقائياً</button>
 <div id="giftInputsContainer"></div>
 <button onclick="distributeHolderGifts()">توزيع النقاط الآن 🎁</button>
 </div>
@@ -118,8 +120,8 @@ button:disabled{opacity:.45;cursor:not-allowed}
   <option value="5">ماسك السوق: اللاعب 5</option>
   <option value="6">ماسك السوق: اللاعب 6</option>
 </select>
-<input id="challengerNums" placeholder="أرقام المداقشين مفصولة بفاصلة (مثال: 2,4)">
-<input id="giftAllocations" placeholder="نقاط إضافية للمالك (اختياري، مثال: 10)">
+<input id="challengerNums" placeholder="أرقام المتحدين (اختياري، مثال: 2 4)">
+<input id="giftAllocations" placeholder="نقاط هدية إضافية (اختياري، رقم فقط مثل: 10)">
 <button class="secondary" onclick="syncHighestBidToHost()">تحديث بيانات السوق من المزايدة</button>
 <button onclick="resolveRound()">حسم الجولة وتحديث النقاط</button>
 <button id="nextRoundBtn" class="secondary" onclick="nextRound()">الجولة التالية ⏭️</button>
@@ -349,9 +351,20 @@ function renderGiftInputsForHolder(){
     row.className = "gift-row";
     row.innerHTML = `
       <label for="gift_p_${p.player_number}">اللاعب ${p.player_number} — ${p.player_name}${sameTeamTag}</label>
-      <input id="gift_p_${p.player_number}" data-player-num="${p.player_number}" type="number" min="0" placeholder="0">
+      <input id="gift_p_${p.player_number}" data-player-num="${p.player_number}" data-same-team="${Number(p.team_number) === myTeam ? "1" : "0"}" type="number" min="0" placeholder="0">
     `;
     container.appendChild(row);
+  });
+}
+
+function fillTeammatesQuickGift(){
+  const amt = Number($("quickGiftAmount").value);
+  if(!Number.isFinite(amt) || amt <= 0) return alert("اكتب مبلغاً صحيحاً أولاً");
+  const inputs = Array.from(document.querySelectorAll("#giftInputsContainer input[data-player-num]"));
+  inputs.forEach(inp => {
+    if(inp.getAttribute("data-same-team") === "1"){
+      inp.value = String(amt);
+    }
   });
 }
 
@@ -404,7 +417,7 @@ function renderBidsPanel(){
   $("holderConsultBox").classList.toggle("hidden", !(biddingClosed && isMarketHolder));
   if(biddingClosed && isMarketHolder){
     $("consultStatusText").textContent = consultTeammates
-      ? "المشاورة مفعّلة: زملاؤك في الفريق يمكنهم اختيار المداقشة الآن."
+      ? "المشاورة مفعّلة: زملاؤك في الفريق يمكنهم اختيار دخول التحدي الآن."
       : "المشاورة متوقفة: أنت تقرر دون مشاورة زملائك.";
   }
 
@@ -415,7 +428,7 @@ function renderBidsPanel(){
   const canChallenge = !amInactive && biddingClosed && top && myNum && myNum !== top.playerNum && allowedByHolder;
   $("toggleChallengeBtn").classList.toggle("hidden", !canChallenge);
   const amChallenger = myNum && challengers.includes(myNum);
-  $("toggleChallengeBtn").textContent = amChallenger ? "إلغاء المداقشة ✓" : "إعلان مداقشة 🔥";
+  $("toggleChallengeBtn").textContent = amChallenger ? "إلغاء التحدي ✓" : "دخول التحدي 🔥";
 
   const lines = [];
   playersCache.forEach(p => {
@@ -434,7 +447,7 @@ function renderBidsPanel(){
     else if(bidVal !== undefined) statusText = `مزايدة: ${bidVal}`;
     else if(!biddingClosed && pNum === currentTurn) statusText = "عليه الدور الآن ⏳";
 
-    if(!isOut && !isQual && isChallenger) statusText += " | 🔥 مداقش";
+    if(!isOut && !isQual && isChallenger) statusText += " | 🔥 متحدٍ";
     lines.push(`اللاعب ${pNum} (${p.player_name}): ${statusText}`);
   });
 
@@ -447,7 +460,7 @@ function renderBidsPanel(){
   if(biddingClosed && top){
     if(!$("bidAmount").value) $("bidAmount").value = top.amount;
     $("marketHolderNum").value = String(top.playerNum);
-    $("challengerNums").value = challengers.join(",");
+    $("challengerNums").value = challengers.join(" ");
   }
 
   scheduleBotMoveIfNeeded();
@@ -459,8 +472,8 @@ async function setConsultTeammates(enabled){
     consult_teammates: Boolean(enabled)
   }));
   say(enabled
-    ? "تم السماح لزملائك في الفريق باختيار المداقشة."
-    : "تم إيقاف مشاورة الزملاء في المداقشة.");
+    ? "تم السماح لزملائك في الفريق باختيار دخول التحدي."
+    : "تم إيقاف مشاورة الزملاء في التحدي.");
 }
 
 function syncHighestBidToHost(){
@@ -472,7 +485,7 @@ function syncHighestBidToHost(){
   const challengers = Array.isArray(room?.game_state?.challengers)
     ? room.game_state.challengers
     : [];
-  $("challengerNums").value = challengers.join(",");
+  $("challengerNums").value = challengers.join(" ");
 }
 
 async function updateGameStatePatch(patchFn){
@@ -554,7 +567,7 @@ function scheduleBotMoveIfNeeded(){
     } finally {
       botThinkingKey = "";
     }
-  }, 1400);
+  }, 1100);
 }
 
 async function executeBotBid(botPlayer){
@@ -718,7 +731,7 @@ async function passBid(){
 
 async function toggleChallenge(){
   if(!myPlayer?.player_number) return alert("لم يتم تحديد رقم لاعبك بعد");
-  if(isPlayerInactive(myPlayer)) return alert("أنت خارج المزايدة والمداقشة حالياً");
+  if(isPlayerInactive(myPlayer)) return alert("أنت خارج المزايدة والتحدي حالياً");
 
   const num = Number(myPlayer.player_number);
   await updateGameStatePatch(state => {
@@ -958,20 +971,15 @@ async function resolveRound(){
 
   const rawChallengers = $("challengerNums").value.trim();
   const challengerNums = rawChallengers
-    ? rawChallengers.split(",").map(n => Number(n.trim())).filter(n => Number.isInteger(n) && n >= 1 && n <= 6)
+    ? rawChallengers.split(/[\s,،]+/).map(n => Number(n.trim())).filter(n => Number.isInteger(n) && n >= 1 && n <= 6)
     : [];
 
   let giftAllocations = {};
   const rawGifts = $("giftAllocations").value.trim();
   if(rawGifts){
-    try {
-      const parsed = JSON.parse(rawGifts);
-      if(typeof parsed === "object" && parsed !== null) giftAllocations = parsed;
-    } catch {
-      const extraVal = Number(rawGifts);
-      if(Number.isFinite(extraVal) && extraVal > 0){
-        giftAllocations = { [String(marketHolderNum)]: extraVal };
-      }
+    const extraVal = Number(rawGifts);
+    if(Number.isFinite(extraVal) && extraVal > 0){
+      giftAllocations = { [String(marketHolderNum)]: extraVal };
     }
   }
 

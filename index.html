@@ -79,7 +79,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
   <p class="small" id="voiceStatusText">المايك متوقف — اضغط تشغيل المايك للتحدث مباشرة.</p>
   <div class="row-btns">
     <button id="toggleMicBtn" class="secondary" onclick="toggleLiveMic()">تشغيل المايك 🎤</button>
-    <button id="toggleSpeakerBtn" class="secondary" onclick="toggleLiveSpeaker()">تفعيل السماعة 🔊</button>
+    <button id="toggleSpeakerBtn" class="secondary" onclick="toggleLiveSpeaker()">السماعة شغالة 🔊</button>
   </div>
   <div id="remoteAudioContainer"></div>
 </div>
@@ -166,9 +166,7 @@ const SUPABASE_URL = "https://msyyzlwazqsglvgkffyr.supabase.co";
 const SUPABASE_KEY = "sb_publishable_n_jjV1oEsLZevdF7o8VrJQ_rbxgzwX6";
 
 const TURN_SERVERS = [
-  {
-    urls: "stun:stun.relay.metered.ca:80"
-  },
+  { urls: "stun:stun.relay.metered.ca:80" },
   {
     urls: "turn:global.relay.metered.ca:80",
     username: "38aaf33d894355d405bf30fd",
@@ -200,6 +198,7 @@ let localAudioStream = null;
 let micEnabled = false;
 let speakerMuted = false;
 let audioCtx = null;
+let voiceHeartbeatTimer = null;
 const peerConnections = new Map();
 const pendingIceCandidates = new Map();
 
@@ -207,7 +206,8 @@ const rtcConfig = {
   iceServers: [
     { urls: "stun:stun.l.google.com:19302" },
     ...TURN_SERVERS
-  ]
+  ],
+  iceCandidatePoolSize: 4
 };
 
 const $ = id => document.getElementById(id);
@@ -241,16 +241,28 @@ function updateVoiceUI(){
     spkBtn.textContent = speakerMuted ? "السماعة مكتومة 🔇" : "السماعة شغالة 🔊";
   }
   if($("voiceStatusText")){
-    const activePeers = Array.from(peerConnections.values()).filter(
-      pc => pc.connectionState === "connected" || pc.iceConnectionState === "connected"
+    const peers = Array.from(peerConnections.values());
+    const connectedCount = peers.filter(
+      pc => pc.connectionState === "connected" || pc.iceConnectionState === "connected" || pc.iceConnectionState === "completed"
     ).length;
+    const connectingCount = peers.filter(
+      pc => pc.connectionState === "connecting" || pc.iceConnectionState === "checking"
+    ).length;
+    const humansCount = getAllOtherRoomUserIds().length;
+
     if(micEnabled){
-      $("voiceStatusText").textContent = activePeers > 0
-        ? `المايك شغال 🟢 — متصل صوتياً مع (${activePeers}) من اللاعبين.`
-        : "المايك شغال 🟢 — بانتظار دخول أو تفعيل صوت بقية اللاعبين.";
+      if(connectedCount > 0){
+        $("voiceStatusText").textContent = `المايك شغال 🟢 — متصل صوتياً مع (${connectedCount}) من اللاعبين.`;
+      } else if(connectingCount > 0){
+        $("voiceStatusText").textContent = `المايك شغال 🟢 — جاري ربط الصوت مع (${connectingCount}) لاعب...`;
+      } else {
+        $("voiceStatusText").textContent = humansCount > 0
+          ? `المايك شغال 🟢 — تم إرسال طلب الصوت إلى (${humansCount}) لاعب في الغرفة...`
+          : "المايك شغال 🟢 — بانتظار دخول لاعب حقيقي للغرفة.";
+      }
     } else {
-      $("voiceStatusText").textContent = activePeers > 0
-        ? `تستمع للغرفة (${activePeers} متصل) — اضغط تشغيل المايك للتحدث.`
+      $("voiceStatusText").textContent = connectedCount > 0
+        ? `تستمع للغرفة (${connectedCount} متصل) — اضغط تشغيل المايك للتحدث.`
         : "المايك متوقف — اضغط تشغيل المايك للسوالف المباشرة.";
     }
   }
@@ -269,17 +281,27 @@ function getAllOtherRoomUserIds(){
 }
 
 async function createPeerConnectionFor(peerUserId, isInitiator){
-  if(peerConnections.has(peerUserId)) return peerConnections.get(peerUserId);
+  let existing = peerConnections.get(peerUserId);
+  if(existing){
+    if(existing.connectionState === "failed" || existing.connectionState === "closed" || existing.iceConnectionState === "failed"){
+      existing.close();
+      peerConnections.delete(peerUserId);
+    } else {
+      return existing;
+    }
+  }
+
   const pc = new RTCPeerConnection(rtcConfig);
   peerConnections.set(peerUserId, pc);
   pc.addTransceiver("audio", { direction: "sendrecv" });
 
   if(localAudioStream){
-    localAudioStream.getTracks().forEach(track => {
-      const sender = pc.getSenders().find(s => s.track?.kind === "audio");
-      if(sender) sender.replaceTrack(track);
-      else pc.addTrack(track, localAudioStream);
-    });
+    const audioTrack = localAudioStream.getAudioTracks()[0];
+    if(audioTrack){
+      const sender = pc.getSenders().find(s => s.track?.kind === "audio" || !s.track);
+      if(sender) await sender.replaceTrack(audioTrack);
+      else pc.addTrack(audioTrack, localAudioStream);
+    }
   }
 
   pc.onconnectionstatechange = () => updateVoiceUI();
@@ -322,6 +344,7 @@ async function createPeerConnectionFor(peerUserId, isInitiator){
       payload: { from: String(user.id), to: peerUserId, type: "offer", sdp: offer }
     });
   }
+  updateVoiceUI();
   return pc;
 }
 
@@ -331,7 +354,9 @@ async function handleLiveVoiceSignal(payload){
   if(senderId === String(user.id)) return;
 
   if(payload.type === "ready"){
-    if(String(user.id) > senderId && !peerConnections.has(senderId)){
+    const existing = peerConnections.get(senderId);
+    const notConnected = !existing || (existing.connectionState !== "connected" && existing.connectionState !== "connecting");
+    if(notConnected && (micEnabled || String(user.id) > senderId)){
       await createPeerConnectionFor(senderId, true);
     }
     return;
@@ -341,8 +366,19 @@ async function handleLiveVoiceSignal(payload){
 
   if(payload.type === "offer"){
     let pc = peerConnections.get(senderId);
-    if(!pc) pc = await createPeerConnectionFor(senderId, false);
+    if(!pc || pc.signalingState === "closed"){
+      pc = await createPeerConnectionFor(senderId, false);
+    }
+    if(pc.signalingState === "have-local-offer"){
+      if(String(user.id) > senderId) return;
+      await pc.setLocalDescription({ type: "rollback" });
+    }
     await pc.setRemoteDescription(new RTCSessionDescription(payload.sdp));
+    if(localAudioStream){
+      const track = localAudioStream.getAudioTracks()[0];
+      const sender = pc.getSenders().find(s => s.track?.kind === "audio" || !s.track);
+      if(track && sender) await sender.replaceTrack(track);
+    }
     const queued = pendingIceCandidates.get(senderId) || [];
     for(const cand of queued){
       await pc.addIceCandidate(new RTCIceCandidate(cand));
@@ -355,15 +391,17 @@ async function handleLiveVoiceSignal(payload){
       event: "live-voice-signal",
       payload: { from: String(user.id), to: senderId, type: "answer", sdp: answer }
     });
+    updateVoiceUI();
   } else if(payload.type === "answer"){
     const pc = peerConnections.get(senderId);
-    if(pc){
+    if(pc && pc.signalingState === "have-local-offer"){
       await pc.setRemoteDescription(new RTCSessionDescription(payload.sdp));
       const queued = pendingIceCandidates.get(senderId) || [];
       for(const cand of queued){
         await pc.addIceCandidate(new RTCIceCandidate(cand));
       }
       pendingIceCandidates.delete(senderId);
+      updateVoiceUI();
     }
   } else if(payload.type === "ice" && payload.candidate){
     const pc = peerConnections.get(senderId);
@@ -377,7 +415,7 @@ async function handleLiveVoiceSignal(payload){
   }
 }
 
-async function connectWithAllRoomPlayers(){
+async function connectWithAllRoomPlayers(forceOffer = false){
   if(!user || !roomChannel) return;
   roomChannel.send({
     type: "broadcast",
@@ -385,10 +423,29 @@ async function connectWithAllRoomPlayers(){
     payload: { from: String(user.id), type: "ready" }
   });
   for(const peerId of getAllOtherRoomUserIds()){
-    if(!peerConnections.has(peerId) && String(user.id) > peerId){
+    const existing = peerConnections.get(peerId);
+    const isConnected = existing && (existing.connectionState === "connected" || existing.iceConnectionState === "connected");
+    if(!isConnected && (forceOffer || String(user.id) > peerId)){
       await createPeerConnectionFor(peerId, true);
     }
   }
+  updateVoiceUI();
+}
+
+function startVoiceHeartbeat(){
+  if(voiceHeartbeatTimer) clearInterval(voiceHeartbeatTimer);
+  voiceHeartbeatTimer = setInterval(() => {
+    if(!room || !user || !roomChannel) return;
+    const otherIds = getAllOtherRoomUserIds();
+    if(!otherIds.length) return;
+    const allConnected = otherIds.every(id => {
+      const pc = peerConnections.get(id);
+      return pc && (pc.connectionState === "connected" || pc.iceConnectionState === "connected");
+    });
+    if(!allConnected){
+      connectWithAllRoomPlayers(micEnabled);
+    }
+  }, 4000);
 }
 
 async function toggleLiveMic(){
@@ -410,18 +467,20 @@ async function toggleLiveMic(){
 
       const audioTrack = localAudioStream.getAudioTracks()[0];
       for(const peerId of getAllOtherRoomUserIds()){
-        const existingPc = peerConnections.get(peerId);
-        if(existingPc && audioTrack){
+        let existingPc = peerConnections.get(peerId);
+        if(existingPc && existingPc.signalingState !== "closed"){
           const sender = existingPc.getSenders().find(s => s.track?.kind === "audio" || !s.track);
-          if(sender) await sender.replaceTrack(audioTrack);
-          else existingPc.addTrack(audioTrack, localAudioStream);
-          const offer = await existingPc.createOffer({ offerToReceiveAudio: true });
-          await existingPc.setLocalDescription(offer);
-          roomChannel?.send({
-            type: "broadcast",
-            event: "live-voice-signal",
-            payload: { from: String(user.id), to: peerId, type: "offer", sdp: offer }
-          });
+          if(sender && audioTrack) await sender.replaceTrack(audioTrack);
+          else if(audioTrack) existingPc.addTrack(audioTrack, localAudioStream);
+          if(existingPc.signalingState === "stable"){
+            const offer = await existingPc.createOffer({ offerToReceiveAudio: true });
+            await existingPc.setLocalDescription(offer);
+            roomChannel?.send({
+              type: "broadcast",
+              event: "live-voice-signal",
+              payload: { from: String(user.id), to: peerId, type: "offer", sdp: offer }
+            });
+          }
         } else {
           await createPeerConnectionFor(peerId, true);
         }
@@ -454,6 +513,10 @@ function toggleLiveSpeaker(){
 
 function cleanupVoiceChat(){
   micEnabled = false;
+  if(voiceHeartbeatTimer){
+    clearInterval(voiceHeartbeatTimer);
+    voiceHeartbeatTimer = null;
+  }
   if(localAudioStream){
     localAudioStream.getTracks().forEach(t => t.stop());
     localAudioStream = null;
@@ -670,6 +733,7 @@ async function openRoom(){
   await refreshRoom();
   if(room.status === "playing" || room.status === "finished") await loadMyCards();
   subscribeRoom();
+  startVoiceHeartbeat();
   setTimeout(() => {
     if(room){
       refreshRoom();
@@ -1673,7 +1737,7 @@ function subscribeRoom(){
       await handleLiveVoiceSignal(payload);
     }).subscribe(status => {
       if(status === "SUBSCRIBED"){
-        connectWithAllRoomPlayers();
+        connectWithAllRoomPlayers(true);
       }
     });
 }

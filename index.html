@@ -24,6 +24,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .badge-warn{color:#ffb74d;font-weight:bold}
 .badge-out{color:#ff6b6b;font-weight:bold}
 .badge-win{color:#ffe08a;font-weight:bold}
+.badge-bot{color:#90caf9;font-weight:bold}
 .small{color:#b9d4c8;font-size:13px}
 #message{padding:10px;color:#ffe08a;white-space:pre-wrap}
 .cards-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;padding:8px 0}
@@ -67,6 +68,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
 <h3>اللاعبون</h3>
 <div class="players" id="players"></div>
 
+<button id="addBotBtn" class="secondary hidden" onclick="addBotPlayer()">إضافة لاعب كمبيوتر 🤖</button>
 <button id="startGameBtn" class="hidden" onclick="startGame()">بدء اللعبة ♠️</button>
 
 <p class="small">كل لاعب يرى أوراقه الخاصة فقط.</p>
@@ -121,7 +123,7 @@ const SUPABASE_KEY = "sb_publishable_n_jjV1oEsLZevdF7o8VrJQ_rbxgzwX6";
 const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 let user = null, playerName = "", room = null, myPlayer = null, playersCache = [];
-let roomChannel = null;
+let roomChannel = null, botTimer = null, botThinkingKey = "";
 
 const $ = id => document.getElementById(id);
 function show(id){ $(id).classList.remove("hidden"); }
@@ -207,6 +209,40 @@ async function addPlayer(){
 
   myPlayer = data;
   return true;
+}
+
+function isBotPlayer(p){
+  return Boolean(p?.is_bot) || String(p?.player_name || "").startsWith("كمبيوتر");
+}
+
+async function addBotPlayer(){
+  if(!room || !user) return;
+  if(String(room.host_id) !== String(user.id)) return alert("مالك الغرفة فقط يستطيع إضافة لاعب كمبيوتر");
+  if(room.status !== "waiting") return alert("يمكن إضافة الكمبيوتر قبل بدء اللعبة فقط");
+  if(playersCache.length >= 6) return alert("الغرفة مكتملة (6 لاعبين)");
+
+  const takenNums = new Set(playersCache.map(p => Number(p.player_number)));
+  let nextNum = 1;
+  while(takenNums.has(nextNum) && nextNum <= 6) nextNum++;
+
+  const botIndex = playersCache.filter(isBotPlayer).length + 1;
+  const teamNum = nextNum % 2 === 1 ? 1 : 2;
+
+  const { error } = await db.from("mdk_players").insert({
+    room_id: room.id,
+    player_number: nextNum,
+    player_name: `كمبيوتر ${botIndex}`,
+    team_number: teamNum,
+    score: 100,
+    is_connected: true,
+    is_eliminated: false,
+    is_bot: true,
+    user_id: null
+  });
+
+  if(error) return alert("تعذر إضافة لاعب الكمبيوتر: " + error.message);
+  await refreshRoom();
+  say(`تمت إضافة اللاعب ${nextNum} (كمبيوتر ${botIndex}) إلى الفريق ${teamNum}.`);
 }
 
 async function openRoom(){
@@ -358,6 +394,8 @@ function renderBidsPanel(){
     $("marketHolderNum").value = String(top.playerNum);
     $("challengerNums").value = challengers.join(",");
   }
+
+  scheduleBotMoveIfNeeded();
 }
 
 function syncHighestBidToHost(){
@@ -414,6 +452,87 @@ async function updateGameStatePatch(patchFn){
 
   room = data[0];
   renderBidsPanel();
+}
+
+function scheduleBotMoveIfNeeded(){
+  if(botTimer){
+    clearTimeout(botTimer);
+    botTimer = null;
+  }
+  if(!room || !user || room.status !== "playing") return;
+  if(String(room.host_id) !== String(user.id)) return;
+
+  const gs = room.game_state || {};
+  const passed = Array.isArray(gs.passed) ? gs.passed : [];
+  const inactive = getInactiveNumbers();
+  const currentTurn = Number(gs.current_turn) || Number(gs.starter_player) || 1;
+  const activeTotal = 6 - inactive.length;
+  const activePassed = passed.filter(n => !inactive.includes(n)).length;
+  const biddingClosed = Boolean(gs.bidding_closed) || activePassed >= Math.max(1, activeTotal - 1);
+
+  if(biddingClosed || inactive.includes(currentTurn) || passed.includes(currentTurn)) return;
+
+  const turnPlayer = playersCache.find(p => Number(p.player_number) === currentTurn);
+  if(!turnPlayer || !isBotPlayer(turnPlayer)) return;
+
+  const stateKey = `${room.id}:${gs.round || 1}:${currentTurn}:${Object.keys(gs.bids || {}).length}:${passed.length}`;
+  if(botThinkingKey === stateKey) return;
+
+  botTimer = setTimeout(async () => {
+    botThinkingKey = stateKey;
+    try {
+      await executeBotBid(turnPlayer);
+    } finally {
+      botThinkingKey = "";
+    }
+  }, 1400);
+}
+
+async function executeBotBid(botPlayer){
+  if(!room || room.status !== "playing") return;
+  const num = Number(botPlayer.player_number);
+  const top = getHighestBidderFromGs(room.game_state);
+  const currentTop = top ? Number(top.amount) : 0;
+
+  const shouldPass = currentTop >= 35 || (currentTop > 0 && Math.random() < 0.45);
+  const inactive = getInactiveNumbers();
+
+  if(shouldPass){
+    await updateGameStatePatch(state => {
+      if(!state.passed.includes(num)) state.passed.push(num);
+      const remaining = [1, 2, 3, 4, 5, 6].filter(n => !inactive.includes(n) && !state.passed.includes(n));
+      const topNow = getHighestBidderFromGs(state);
+
+      if(remaining.length <= 1 && topNow){
+        state.bidding_closed = true;
+        state.current_turn = topNow.playerNum;
+      } else if(remaining.length === 0){
+        state.bidding_closed = true;
+      } else {
+        const nextTurn = getNextActiveTurn(num, state.passed, inactive);
+        if(!nextTurn) state.bidding_closed = true;
+        else state.current_turn = nextTurn;
+      }
+      return state;
+    });
+    say(`${botPlayer.player_name} (اللاعب ${num}) انسحب من المزايدة.`);
+  } else {
+    const step = currentTop === 0 ? 10 : 5;
+    const nextVal = currentTop + step;
+    await updateGameStatePatch(state => {
+      state.bids[String(num)] = nextVal;
+      const remaining = [1, 2, 3, 4, 5, 6].filter(n => !inactive.includes(n) && !state.passed.includes(n));
+      if(remaining.length <= 1){
+        state.bidding_closed = true;
+      } else {
+        const nextTurn = getNextActiveTurn(num, state.passed, inactive);
+        if(!nextTurn || nextTurn === num) state.bidding_closed = true;
+        else state.current_turn = nextTurn;
+      }
+      return state;
+    });
+    say(`${botPlayer.player_name} (اللاعب ${num}) رفع السوق إلى ${nextVal}.`);
+  }
 }
 
 async function distributeHolderGifts(){
@@ -554,7 +673,7 @@ async function refreshRoom(){
   if(freshRoom) room = freshRoom;
 
   const { data, error } = await db.from("mdk_players")
-    .select("id,player_number,player_name,team_number,score,is_connected,is_eliminated,user_id")
+    .select("id,player_number,player_name,team_number,score,is_connected,is_eliminated,is_bot,user_id")
     .eq("room_id", room.id).order("player_number");
 
   if(error){ say("تعذر تحديث اللاعبين: " + error.message); return; }
@@ -575,13 +694,15 @@ async function refreshRoom(){
     const pNum = Number(p.player_number);
     const isOut = Boolean(p.is_eliminated);
     const isQual = isPlayerQualified(p);
+    const isBot = isBotPlayer(p);
     const hits = Number(zeroHitsMap[String(pNum)] || 0);
     const isTurnPlayer = isPlaying && !isOut && !isQual && !biddingClosed && pNum === currentTurnNum;
 
     let extraBadge = "";
-    if(isQual) extraBadge = " | <span class='badge-win'>1000 نقطة (بانتظار زميله) 🏆</span>";
-    else if(isOut) extraBadge = " | <span class='badge-out'>خارج اللعبة 🚫</span>";
-    else if(hits === 1) extraBadge = " | <span class='badge-warn'>فرصة أخيرة ⚠️</span>";
+    if(isBot) extraBadge += " | <span class='badge-bot'>كمبيوتر 🤖</span>";
+    if(isQual) extraBadge += " | <span class='badge-win'>1000 نقطة 🏆</span>";
+    else if(isOut) extraBadge += " | <span class='badge-out'>خارج 🚫</span>";
+    else if(hits === 1) extraBadge += " | <span class='badge-warn'>فرصة أخيرة ⚠️</span>";
 
     const stateClass = isTurnPlayer ? " active-turn" : isOut ? " eliminated" : isQual ? " qualified" : "";
     const div = document.createElement("div");
@@ -614,6 +735,7 @@ async function refreshRoom(){
   }
 
   const isHost = String(room.host_id) === String(user.id);
+  $("addBotBtn").classList.toggle("hidden", !(room.status === "waiting" && isHost && playersList.length < 6));
   $("startGameBtn").classList.toggle("hidden", !(room.status === "waiting" && isHost && playersList.length === 6));
   $("playerBidControls").classList.toggle("hidden", !isPlaying);
   $("hostRoundControls").classList.toggle("hidden", !(isPlaying && isHost));
@@ -849,6 +971,10 @@ async function nextRound(){
 }
 
 async function leaveRoom(){
+  if(botTimer){
+    clearTimeout(botTimer);
+    botTimer = null;
+  }
   if(myPlayer && room && user){
     await db.from("mdk_players")
       .update({ is_connected: false })
@@ -863,6 +989,7 @@ async function leaveRoom(){
 }
 
 window.addEventListener("beforeunload", () => {
+  if(botTimer) clearTimeout(botTimer);
   if(roomChannel) db.removeChannel(roomChannel);
 });
 </script>

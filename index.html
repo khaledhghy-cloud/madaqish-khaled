@@ -143,7 +143,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .flag-pass{background:#546e7a;color:#fff}
 .flag-warn{background:#ff1744;color:#fff}
 
-/* أوراق اللعب في الأسفل (4 بطاقات بجانب بعض مثل الصورة) */
+/* أوراق اللعب في الأسفل */
 .cards-row{
   display:grid;
   grid-template-columns:repeat(4,1fr);
@@ -190,6 +190,9 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .row-btns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .reveal-card{background:#082017;border:1px solid #398b70;border-radius:10px;padding:8px;margin:5px 0;font-size:13px}
 .reveal-card.top-winner{border:2px solid #ffe08a;background:#183d2e}
+.gift-row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:6px 0;background:#082218;padding:8px;border-radius:8px;border:1px solid #2b6e56}
+.gift-row span{flex:1;font-size:13px}
+.gift-row input{width:110px;margin:0;padding:8px;font-size:14px}
 .small{font-size:12px;color:#b9d4c8}
 </style>
 </head>
@@ -269,6 +272,14 @@ button:disabled{opacity:.45;cursor:not-allowed}
 
 <button id="toggleChallengeBtn" class="secondary hidden" onclick="toggleChallenge()">إعلان مداقشة 🔥</button>
 <div id="bidsSummary" class="bids-list">لا توجد مزايدات مسجلة بعد.</div>
+</div>
+
+<!-- لوحة توزيع الهدايا لزملاء الفريق الداخلين السوق غير المداقشين -->
+<div id="teammateGiftBox" class="box hidden">
+<h4 style="margin:0 0 6px;color:#f2cc70">توزيع النقاط على زملائك الداخلين السوق (غير المداقشين) 🎁</h4>
+<p class="small" id="giftPoolInfo">أنت ماسك السوق وفزت بالجولة — وزّع نقاطك على زملائك الداخلين السوق غير المداقشين.</p>
+<div id="giftTargetsContainer"></div>
+<button id="sendGiftsBtn" onclick="distributeTeammateGifts()">إرسال التوزيع واعتماد النقاط 🎁</button>
 </div>
 
 <div id="showdownRevealBox" class="box hidden">
@@ -554,6 +565,12 @@ function getHighestBidder(){
   return getHighestBidderFromGs(room?.game_state);
 }
 
+function getMarketPoolAmount(){
+  const top = getHighestBidderFromGs(room?.game_state);
+  if(top && Number(top.amount) > 0) return Number(top.amount);
+  return 0;
+}
+
 function hasEnteredMarket(gs, pNum){
   const bids = gs?.bids || {};
   return Object.prototype.hasOwnProperty.call(bids, String(pNum)) && Number(bids[String(pNum)]) > 0;
@@ -584,6 +601,129 @@ function getEffectiveChallengerNums(gs = room?.game_state){
   });
 
   return Array.from(set).sort((a, b) => a - b);
+}
+
+function getEligibleTeammateGiftTargets(gs = room?.game_state){
+  const state = gs || {};
+  const top = getHighestBidderFromGs(state);
+  if(!top) return [];
+  const holderNum = Number(top.playerNum);
+  const holderTeam = getAlternatingTeamBySeat(holderNum);
+  const passed = Array.isArray(state.passed) ? state.passed.map(Number) : [];
+  const challengers = getEffectiveChallengerNums(state);
+
+  return playersCache.filter(p => {
+    const pNum = Number(p.player_number);
+    if(pNum === holderNum) return false;
+    if(Boolean(p.is_eliminated) || isPlayerQualified(p)) return false;
+    if(passed.includes(pNum)) return false;
+    if(getAlternatingTeamBySeat(pNum) !== holderTeam) return false;
+    if(challengers.includes(pNum)) return false;
+    return hasEnteredMarket(state, pNum);
+  });
+}
+
+function renderTeammateGiftBox(){
+  const gs = room?.game_state || {};
+  const top = getHighestBidderFromGs(gs);
+  const myNum = Number(myPlayer?.player_number);
+  const isHolder = Boolean(top && myNum && Number(top.playerNum) === myNum);
+  const resolved = Boolean(gs.round_resolved);
+  const holderWon = Boolean(gs.holder_won_round);
+  const alreadySent = Boolean(gs.gifts_distributed);
+  const targets = getEligibleTeammateGiftTargets(gs);
+
+  const shouldShow = Boolean(isHolder && resolved && holderWon && !alreadySent && targets.length > 0);
+  $("teammateGiftBox").classList.toggle("hidden", !shouldShow);
+  if(!shouldShow) return;
+
+  const pool = getMarketPoolAmount();
+  const holderCurrentScore = Math.max(0, Number(myPlayer?.score || 0));
+  $("giftPoolInfo").textContent =
+    `السوق المحسوم: ${pool} نقطة | رصيدك الحالي: ${holderCurrentScore} — أدخل المبلغ لكل زميل دخل السوق وغير مداقش:`;
+
+  const container = $("giftTargetsContainer");
+  container.innerHTML = "";
+
+  targets.forEach(t => {
+    const tNum = Number(t.player_number);
+    const tBid = Number((gs.bids || {})[String(tNum)] || 0);
+    const row = document.createElement("div");
+    row.className = "gift-row";
+    row.innerHTML =
+      `<span><b>اللاعب ${tNum} (${t.player_name})</b><br><span class="small">رصيده: ${t.score} | دخوله: ${tBid}</span></span>` +
+      `<input type="number" min="0" max="${holderCurrentScore}" step="5" data-gift-player="${tNum}" value="0" placeholder="النقاط">`;
+    container.appendChild(row);
+  });
+}
+
+async function distributeTeammateGifts(){
+  if(!room || !user || !myPlayer) return;
+  const gs = room.game_state || {};
+  const top = getHighestBidderFromGs(gs);
+  const myNum = Number(myPlayer.player_number);
+
+  if(!top || Number(top.playerNum) !== myNum){
+    return say("فقط ماسك السوق الفائز يستطيع توزيع النقاط على زملائه الداخلين السوق");
+  }
+  if(!gs.round_resolved || !gs.holder_won_round){
+    return say("التوزيع متاح بعد حسم الجولة وفوز ماسك السوق");
+  }
+  if(gs.gifts_distributed){
+    return say("تم توزيع النقاط لهذه الجولة مسبقاً");
+  }
+
+  const targets = getEligibleTeammateGiftTargets(gs);
+  const inputs = Array.from(document.querySelectorAll("input[data-gift-player]"));
+  const allocations = {};
+  let totalGift = 0;
+
+  for(const inp of inputs){
+    const targetNum = Number(inp.getAttribute("data-gift-player"));
+    const isValidTarget = targets.some(t => Number(t.player_number) === targetNum);
+    if(!isValidTarget) continue;
+
+    const amount = Number(inp.value || 0);
+    if(!Number.isFinite(amount) || amount < 0 || !Number.isInteger(amount)){
+      return say("أدخل أرقاما صحيحة غير سالبة للتوزيع");
+    }
+    if(amount > 0){
+      allocations[String(targetNum)] = amount;
+      totalGift += amount;
+    }
+  }
+
+  const holderScore = Math.max(0, Number(myPlayer.score || 0));
+  if(totalGift > holderScore){
+    return say(`إجمالي التوزيع (${totalGift}) يتجاوز رصيدك الحالي (${holderScore})`);
+  }
+
+  if(totalGift === 0){
+    await updateGameStatePatch(state => ({ ...state, gifts_distributed: true }));
+    say("تم اعتماد الجولة بدون تحويل نقاط إضافية للزملاء.");
+    return;
+  }
+
+  const { data, error } = await db.rpc("mdk_distribute_teammate_gifts", {
+    p_room_id: room.id,
+    p_holder_player_num: myNum,
+    p_allocations: allocations
+  });
+
+  if(error) return say("تعذر توزيع النقاط: " + error.message);
+
+  await updateGameStatePatch(state => ({
+    ...state,
+    gifts_distributed: true,
+    last_gift_allocations: allocations
+  }));
+
+  await refreshRoom();
+  if(data?.game_over){
+    say(`انتهت اللعبة! الفائز الفريق ${data.winner_team}.`);
+  } else {
+    say(`تم إرسال ${totalGift} نقطة لزملائك الداخلين السوق غير المداقشين.`);
+  }
 }
 
 async function revealAllHandsAndComputeWinner(){
@@ -786,6 +926,8 @@ function renderBidsPanel(){
 
   const showRevealBox = Boolean(biddingClosed && (effectiveChallengers.length > 0 || gs.round_resolved));
   $("showdownRevealBox").classList.toggle("hidden", !showRevealBox);
+
+  renderTeammateGiftBox();
 
   const lines = [];
   playersCache.forEach(p => {
@@ -1268,7 +1410,10 @@ async function refreshRoom(){
   $("hostRoundControls").classList.toggle("hidden", !(isPlaying && isHost));
 
   if(isPlaying) renderBidsPanel();
-  else $("tableCenterInfo").textContent = isFinished ? "انتهت اللعبة 🏆" : "بانتظار اكتمال اللاعبين وبدء اللعب";
+  else {
+    hide("teammateGiftBox");
+    $("tableCenterInfo").textContent = isFinished ? "انتهت اللعبة 🏆" : "بانتظار اكتمال اللاعبين وبدء اللعب";
+  }
 }
 
 function normalizeCardList(rawCards){

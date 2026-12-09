@@ -91,6 +91,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
   <button id="raiseBidBtn" onclick="submitBid()">رفع السوق ⬆️</button>
   <button id="passBidBtn" class="secondary" onclick="passBid()">انسحاب 🏳️</button>
 </div>
+<button id="myMarketBtn" class="secondary hidden" onclick="enterWithMyMarket()">دخول بسوقي (الرصيد المتبقي) 💰</button>
 
 <div id="holderConsultBox" class="box hidden">
   <b>مشاورة زملاء الفريق للمداقشة:</b>
@@ -214,6 +215,7 @@ async function createRoom(){
       consult_teammates: false,
       consult_declined: [],
       bids: {},
+      short_bids: {},
       passed: [],
       challengers: [],
       zero_hits: {},
@@ -464,7 +466,6 @@ async function revealAllHandsAndComputeWinner(){
   });
 }
 
-// الخاسر لا يوزع أبداً، والمداقش لا يُوزَّع له نهائياً، والتوزيع فقط للزميل الداخل السوق غير المداقش
 function canCurrentPlayerDistributeGifts(){
   const gs = room?.game_state || {};
   const top = getHighestBidderFromGs(gs);
@@ -585,6 +586,7 @@ async function distributeHolderGifts(){
 function renderBidsPanel(){
   const gs = room?.game_state || {};
   const bids = gs.bids || {};
+  const shortBids = gs.short_bids || {};
   const passed = Array.isArray(gs.passed) ? gs.passed : [];
   const challengers = Array.isArray(gs.challengers) ? gs.challengers : [];
   const declined = Array.isArray(gs.consult_declined) ? gs.consult_declined.map(Number) : [];
@@ -598,6 +600,7 @@ function renderBidsPanel(){
   const top = getHighestBidderFromGs(gs);
 
   const myNum = Number(myPlayer?.player_number);
+  const myScore = Math.max(0, Number(myPlayer?.score || 0));
   const amEliminated = Boolean(myPlayer?.is_eliminated);
   const amQualified = isPlayerQualified(myPlayer);
   const amPassed = passed.includes(myNum);
@@ -618,7 +621,7 @@ function renderBidsPanel(){
     const turnName = turnPlayer ? ` (${turnPlayer.player_name})` : "";
     const topText = top ? ` | أعلى سومة: ${top.amount} (اللاعب ${top.playerNum})` : "";
     $("turnBanner").textContent = isMyTurn
-      ? `دورك الآن في المزايدة! (تنتهي الدورة عند اللاعب ${endPlayer})${topText}`
+      ? `دورك الآن في المزايدة! (رصيدك: ${myScore} | تنتهي الدورة عند اللاعب ${endPlayer})${topText}`
       : `الدور الآن عند: اللاعب ${currentTurn}${turnName} (نهاية الدورة: اللاعب ${endPlayer})${topText}`;
   }
 
@@ -626,6 +629,13 @@ function renderBidsPanel(){
   $("raiseBidBtn").disabled = !isMyTurn;
   $("passBidBtn").disabled = !isMyTurn;
   $("myBidInput").placeholder = top ? `أدخل سومة أعلى من ${top.amount}` : "أدخل سومته (مثال: 15)";
+
+  // إذا كان رصيد اللاعب أقل من السومة الحالية (وليس أول سومة)، يظهر زر الدخول بـ "سوقي"
+  const canEnterShortMarket = Boolean(isMyTurn && top && myScore > 0 && myScore <= top.amount);
+  $("myMarketBtn").classList.toggle("hidden", !canEnterShortMarket);
+  if(canEnterShortMarket){
+    $("myMarketBtn").textContent = `دخول بسوقي (${myScore} نقطة — أقل من السوق) 💰`;
+  }
 
   const isMarketHolder = Boolean(top && myNum && myNum === top.playerNum && !amInactive);
   const consultTeammates = Boolean(gs.consult_teammates);
@@ -647,8 +657,9 @@ function renderBidsPanel(){
 
   $("teammateConsultReplyBox").classList.toggle("hidden", !showTeammateConsultReply);
 
-  const allowedByHolder = !sameTeamAsHolder || (consultTeammates && !declined.includes(myNum));
-  const canChallenge = !amInactive && !amPassed && biddingClosed && top && myNum && myNum !== top.playerNum && allowedByHolder;
+  // الزميل في نفس الفريق يظهر له زر المداقشة فقط إذا جته المشاورة ولم يرفض؛ والخصم يظهر له بعد إغلاق المزايدة
+  const allowedByTeamRule = !sameTeamAsHolder || (consultTeammates && !declined.includes(myNum));
+  const canChallenge = !amInactive && !amPassed && biddingClosed && top && myNum && myNum !== top.playerNum && allowedByTeamRule;
   $("toggleChallengeBtn").classList.toggle("hidden", !canChallenge);
   const amChallenger = myNum && challengers.includes(myNum);
   $("toggleChallengeBtn").textContent = amChallenger ? "إلغاء المداقشة ✓" : "إعلان مداقشة 🔥";
@@ -661,6 +672,7 @@ function renderBidsPanel(){
     const pNum = Number(p.player_number);
     const numStr = String(pNum);
     const bidVal = bids[numStr];
+    const isShort = Boolean(shortBids[numStr]);
     const isOut = Boolean(p.is_eliminated);
     const isQual = isPlayerQualified(p);
     const isPassed = passed.includes(pNum);
@@ -671,7 +683,7 @@ function renderBidsPanel(){
     if(isQual) statusText = "متأهل 1000 نقطة (بانتظار زميله) 🏆";
     else if(isOut) statusText = "خارج اللعبة 🚫";
     else if(isPassed) statusText = "منسحب 🏳️";
-    else if(bidVal !== undefined) statusText = `مزايدة: ${bidVal}`;
+    else if(bidVal !== undefined) statusText = isShort ? `سوقي: ${bidVal}` : `مزايدة: ${bidVal}`;
     else if(!biddingClosed && pNum === currentTurn) statusText = "عليه الدور الآن ⏳";
 
     if(!isOut && !isQual && !isPassed && isChallenger) statusText += " | 🔥 مداقش";
@@ -693,6 +705,31 @@ function renderBidsPanel(){
   }
 
   scheduleBotMoveIfNeeded();
+}
+
+async function enterWithMyMarket(){
+  if(!myPlayer?.player_number) return;
+  const myScore = Math.max(0, Number(myPlayer?.score || 0));
+  if(myScore <= 0) return alert("رصيدك الحالي 0");
+
+  const num = Number(myPlayer.player_number);
+  const inactive = getInactiveNumbers();
+
+  await updateGameStatePatch(state => {
+    state.bids[String(num)] = myScore;
+    state.short_bids = { ...(state.short_bids || {}), [String(num)]: true };
+    const endNum = Number(state.end_player) || getLastBidderInCycle(Number(state.starter_player) || 1, inactive);
+    if(num === endNum){
+      state.bidding_closed = true;
+    } else {
+      const nextTurn = getNextTurnWithinCycle(num, endNum, state.passed, inactive);
+      if(!nextTurn) state.bidding_closed = true;
+      else state.current_turn = nextTurn;
+    }
+    return state;
+  });
+
+  say(`دخلت السوق بـ (سوقي: ${myScore}) وانتقل الدور للاعب التالي.`);
 }
 
 async function setConsultTeammates(enabled){
@@ -760,6 +797,7 @@ async function updateGameStatePatch(patchFn){
     consult_teammates: Boolean(currentGs.consult_teammates),
     consult_declined: Array.isArray(currentGs.consult_declined) ? [...currentGs.consult_declined] : [],
     bids: { ...(currentGs.bids || {}) },
+    short_bids: { ...(currentGs.short_bids || {}) },
     passed: Array.isArray(currentGs.passed) ? [...currentGs.passed] : [],
     challengers: Array.isArray(currentGs.challengers) ? [...currentGs.challengers] : [],
     zero_hits: { ...(currentGs.zero_hits || {}) }
@@ -878,6 +916,7 @@ async function submitBid(){
   if(myPlayer.is_eliminated) return alert("لقد خرجت من اللعبة ولا يمكنك المزايدة");
 
   const num = Number(myPlayer.player_number);
+  const myScore = Math.max(0, Number(myPlayer?.score || 0));
   const gs = room?.game_state || {};
   const currentTurn = Number(gs.current_turn) || Number(gs.starter_player) || 1;
 
@@ -887,6 +926,9 @@ async function submitBid(){
 
   const val = Number($("myBidInput").value);
   if(!Number.isFinite(val) || val <= 0) return alert("أدخل قيمة مزايدة صحيحة");
+  if(val > myScore){
+    return alert(`لا يمكنك المزايدة بأعلى من رصيدك الحالي (${myScore}) — يمكنك الدخول بـ «سوقي» إذا رصيدك أقل من السوق`);
+  }
 
   const top = getHighestBidder();
   if(top && val <= top.amount){
@@ -896,6 +938,10 @@ async function submitBid(){
   const inactive = getInactiveNumbers();
   await updateGameStatePatch(state => {
     state.bids[String(num)] = val;
+    const nextShort = { ...(state.short_bids || {}) };
+    delete nextShort[String(num)];
+    state.short_bids = nextShort;
+
     const endNum = Number(state.end_player) || getLastBidderInCycle(Number(state.starter_player) || 1, inactive);
     if(num === endNum){
       state.bidding_closed = true;
@@ -1157,6 +1203,7 @@ async function startGame(){
     consult_teammates: false,
     consult_declined: [],
     bids: {},
+    short_bids: {},
     passed: [],
     challengers: [],
     zero_hits: {},
@@ -1251,6 +1298,7 @@ async function nextRound(){
     consult_teammates: false,
     consult_declined: [],
     bids: {},
+    short_bids: {},
     passed: [],
     challengers: [],
     zero_hits: gs.zero_hits || {},

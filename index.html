@@ -104,8 +104,8 @@ button:disabled{opacity:.45;cursor:not-allowed}
 </div>
 
 <div id="marketHolderGiftBox" class="box hidden">
-<h3>توزيع نقاط السوق (زملاء الفريق فقط)</h3>
-<p class="small" id="giftPoolInfo">المتاح للتوزيع لزملائك في الفريق فقط ضمن قيمة السوق.</p>
+<h3>توزيع نقاط السوق (زملاء السوق فقط)</h3>
+<p class="small" id="giftPoolInfo">المتاح لزملائك الذين دخلوا السوق فقط وبدون مداقشة.</p>
 <div id="giftInputsContainer"></div>
 <button onclick="distributeHolderGifts()">توزيع النقاط الآن 🎁</button>
 </div>
@@ -326,6 +326,11 @@ function getMarketPoolAmount(){
   return hostBid > 0 ? hostBid : 0;
 }
 
+function hasEnteredMarket(gs, pNum){
+  const bids = gs?.bids || {};
+  return Object.prototype.hasOwnProperty.call(bids, String(pNum)) && Number(bids[String(pNum)]) > 0;
+}
+
 function canCurrentPlayerDistributeGifts(){
   const gs = room?.game_state || {};
   const top = getHighestBidderFromGs(gs);
@@ -351,30 +356,31 @@ function renderGiftInputsForHolder(){
   const poolCap = getMarketPoolAmount();
 
   $("giftPoolInfo").textContent =
-    `الحد الأقصى للتوزيع لزملائك في الفريق فقط: ${poolCap} نقطة (لا يشمل الخصم أو المداقش).`;
+    `الحد الأقصى للتوزيع: ${poolCap} نقطة — لزملائك الذين دخلوا السوق فقط وبدون مداقشة.`;
 
-  const teammates = playersCache.filter(p => {
+  const eligibleTeammates = playersCache.filter(p => {
     const pNum = Number(p.player_number);
     return (
       pNum !== myNum &&
       Number(p.team_number) === myTeam &&
+      hasEnteredMarket(gs, pNum) &&
+      !challengers.includes(pNum) &&
       !Boolean(p.is_eliminated) &&
-      !isPlayerQualified(p) &&
-      !challengers.includes(pNum)
+      !isPlayerQualified(p)
     );
   });
 
   container.innerHTML = "";
-  if(!teammates.length){
-    container.innerHTML = "<p class='small'>لا يوجد زملاء مؤهلون للتوزيع في فريقك حالياً.</p>";
+  if(!eligibleTeammates.length){
+    container.innerHTML = "<p class='small'>لا يوجد زملاء دخلوا السوق ولم يداقشوا للتوزيع لهم.</p>";
     return;
   }
 
-  teammates.forEach(p => {
+  eligibleTeammates.forEach(p => {
     const row = document.createElement("div");
     row.className = "gift-row";
     row.innerHTML = `
-      <label for="gift_p_${p.player_number}">اللاعب ${p.player_number} — ${p.player_name} (زميلك)</label>
+      <label for="gift_p_${p.player_number}">اللاعب ${p.player_number} — ${p.player_name} (دخل السوق)</label>
       <input id="gift_p_${p.player_number}" data-player-num="${p.player_number}" type="number" min="0" max="${poolCap}" placeholder="0">
     `;
     container.appendChild(row);
@@ -656,6 +662,9 @@ async function distributeHolderGifts(){
       if(!target || Number(target.team_number) !== myTeam){
         return alert("ممنوع التوزيع لأي لاعب خارج فريقك");
       }
+      if(!hasEnteredMarket(gs, pNum)){
+        return alert(`اللاعب ${pNum} لم يدخل السوق ولا يحق له أخذ من التوزيع`);
+      }
       if(challengers.includes(pNum)){
         return alert(`اللاعب ${pNum} داقش ولا يأخذ من التوزيع`);
       }
@@ -667,7 +676,7 @@ async function distributeHolderGifts(){
     }
   }
 
-  if(totalToTeammates <= 0) return alert("أدخل نقاطاً لزميل واحد على الأقل");
+  if(totalToTeammates <= 0) return alert("أدخل نقاطاً لزميل واحد دخل السوق ولم يداقش");
   if(totalToTeammates > poolCap){
     return alert(`ممنوع توزيع أكثر من قيمة المزايدة (${poolCap}) — المجموع المدخل: ${totalToTeammates}`);
   }
@@ -695,7 +704,7 @@ async function distributeHolderGifts(){
   }));
 
   await refreshRoom();
-  say(`تم توزيع (${totalToTeammates}) نقطة من أصل (${poolCap}) على زملائك فقط.`);
+  say(`تم توزيع (${totalToTeammates}) نقطة من أصل (${poolCap}) لزملائك الذين دخلوا السوق ولم يداقشوا.`);
 }
 
 async function submitBid(){

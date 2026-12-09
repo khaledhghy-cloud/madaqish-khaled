@@ -43,6 +43,8 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .gift-row{display:grid;grid-template-columns:1.5fr 1fr;gap:8px;align-items:center;margin:6px 0}
 .gift-row label{font-size:14px;color:#e4f3ec}
 .gift-row input{margin:0;padding:10px;font-size:15px}
+.reveal-card{background:#0b241c;border:1px solid #398b70;border-radius:10px;padding:10px;margin:8px 0}
+.reveal-card.top-winner{border:2px solid #ffe08a;background:#1d3d2e}
 </style>
 </head>
 <body>
@@ -77,7 +79,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
 <button id="addBotBtn" class="secondary hidden" onclick="addBotPlayer()">إضافة لاعب كمبيوتر 🤖</button>
 <button id="startGameBtn" class="hidden" onclick="startGame()">بدء اللعبة ♠️</button>
 
-<p class="small">كل لاعب يرى أوراقه الخاصة فقط.</p>
+<p class="small">كل لاعب يرى أوراقه الخاصة فقط أثناء اللعب.</p>
 <h3>أوراقك</h3>
 <div id="cards" class="cards-grid">بانتظار بدء اللعب</div>
 
@@ -101,6 +103,13 @@ button:disabled{opacity:.45;cursor:not-allowed}
 
 <button id="toggleChallengeBtn" class="secondary hidden" onclick="toggleChallenge()">إعلان مداقشة 🔥</button>
 <div id="bidsSummary" class="bids-list">لا توجد مزايدات مسجلة في هذه الجولة بعد.</div>
+</div>
+
+<div id="showdownRevealBox" class="box hidden">
+<h3>كشف أوراق الخصوم والزملاء وحسم أعلى ورق</h3>
+<p class="small" id="showdownSummary">تُكشف أوراق اللاعبين بعد المداقشة لتحديد صاحب أعلى ورق.</p>
+<button class="secondary" onclick="revealAllHandsAndComputeWinner()">كشف الأوراق وحساب أعلى ورق 🃏</button>
+<div id="revealedHandsList"></div>
 </div>
 
 <div id="marketHolderGiftBox" class="box hidden">
@@ -145,6 +154,24 @@ const $ = id => document.getElementById(id);
 function show(id){ $(id).classList.remove("hidden"); }
 function hide(id){ $(id).classList.add("hidden"); }
 function say(t){ $("message").textContent = t; }
+
+function cardStrengthValue(cardStr){
+  const t = String(cardStr || "").toLowerCase();
+  if(/(إك|اكة|إكة|آس|ace)/i.test(t)) return 100;
+  if(/(شيبة|شايب|ملك|king)/i.test(t)) return 90;
+  if(/(بنت|queen)/i.test(t)) return 80;
+  if(/(ولد|جاك|jack)/i.test(t)) return 70;
+  if(/(عشرة|10)/i.test(t)) return 60;
+  if(/(تسعة|9)/i.test(t)) return 50;
+  if(/(ثمانية|8)/i.test(t)) return 40;
+  if(/(سبعة|7)/i.test(t)) return 30;
+  if(/(ستة|6)/i.test(t)) return 20;
+  if(/(خمسة|5)/i.test(t)) return 15;
+  if(/(أربعة|اربعة|4)/i.test(t)) return 12;
+  if(/(ثلاثة|3)/i.test(t)) return 10;
+  if(/(اثنان|اثنين|2)/i.test(t)) return 8;
+  return 1;
+}
 
 window.loginGame = async function(){
   playerName = $("name").value.trim();
@@ -255,6 +282,7 @@ async function openRoom(){
   $("roomTitle").textContent = room.room_name;
   $("code").textContent = room.room_code;
   $("cards").innerHTML = "بانتظار بدء اللعب";
+  $("revealedHandsList").innerHTML = "";
   await refreshRoom();
   if(room.status === "playing" || room.status === "finished") await loadMyCards();
   subscribeRoom();
@@ -331,6 +359,102 @@ function hasEnteredMarket(gs, pNum){
   return Object.prototype.hasOwnProperty.call(bids, String(pNum)) && Number(bids[String(pNum)]) > 0;
 }
 
+async function revealAllHandsAndComputeWinner(){
+  if(!room) return;
+  const gs = room.game_state || {};
+  const challengers = Array.isArray(gs.challengers) ? gs.challengers.map(Number) : [];
+  const top = getHighestBidderFromGs(gs);
+  const holderNum = top ? Number(top.playerNum) : Number($("marketHolderNum")?.value || 1);
+  const myTeam = Number(myPlayer?.team_number);
+
+  const { data: cardsRows, error } = await db
+    .from("mdk_private_cards")
+    .select("player_id,user_id,cards")
+    .eq("room_id", room.id);
+
+  if(error){
+    return alert("تعذر جلب أوراق اللاعبين: " + error.message);
+  }
+
+  const rows = Array.isArray(cardsRows) ? cardsRows : [];
+  const evaluated = playersCache
+    .filter(p => !Boolean(p.is_eliminated) && !isPlayerQualified(p))
+    .map(p => {
+      const pNum = Number(p.player_number);
+      const matchRow = rows.find(r =>
+        (p.id && String(r.player_id) === String(p.id)) ||
+        (p.user_id && String(r.user_id) === String(p.user_id))
+      );
+      const hand = normalizeCardList(matchRow?.cards);
+      let maxRank = 0;
+      let bestCard = "لا توجد أوراق";
+      hand.forEach(c => {
+        const val = cardStrengthValue(c);
+        if(val > maxRank){
+          maxRank = val;
+          bestCard = c;
+        }
+      });
+
+      const isTeammate = Number(p.team_number) === myTeam && pNum !== Number(myPlayer?.player_number);
+      const relationLabel = pNum === Number(myPlayer?.player_number)
+        ? "أنت"
+        : isTeammate ? "زميلك في الفريق" : "خصم";
+
+      return {
+        playerNum: pNum,
+        playerName: p.player_name,
+        teamNum: Number(p.team_number),
+        relationLabel,
+        hand,
+        maxRank,
+        bestCard,
+        isChallenger: challengers.includes(pNum),
+        isHolder: pNum === holderNum
+      };
+    });
+
+  // نركز على المتنافسين في المداقش أو ماسك السوق أو كل اللاعبين النشطين
+  const pool = evaluated.filter(item => item.isChallenger || item.isHolder || item.hand.length > 0);
+  pool.sort((a, b) => b.maxRank - a.maxRank || a.playerNum - b.playerNum);
+
+  const winner = pool[0] || null;
+  const container = $("revealedHandsList");
+  container.innerHTML = "";
+
+  if(!evaluated.length){
+    container.innerHTML = "<p class='small'>لا توجد أوراق مكشوفة حالياً.</p>";
+    return;
+  }
+
+  if(winner){
+    $("showdownSummary").textContent =
+      `صاحب أعلى ورق: اللاعب ${winner.playerNum} (${winner.playerName}) بورقة (${winner.bestCard}) — ${winner.relationLabel}`;
+    if(String(room.host_id) === String(user?.id)){
+      $("marketHolderNum").value = String(winner.playerNum);
+    }
+  }
+
+  evaluated.forEach(item => {
+    const isTop = winner && winner.playerNum === item.playerNum;
+    const cardBox = document.createElement("div");
+    cardBox.className = "reveal-card" + (isTop ? " top-winner" : "");
+    const badges = [
+      item.relationLabel,
+      `الفريق ${item.teamNum}`,
+      item.isHolder ? "ماسك السوق" : "",
+      item.isChallenger ? "🔥 مداقش" : "",
+      isTop ? "🏆 أعلى ورق" : ""
+    ].filter(Boolean).join(" | ");
+
+    cardBox.innerHTML =
+      `<b>اللاعب ${item.playerNum} (${item.playerName})</b> <span class="small">(${badges})</span><br>` +
+      `<span class="small">أوراقه: ${item.hand.length ? item.hand.join(" ، ") : "غير متاحة"}</span><br>` +
+      `<span>أقوى ورقة: <b>${item.bestCard}</b> (قوة: ${item.maxRank})</span>`;
+    container.appendChild(cardBox);
+  });
+}
+
 function canCurrentPlayerDistributeGifts(){
   const gs = room?.game_state || {};
   const top = getHighestBidderFromGs(gs);
@@ -380,7 +504,7 @@ function renderGiftInputsForHolder(){
     const row = document.createElement("div");
     row.className = "gift-row";
     row.innerHTML = `
-      <label for="gift_p_${p.player_number}">اللاعب ${p.player_number} — ${p.player_name} (دخل السوق)</label>
+      <label for="gift_p_${p.player_number}">اللاعب ${p.player_number} — ${p.player_name} (زميلك في السوق)</label>
       <input id="gift_p_${p.player_number}" data-player-num="${p.player_number}" type="number" min="0" max="${poolCap}" placeholder="0">
     `;
     container.appendChild(row);
@@ -448,6 +572,9 @@ function renderBidsPanel(){
   $("toggleChallengeBtn").classList.toggle("hidden", !canChallenge);
   const amChallenger = myNum && challengers.includes(myNum);
   $("toggleChallengeBtn").textContent = amChallenger ? "إلغاء المداقشة ✓" : "إعلان مداقشة 🔥";
+
+  const showRevealBox = Boolean(biddingClosed && (challengers.length > 0 || gs.round_resolved));
+  $("showdownRevealBox").classList.toggle("hidden", !showRevealBox);
 
   const lines = [];
   playersCache.forEach(p => {
@@ -1005,6 +1132,7 @@ async function startGame(){
   }));
 
   room.status = "playing";
+  $("revealedHandsList").innerHTML = "";
   await refreshRoom();
   await loadMyCards();
   say(`بدأت اللعبة وتم توزيع الأوراق! الدور عند اللاعب 1 وتنتهي المزايدة عند اللاعب ${endNum}.`);
@@ -1054,10 +1182,13 @@ async function resolveRound(){
   }));
 
   await refreshRoom();
+  await revealAllHandsAndComputeWinner();
+
   if(data?.game_over){
     say(`انتهت اللعبة! الفائز الفريق ${data.winner_team}.`);
   } else {
-    say("تم حسم الجولة وتحديث النقاط.");
+    const winCardInfo = data?.top_card ? ` (أعلى ورق: ${data.top_card} عند اللاعب ${data.best_player_num})` : "";
+    say(`تم حسم الجولة وتحديث النقاط${winCardInfo}.`);
   }
 }
 
@@ -1103,6 +1234,7 @@ async function nextRound(){
   $("challengerNums").value = "";
   $("giftAllocations").value = "";
   $("myBidInput").value = "";
+  $("revealedHandsList").innerHTML = "";
 
   await refreshRoom();
   await loadMyCards();

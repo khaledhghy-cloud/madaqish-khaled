@@ -106,8 +106,8 @@ button:disabled{opacity:.45;cursor:not-allowed}
 </div>
 
 <div id="showdownRevealBox" class="box hidden">
-<h3>كشف أوراق الخصوم والزملاء وحسم أعلى ورق</h3>
-<p class="small" id="showdownSummary">تُكشف أوراق اللاعبين بعد المداقشة لتحديد صاحب أعلى ورق.</p>
+<h3>كشف أوراق المتنافسين وحسم أعلى ورق</h3>
+<p class="small" id="showdownSummary">تُكشف أوراق من دخل السوق أو داقش (وزملاؤك إذا لم يرفضوا المداقشة) لتحديد صاحب أعلى ورق.</p>
 <button class="secondary" onclick="revealAllHandsAndComputeWinner()">كشف الأوراق وحساب أعلى ورق 🃏</button>
 <div id="revealedHandsList"></div>
 </div>
@@ -363,13 +363,15 @@ async function revealAllHandsAndComputeWinner(){
   if(!room) return;
   const gs = room.game_state || {};
   const challengers = Array.isArray(gs.challengers) ? gs.challengers.map(Number) : [];
+  const passed = Array.isArray(gs.passed) ? gs.passed.map(Number) : [];
   const top = getHighestBidderFromGs(gs);
   const holderNum = top ? Number(top.playerNum) : Number($("marketHolderNum")?.value || 1);
   const myTeam = Number(myPlayer?.team_number);
+  const myNum = Number(myPlayer?.player_number);
 
   const { data: cardsRows, error } = await db
     .from("mdk_private_cards")
-    .select("player_id,user_id,cards")
+    .select("player_id,cards")
     .eq("room_id", room.id);
 
   if(error){
@@ -377,48 +379,63 @@ async function revealAllHandsAndComputeWinner(){
   }
 
   const rows = Array.isArray(cardsRows) ? cardsRows : [];
-  const evaluated = playersCache
-    .filter(p => !Boolean(p.is_eliminated) && !isPlayerQualified(p))
-    .map(p => {
-      const pNum = Number(p.player_number);
-      const matchRow = rows.find(r =>
-        (p.id && String(r.player_id) === String(p.id)) ||
-        (p.user_id && String(r.user_id) === String(p.user_id))
-      );
-      const hand = normalizeCardList(matchRow?.cards);
-      let maxRank = 0;
-      let bestCard = "لا توجد أوراق";
-      hand.forEach(c => {
-        const val = cardStrengthValue(c);
-        if(val > maxRank){
-          maxRank = val;
-          bestCard = c;
-        }
-      });
 
-      const isTeammate = Number(p.team_number) === myTeam && pNum !== Number(myPlayer?.player_number);
-      const relationLabel = pNum === Number(myPlayer?.player_number)
-        ? "أنت"
-        : isTeammate ? "زميلك في الفريق" : "خصم";
+  // نكشف فقط: من دخل السوق، أو داقش (غير المنسحب)، أو زميلك في الفريق إذا لم يرفض المداقشة (أي لم ينسحب ووافق/لم يرفض)
+  const visiblePlayers = playersCache.filter(p => {
+    const pNum = Number(p.player_number);
+    if(Boolean(p.is_eliminated) || isPlayerQualified(p)) return false;
+    if(pNum === myNum) return true;
 
-      return {
-        playerNum: pNum,
-        playerName: p.player_name,
-        teamNum: Number(p.team_number),
-        relationLabel,
-        hand,
-        maxRank,
-        bestCard,
-        isChallenger: challengers.includes(pNum),
-        isHolder: pNum === holderNum
-      };
+    const enteredMarket = hasEnteredMarket(gs, pNum);
+    const isChallenger = challengers.includes(pNum);
+    const isPassed = passed.includes(pNum);
+    const isTeammate = Number(p.team_number) === myTeam;
+
+    if(isTeammate){
+      // إذا رفض المداقشة (منسحب أو لم يداقش عندما لم يدخل السوق) فلا تُكشف أوراقه
+      return !isPassed && (enteredMarket || isChallenger || Boolean(gs.consult_teammates));
+    }
+
+    // الخصم يُكشف فقط إذا دخل السوق أو داقش ولم ينسحب
+    return !isPassed && (enteredMarket || isChallenger);
+  });
+
+  const evaluated = visiblePlayers.map(p => {
+    const pNum = Number(p.player_number);
+    const matchRow = rows.find(r => p.id && String(r.player_id) === String(p.id));
+    const hand = normalizeCardList(matchRow?.cards);
+    let maxRank = 0;
+    let bestCard = "لا توجد أوراق";
+    hand.forEach(c => {
+      const val = cardStrengthValue(c);
+      if(val > maxRank){
+        maxRank = val;
+        bestCard = c;
+      }
     });
 
-  // نركز على المتنافسين في المداقش أو ماسك السوق أو كل اللاعبين النشطين
-  const pool = evaluated.filter(item => item.isChallenger || item.isHolder || item.hand.length > 0);
-  pool.sort((a, b) => b.maxRank - a.maxRank || a.playerNum - b.playerNum);
+    const isTeammate = Number(p.team_number) === myTeam && pNum !== myNum;
+    const relationLabel = pNum === myNum ? "أنت" : isTeammate ? "زميلك" : "خصم";
 
-  const winner = pool[0] || null;
+    return {
+      playerNum: pNum,
+      playerName: p.player_name,
+      teamNum: Number(p.team_number),
+      relationLabel,
+      hand,
+      maxRank,
+      bestCard,
+      isChallenger: challengers.includes(pNum),
+      isHolder: pNum === holderNum
+    };
+  });
+
+  const contenders = evaluated.filter(item =>
+    item.isChallenger || hasEnteredMarket(gs, item.playerNum)
+  );
+  contenders.sort((a, b) => b.maxRank - a.maxRank || a.playerNum - b.playerNum);
+
+  const winner = contenders[0] || null;
   const container = $("revealedHandsList");
   container.innerHTML = "";
 
@@ -528,8 +545,9 @@ function renderBidsPanel(){
   const myNum = Number(myPlayer?.player_number);
   const amEliminated = Boolean(myPlayer?.is_eliminated);
   const amQualified = isPlayerQualified(myPlayer);
+  const amPassed = passed.includes(myNum);
   const amInactive = amEliminated || amQualified || inactive.includes(myNum);
-  const isMyTurn = !amInactive && !biddingClosed && myNum === currentTurn && !passed.includes(myNum);
+  const isMyTurn = !amInactive && !biddingClosed && myNum === currentTurn && !amPassed;
 
   if(amQualified){
     $("turnBanner").textContent = "وصلت إلى 1000 نقطة 🏆 — أنت خارج اللعب النشط بانتظار فوز زميلك أو نهاية الجولة";
@@ -560,7 +578,7 @@ function renderBidsPanel(){
   $("holderConsultBox").classList.toggle("hidden", !(biddingClosed && isMarketHolder));
   if(biddingClosed && isMarketHolder){
     $("consultStatusText").textContent = consultTeammates
-      ? "المشاورة مفعّلة: زملاؤك في الفريق يمكنهم اختيار المداقشة الآن."
+      ? "المشاورة مفعّلة: زملاؤك غير المنسحبين يمكنهم اختيار المداقشة الآن."
       : "المشاورة متوقفة: أنت تقرر دون مشاورة زملائك.";
   }
 
@@ -568,7 +586,8 @@ function renderBidsPanel(){
   const sameTeamAsHolder = Boolean(holderPlayer && myPlayer && Number(holderPlayer.team_number) === Number(myPlayer.team_number));
   const allowedByHolder = !sameTeamAsHolder || consultTeammates;
 
-  const canChallenge = !amInactive && biddingClosed && top && myNum && myNum !== top.playerNum && allowedByHolder;
+  // المنسحب لا يحق له المداقشة
+  const canChallenge = !amInactive && !amPassed && biddingClosed && top && myNum && myNum !== top.playerNum && allowedByHolder;
   $("toggleChallengeBtn").classList.toggle("hidden", !canChallenge);
   const amChallenger = myNum && challengers.includes(myNum);
   $("toggleChallengeBtn").textContent = amChallenger ? "إلغاء المداقشة ✓" : "إعلان مداقشة 🔥";
@@ -593,7 +612,7 @@ function renderBidsPanel(){
     else if(bidVal !== undefined) statusText = `مزايدة: ${bidVal}`;
     else if(!biddingClosed && pNum === currentTurn) statusText = "عليه الدور الآن ⏳";
 
-    if(!isOut && !isQual && isChallenger) statusText += " | 🔥 مداقش";
+    if(!isOut && !isQual && !isPassed && isChallenger) statusText += " | 🔥 مداقش";
     lines.push(`اللاعب ${pNum} (${p.player_name}): ${statusText}`);
   });
 
@@ -606,7 +625,8 @@ function renderBidsPanel(){
   if(biddingClosed && top){
     if(!$("bidAmount").value) $("bidAmount").value = top.amount;
     $("marketHolderNum").value = String(top.playerNum);
-    $("challengerNums").value = challengers.join(" ");
+    const validChallengers = challengers.filter(n => !passed.includes(Number(n)));
+    $("challengerNums").value = validChallengers.join(" ");
   }
 
   scheduleBotMoveIfNeeded();
@@ -618,7 +638,7 @@ async function setConsultTeammates(enabled){
     consult_teammates: Boolean(enabled)
   }));
   say(enabled
-    ? "تم السماح لزملائك في الفريق باختيار المداقشة."
+    ? "تم السماح لزملائك غير المنسحبين باختيار المداقشة."
     : "تم إيقاف مشاورة الزملاء في المداقشة.");
 }
 
@@ -628,8 +648,9 @@ function syncHighestBidToHost(){
   $("bidAmount").value = top.amount;
   $("marketHolderNum").value = String(top.playerNum);
 
+  const passed = Array.isArray(room?.game_state?.passed) ? room.game_state.passed.map(Number) : [];
   const challengers = Array.isArray(room?.game_state?.challengers)
-    ? room.game_state.challengers
+    ? room.game_state.challengers.map(Number).filter(n => !passed.includes(n))
     : [];
   $("challengerNums").value = challengers.join(" ");
 }
@@ -911,6 +932,9 @@ async function passBid(){
 async function toggleChallenge(){
   if(!myPlayer?.player_number) return alert("لم يتم تحديد رقم لاعبك بعد");
   if(isPlayerInactive(myPlayer)) return alert("أنت خارج المزايدة والمداقشة حالياً");
+  if((room?.game_state?.passed || []).map(Number).includes(Number(myPlayer.player_number))){
+    return alert("المنسحب لا يحق له المداقشة");
+  }
 
   const num = Number(myPlayer.player_number);
   await updateGameStatePatch(state => {
@@ -1032,17 +1056,13 @@ async function loadMyCards(){
   if(!room || !user) return;
 
   const targetPlayerId = myPlayer?.id;
-  let query = db.from("mdk_private_cards")
+  if(!targetPlayerId) return;
+
+  const { data, error } = await db.from("mdk_private_cards")
     .select("cards")
-    .eq("room_id", room.id);
-
-  if(targetPlayerId){
-    query = query.eq("player_id", targetPlayerId);
-  } else {
-    query = query.eq("user_id", user.id);
-  }
-
-  const { data, error } = await query.maybeSingle();
+    .eq("room_id", room.id)
+    .eq("player_id", targetPlayerId)
+    .maybeSingle();
 
   if(error){
     say("تعذر جلب الأوراق: " + error.message);
@@ -1149,9 +1169,10 @@ async function resolveRound(){
     return alert("أدخل قيمة مزايدة صحيحة");
   }
 
+  const passed = Array.isArray(room?.game_state?.passed) ? room.game_state.passed.map(Number) : [];
   const rawChallengers = $("challengerNums").value.trim();
   const challengerNums = rawChallengers
-    ? rawChallengers.split(/[\s,،]+/).map(n => Number(n.trim())).filter(n => Number.isInteger(n) && n >= 1 && n <= 6)
+    ? rawChallengers.split(/[\s,،]+/).map(n => Number(n.trim())).filter(n => Number.isInteger(n) && n >= 1 && n <= 6 && !passed.includes(n))
     : [];
 
   let giftAllocations = {};

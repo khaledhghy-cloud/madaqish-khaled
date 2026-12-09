@@ -657,8 +657,27 @@ function renderTeammateGiftBox(){
   });
 }
 
+async function callGiftRpcCompat(roomId, holderNum, allocations){
+  const attempts = [
+    { p_room_id: roomId, p_holder_player_num: holderNum, p_allocations: allocations },
+    { p_room_id: roomId, p_market_holder_num: holderNum, p_gift_allocations: allocations },
+    { p_room_id: roomId, p_allocations: allocations }
+  ];
+
+  let lastError = null;
+  for(const params of attempts){
+    const { data, error } = await db.rpc("mdk_distribute_teammate_gifts", params);
+    if(!error) return { data, error: null };
+    lastError = error;
+    const msg = String(error.message || "").toLowerCase();
+    const isParamMismatch = msg.includes("function") || msg.includes("parameter") || msg.includes("argument") || msg.includes("schema cache");
+    if(!isParamMismatch) break;
+  }
+  return { data: null, error: lastError };
+}
+
 async function distributeTeammateGifts(){
-  if(!room || !user || !myPlayer) return;
+  if(!room || !user || !myPlayer) return say("تعذر التحقق من بيانات اللاعب أو الغرفة");
   const gs = room.game_state || {};
   const top = getHighestBidderFromGs(gs);
   const myNum = Number(myPlayer.player_number);
@@ -685,7 +704,7 @@ async function distributeTeammateGifts(){
 
     const amount = Number(inp.value || 0);
     if(!Number.isFinite(amount) || amount < 0 || !Number.isInteger(amount)){
-      return say("أدخل أرقاما صحيحة غير سالبة للتوزيع");
+      return say("أدخل أرقاماً صحيحة غير سالبة للتوزيع");
     }
     if(amount > 0){
       allocations[String(targetNum)] = amount;
@@ -698,31 +717,43 @@ async function distributeTeammateGifts(){
     return say(`إجمالي التوزيع (${totalGift}) يتجاوز رصيدك الحالي (${holderScore})`);
   }
 
-  if(totalGift === 0){
-    await updateGameStatePatch(state => ({ ...state, gifts_distributed: true }));
-    say("تم اعتماد الجولة بدون تحويل نقاط إضافية للزملاء.");
-    return;
+  const sendBtn = $("sendGiftsBtn");
+  if(sendBtn){
+    sendBtn.disabled = true;
+    sendBtn.textContent = "جاري الإرسال...";
   }
 
-  const { data, error } = await db.rpc("mdk_distribute_teammate_gifts", {
-    p_room_id: room.id,
-    p_holder_player_num: myNum,
-    p_allocations: allocations
-  });
+  try {
+    if(totalGift === 0){
+      await updateGameStatePatch(state => ({ ...state, gifts_distributed: true }));
+      await refreshRoom();
+      say("تم اعتماد الجولة بدون تحويل نقاط إضافية للزملاء.");
+      return;
+    }
 
-  if(error) return say("تعذر توزيع النقاط: " + error.message);
+    const { data, error } = await callGiftRpcCompat(room.id, myNum, allocations);
+    if(error){
+      say("تعذر إرسال التوزيع: " + error.message);
+      return;
+    }
 
-  await updateGameStatePatch(state => ({
-    ...state,
-    gifts_distributed: true,
-    last_gift_allocations: allocations
-  }));
+    await updateGameStatePatch(state => ({
+      ...state,
+      gifts_distributed: true,
+      last_gift_allocations: allocations
+    }));
 
-  await refreshRoom();
-  if(data?.game_over){
-    say(`انتهت اللعبة! الفائز الفريق ${data.winner_team}.`);
-  } else {
-    say(`تم إرسال ${totalGift} نقطة لزملائك الداخلين السوق غير المداقشين.`);
+    await refreshRoom();
+    if(data?.game_over){
+      say(`انتهت اللعبة! الفائز الفريق ${data.winner_team}.`);
+    } else {
+      say(`تم إرسال ${totalGift} نقطة لزملائك الداخلين السوق غير المداقشين.`);
+    }
+  } finally {
+    if(sendBtn){
+      sendBtn.disabled = false;
+      sendBtn.textContent = "إرسال التوزيع واعتماد النقاط 🎁";
+    }
   }
 }
 

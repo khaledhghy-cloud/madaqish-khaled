@@ -18,7 +18,7 @@ input,button,select{width:100%;padding:14px;margin:6px 0;border-radius:10px;font
 input,select{background:#fff;color:#111;border:0}
 button{background:#d9ad53;color:#171717;border:0;font-weight:bold;cursor:pointer}
 button.secondary{background:#235c49;color:#fff;border:1px solid #d9ad53}
-button.mic-active{background:#2e7d32;color:#fff;border:2px solid #a5d6a7}
+button.voice-quick{background:#1b7a5a;color:#fff;border:2px solid #80cbc4}
 button:disabled{opacity:.45;cursor:not-allowed}
 .players{display:grid;grid-template-columns:1fr 1fr;gap:9px}
 .player{background:#102d25;border:1px solid #398b70;border-radius:10px;padding:12px}
@@ -75,13 +75,11 @@ button:disabled{opacity:.45;cursor:not-allowed}
 <button class="secondary" onclick="refreshRoom()">تحديث قائمة اللاعبين</button>
 
 <div class="box" id="teamVoiceBox">
-  <h3>🎙️ صوت الغرفة المباشر (سوالف الستة لاعبين)</h3>
-  <p class="small" id="voiceStatusText">المايك متوقف — اضغط تشغيل المايك للتحدث مباشرة.</p>
-  <div class="row-btns">
-    <button id="toggleMicBtn" class="secondary" onclick="toggleLiveMic()">تشغيل المايك 🎤</button>
-    <button id="toggleSpeakerBtn" class="secondary" onclick="toggleLiveSpeaker()">السماعة شغالة 🔊</button>
-  </div>
-  <div id="remoteAudioContainer"></div>
+  <h3>🎙️ الغرفة الصوتية السريعة</h3>
+  <p class="small">افتح غرفة صوتية جاهزة بضغطة واحدة للسوالف أثناء اللعب بدون تقطيع.</p>
+  <button id="quickVoiceBtn" class="voice-quick" onclick="openQuickVoiceRoom()">فتح غرفة صوتية سريعة 🎧</button>
+  <input id="customVoiceUrlInput" type="url" placeholder="اختياري: الصق رابط غرفة صوتية خاصة بك (https://...)">
+  <button class="secondary" onclick="saveCustomVoiceUrl()">حفظ رابط الغرفة الصوتية</button>
 </div>
 
 <h3>اللاعبون</h3>
@@ -164,368 +162,62 @@ button:disabled{opacity:.45;cursor:not-allowed}
 <script>
 const SUPABASE_URL = "https://msyyzlwazqsglvgkffyr.supabase.co";
 const SUPABASE_KEY = "sb_publishable_n_jjV1oEsLZevdF7o8VrJQ_rbxgzwX6";
-
-const TURN_SERVERS = [
-  { urls: "stun:stun.relay.metered.ca:80" },
-  {
-    urls: "turn:global.relay.metered.ca:80",
-    username: "38aaf33d894355d405bf30fd",
-    credential: "lHc4JVxg8cBRDjp4"
-  },
-  {
-    urls: "turn:global.relay.metered.ca:80?transport=tcp",
-    username: "38aaf33d894355d405bf30fd",
-    credential: "lHc4JVxg8cBRDjp4"
-  },
-  {
-    urls: "turn:global.relay.metered.ca:443",
-    username: "38aaf33d894355d405bf30fd",
-    credential: "lHc4JVxg8cBRDjp4"
-  },
-  {
-    urls: "turns:global.relay.metered.ca:443?transport=tcp",
-    username: "38aaf33d894355d405bf30fd",
-    credential: "lHc4JVxg8cBRDjp4"
-  }
-];
+const DEFAULT_QUICK_VOICE_URL = "https://discord.com/channels/@me";
 
 const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 let user = null, playerName = "", room = null, myPlayer = null, playersCache = [];
 let roomChannel = null, botTimer = null, botThinkingKey = "";
 
-let localAudioStream = null;
-let micEnabled = false;
-let speakerMuted = false;
-let audioCtx = null;
-let voiceHeartbeatTimer = null;
-const peerConnections = new Map();
-const pendingIceCandidates = new Map();
-
-const rtcConfig = {
-  iceServers: [
-    { urls: "stun:stun.l.google.com:19302" },
-    ...TURN_SERVERS
-  ],
-  iceCandidatePoolSize: 4
-};
-
 const $ = id => document.getElementById(id);
 function show(id){ $(id).classList.remove("hidden"); }
 function hide(id){ $(id).classList.add("hidden"); }
 function say(t){ $("message").textContent = t; }
 
-function unlockMobileAudio(){
-  try {
-    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-    if(AudioContextClass){
-      if(!audioCtx) audioCtx = new AudioContextClass();
-      if(audioCtx.state === "suspended") audioCtx.resume();
-    }
-  } catch (_) {}
-  document.querySelectorAll("#remoteAudioContainer audio").forEach(el => {
-    el.muted = speakerMuted;
-    el.volume = 1.0;
-    if(!speakerMuted) el.play().catch(() => {});
-  });
+function getQuickVoiceUrl(){
+  const roomUrl = room?.game_state?.voice_room_url;
+  if(roomUrl && /^https?:\/\//i.test(String(roomUrl).trim())){
+    return String(roomUrl).trim();
+  }
+  const savedLocal = localStorage.getItem("mdk_quick_voice_url");
+  if(savedLocal && /^https?:\/\//i.test(savedLocal.trim())){
+    return savedLocal.trim();
+  }
+  return DEFAULT_QUICK_VOICE_URL;
 }
 
-function updateVoiceUI(){
-  const micBtn = $("toggleMicBtn");
-  const spkBtn = $("toggleSpeakerBtn");
-  if(micBtn){
-    micBtn.textContent = micEnabled ? "إيقاف المايك 🔴" : "تشغيل المايك 🎤";
-    micBtn.classList.toggle("mic-active", micEnabled);
-  }
-  if(spkBtn){
-    spkBtn.textContent = speakerMuted ? "السماعة مكتومة 🔇" : "السماعة شغالة 🔊";
-  }
-  if($("voiceStatusText")){
-    const peers = Array.from(peerConnections.values());
-    const connectedCount = peers.filter(
-      pc => pc.connectionState === "connected" || pc.iceConnectionState === "connected" || pc.iceConnectionState === "completed"
-    ).length;
-    const connectingCount = peers.filter(
-      pc => pc.connectionState === "connecting" || pc.iceConnectionState === "checking"
-    ).length;
-    const humansCount = getAllOtherRoomUserIds().length;
-
-    if(micEnabled){
-      if(connectedCount > 0){
-        $("voiceStatusText").textContent = `المايك شغال 🟢 — متصل صوتياً مع (${connectedCount}) من اللاعبين.`;
-      } else if(connectingCount > 0){
-        $("voiceStatusText").textContent = `المايك شغال 🟢 — جاري ربط الصوت مع (${connectingCount}) لاعب...`;
-      } else {
-        $("voiceStatusText").textContent = humansCount > 0
-          ? `المايك شغال 🟢 — تم إرسال طلب الصوت إلى (${humansCount}) لاعب في الغرفة...`
-          : "المايك شغال 🟢 — بانتظار دخول لاعب حقيقي للغرفة.";
-      }
-    } else {
-      $("voiceStatusText").textContent = connectedCount > 0
-        ? `تستمع للغرفة (${connectedCount} متصل) — اضغط تشغيل المايك للتحدث.`
-        : "المايك متوقف — اضغط تشغيل المايك للسوالف المباشرة.";
-    }
-  }
-  document.querySelectorAll("#remoteAudioContainer audio").forEach(el => {
-    el.muted = speakerMuted;
-    el.volume = 1.0;
-    if(!speakerMuted) el.play().catch(() => {});
-  });
+function syncVoiceUrlInput(){
+  if(!$("customVoiceUrlInput")) return;
+  const currentUrl = getQuickVoiceUrl();
+  $("customVoiceUrlInput").value = currentUrl === DEFAULT_QUICK_VOICE_URL ? "" : currentUrl;
 }
 
-function getAllOtherRoomUserIds(){
-  if(!user) return [];
-  return playersCache
-    .filter(p => !isBotPlayer(p) && p.user_id && String(p.user_id) !== String(user.id))
-    .map(p => String(p.user_id));
+async function saveCustomVoiceUrl(){
+  const raw = ($("customVoiceUrlInput")?.value || "").trim();
+  if(!raw){
+    localStorage.removeItem("mdk_quick_voice_url");
+    if(room && user){
+      await updateGameStatePatch(gs => ({ ...gs, voice_room_url: "" }));
+    }
+    return say("تمت إعادة رابط الغرفة الصوتية إلى الافتراضي.");
+  }
+  if(!/^https?:\/\//i.test(raw)){
+    return say("اكتب رابطاً يبدأ بـ https://");
+  }
+  localStorage.setItem("mdk_quick_voice_url", raw);
+  if(room && user){
+    await updateGameStatePatch(gs => ({ ...gs, voice_room_url: raw }));
+  }
+  say("تم حفظ رابط الغرفة الصوتية السريعة بنجاح 🎧");
 }
 
-async function createPeerConnectionFor(peerUserId, isInitiator){
-  let existing = peerConnections.get(peerUserId);
-  if(existing){
-    if(existing.connectionState === "failed" || existing.connectionState === "closed" || existing.iceConnectionState === "failed"){
-      existing.close();
-      peerConnections.delete(peerUserId);
-    } else {
-      return existing;
-    }
+function openQuickVoiceRoom(){
+  const targetUrl = getQuickVoiceUrl();
+  const win = window.open(targetUrl, "_blank", "noopener,noreferrer");
+  if(!win){
+    window.location.href = targetUrl;
   }
-
-  const pc = new RTCPeerConnection(rtcConfig);
-  peerConnections.set(peerUserId, pc);
-  pc.addTransceiver("audio", { direction: "sendrecv" });
-
-  if(localAudioStream){
-    const audioTrack = localAudioStream.getAudioTracks()[0];
-    if(audioTrack){
-      const sender = pc.getSenders().find(s => s.track?.kind === "audio" || !s.track);
-      if(sender) await sender.replaceTrack(audioTrack);
-      else pc.addTrack(audioTrack, localAudioStream);
-    }
-  }
-
-  pc.onconnectionstatechange = () => updateVoiceUI();
-  pc.oniceconnectionstatechange = () => updateVoiceUI();
-
-  pc.onicecandidate = event => {
-    if(event.candidate && roomChannel && user){
-      roomChannel.send({
-        type: "broadcast",
-        event: "live-voice-signal",
-        payload: { from: String(user.id), to: peerUserId, type: "ice", candidate: event.candidate }
-      });
-    }
-  };
-
-  pc.ontrack = event => {
-    const stream = event.streams?.[0] || new MediaStream([event.track]);
-    let audioEl = document.getElementById("audio-" + peerUserId);
-    if(!audioEl){
-      audioEl = document.createElement("audio");
-      audioEl.id = "audio-" + peerUserId;
-      audioEl.autoplay = true;
-      audioEl.playsInline = true;
-      audioEl.setAttribute("playsinline", "");
-      $("remoteAudioContainer").appendChild(audioEl);
-    }
-    audioEl.srcObject = stream;
-    audioEl.muted = speakerMuted;
-    audioEl.volume = 1.0;
-    audioEl.play().catch(() => {});
-    updateVoiceUI();
-  };
-
-  if(isInitiator && roomChannel && user){
-    const offer = await pc.createOffer({ offerToReceiveAudio: true });
-    await pc.setLocalDescription(offer);
-    roomChannel.send({
-      type: "broadcast",
-      event: "live-voice-signal",
-      payload: { from: String(user.id), to: peerUserId, type: "offer", sdp: offer }
-    });
-  }
-  updateVoiceUI();
-  return pc;
-}
-
-async function handleLiveVoiceSignal(payload){
-  if(!payload || !user) return;
-  const senderId = String(payload.from);
-  if(senderId === String(user.id)) return;
-
-  if(payload.type === "ready"){
-    const existing = peerConnections.get(senderId);
-    const notConnected = !existing || (existing.connectionState !== "connected" && existing.connectionState !== "connecting");
-    if(notConnected && (micEnabled || String(user.id) > senderId)){
-      await createPeerConnectionFor(senderId, true);
-    }
-    return;
-  }
-
-  if(String(payload.to) !== String(user.id)) return;
-
-  if(payload.type === "offer"){
-    let pc = peerConnections.get(senderId);
-    if(!pc || pc.signalingState === "closed"){
-      pc = await createPeerConnectionFor(senderId, false);
-    }
-    if(pc.signalingState === "have-local-offer"){
-      if(String(user.id) > senderId) return;
-      await pc.setLocalDescription({ type: "rollback" });
-    }
-    await pc.setRemoteDescription(new RTCSessionDescription(payload.sdp));
-    if(localAudioStream){
-      const track = localAudioStream.getAudioTracks()[0];
-      const sender = pc.getSenders().find(s => s.track?.kind === "audio" || !s.track);
-      if(track && sender) await sender.replaceTrack(track);
-    }
-    const queued = pendingIceCandidates.get(senderId) || [];
-    for(const cand of queued){
-      await pc.addIceCandidate(new RTCIceCandidate(cand));
-    }
-    pendingIceCandidates.delete(senderId);
-    const answer = await pc.createAnswer();
-    await pc.setLocalDescription(answer);
-    roomChannel?.send({
-      type: "broadcast",
-      event: "live-voice-signal",
-      payload: { from: String(user.id), to: senderId, type: "answer", sdp: answer }
-    });
-    updateVoiceUI();
-  } else if(payload.type === "answer"){
-    const pc = peerConnections.get(senderId);
-    if(pc && pc.signalingState === "have-local-offer"){
-      await pc.setRemoteDescription(new RTCSessionDescription(payload.sdp));
-      const queued = pendingIceCandidates.get(senderId) || [];
-      for(const cand of queued){
-        await pc.addIceCandidate(new RTCIceCandidate(cand));
-      }
-      pendingIceCandidates.delete(senderId);
-      updateVoiceUI();
-    }
-  } else if(payload.type === "ice" && payload.candidate){
-    const pc = peerConnections.get(senderId);
-    if(pc && pc.remoteDescription){
-      await pc.addIceCandidate(new RTCIceCandidate(payload.candidate));
-    } else {
-      const list = pendingIceCandidates.get(senderId) || [];
-      list.push(payload.candidate);
-      pendingIceCandidates.set(senderId, list);
-    }
-  }
-}
-
-async function connectWithAllRoomPlayers(forceOffer = false){
-  if(!user || !roomChannel) return;
-  roomChannel.send({
-    type: "broadcast",
-    event: "live-voice-signal",
-    payload: { from: String(user.id), type: "ready" }
-  });
-  for(const peerId of getAllOtherRoomUserIds()){
-    const existing = peerConnections.get(peerId);
-    const isConnected = existing && (existing.connectionState === "connected" || existing.iceConnectionState === "connected");
-    if(!isConnected && (forceOffer || String(user.id) > peerId)){
-      await createPeerConnectionFor(peerId, true);
-    }
-  }
-  updateVoiceUI();
-}
-
-function startVoiceHeartbeat(){
-  if(voiceHeartbeatTimer) clearInterval(voiceHeartbeatTimer);
-  voiceHeartbeatTimer = setInterval(() => {
-    if(!room || !user || !roomChannel) return;
-    const otherIds = getAllOtherRoomUserIds();
-    if(!otherIds.length) return;
-    const allConnected = otherIds.every(id => {
-      const pc = peerConnections.get(id);
-      return pc && (pc.connectionState === "connected" || pc.iceConnectionState === "connected");
-    });
-    if(!allConnected){
-      connectWithAllRoomPlayers(micEnabled);
-    }
-  }, 4000);
-}
-
-async function toggleLiveMic(){
-  unlockMobileAudio();
-  if(!user || !myPlayer) return say("ادخل غرفة أولاً لتشغيل المايك");
-  if(!micEnabled){
-    if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
-      return say("المتصفح لا يدعم المايك في هذا الرابط");
-    }
-    try {
-      if(!localAudioStream){
-        localAudioStream = await navigator.mediaDevices.getUserMedia({
-          audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
-          video: false
-        });
-      }
-      localAudioStream.getAudioTracks().forEach(t => { t.enabled = true; });
-      micEnabled = true;
-
-      const audioTrack = localAudioStream.getAudioTracks()[0];
-      for(const peerId of getAllOtherRoomUserIds()){
-        let existingPc = peerConnections.get(peerId);
-        if(existingPc && existingPc.signalingState !== "closed"){
-          const sender = existingPc.getSenders().find(s => s.track?.kind === "audio" || !s.track);
-          if(sender && audioTrack) await sender.replaceTrack(audioTrack);
-          else if(audioTrack) existingPc.addTrack(audioTrack, localAudioStream);
-          if(existingPc.signalingState === "stable"){
-            const offer = await existingPc.createOffer({ offerToReceiveAudio: true });
-            await existingPc.setLocalDescription(offer);
-            roomChannel?.send({
-              type: "broadcast",
-              event: "live-voice-signal",
-              payload: { from: String(user.id), to: peerId, type: "offer", sdp: offer }
-            });
-          }
-        } else {
-          await createPeerConnectionFor(peerId, true);
-        }
-      }
-
-      roomChannel?.send({
-        type: "broadcast",
-        event: "live-voice-signal",
-        payload: { from: String(user.id), type: "ready" }
-      });
-
-      updateVoiceUI();
-      say("تم تشغيل المايك مباشرة 🎤");
-    } catch (err) {
-      say("تعذر تشغيل المايك: " + (err?.message || "اسمح بإذن المايك من المتصفح"));
-    }
-  } else {
-    if(localAudioStream) localAudioStream.getAudioTracks().forEach(t => { t.enabled = false; });
-    micEnabled = false;
-    updateVoiceUI();
-    say("تم إيقاف المايك");
-  }
-}
-
-function toggleLiveSpeaker(){
-  speakerMuted = !speakerMuted;
-  unlockMobileAudio();
-  updateVoiceUI();
-}
-
-function cleanupVoiceChat(){
-  micEnabled = false;
-  if(voiceHeartbeatTimer){
-    clearInterval(voiceHeartbeatTimer);
-    voiceHeartbeatTimer = null;
-  }
-  if(localAudioStream){
-    localAudioStream.getTracks().forEach(t => t.stop());
-    localAudioStream = null;
-  }
-  peerConnections.forEach(pc => pc.close());
-  peerConnections.clear();
-  pendingIceCandidates.clear();
-  if($("remoteAudioContainer")) $("remoteAudioContainer").innerHTML = "";
-  updateVoiceUI();
+  say("تم فتح الغرفة الصوتية السريعة 🎧");
 }
 
 function cardStrengthValue(cardStr){
@@ -610,7 +302,6 @@ function evaluateHandPattern(hand){
 }
 
 window.loginGame = async function(){
-  unlockMobileAudio();
   playerName = $("name").value.trim();
   if(!playerName) return say("اكتب اسمك أولاً");
   say("جاري تسجيل الدخول...");
@@ -627,9 +318,9 @@ function makeCode(){
 }
 
 async function createRoom(){
-  unlockMobileAudio();
   if(!user) return;
   const code = makeCode();
+  const customVoice = localStorage.getItem("mdk_quick_voice_url") || "";
   const { data, error } = await db.from("mdk_rooms").insert({
     room_code: code,
     room_name: $("roomName").value.trim() || "مداقش خالد",
@@ -653,7 +344,8 @@ async function createRoom(){
       round_resolved: false,
       round_winner_player: null,
       holder_won_round: false,
-      gifts_distributed: false
+      gifts_distributed: false,
+      voice_room_url: customVoice
     }
   }).select().single();
 
@@ -664,7 +356,6 @@ async function createRoom(){
 }
 
 async function joinRoom(){
-  unlockMobileAudio();
   if(!user){ say("المستخدم غير مسجل الدخول"); return; }
   const code = $("roomCode").value.trim().toUpperCase();
   if(!code) return say("اكتب رمز الغرفة");
@@ -729,17 +420,10 @@ async function openRoom(){
   $("code").textContent = room.room_code;
   $("cards").innerHTML = "بانتظار بدء اللعب";
   $("revealedHandsList").innerHTML = "";
-  updateVoiceUI();
+  syncVoiceUrlInput();
   await refreshRoom();
   if(room.status === "playing" || room.status === "finished") await loadMyCards();
   subscribeRoom();
-  startVoiceHeartbeat();
-  setTimeout(() => {
-    if(room){
-      refreshRoom();
-      connectWithAllRoomPlayers();
-    }
-  }, 1000);
 }
 
 function isPlayerQualified(p){
@@ -1358,6 +1042,7 @@ async function updateGameStatePatch(patchFn){
 
   if(!rpcErr && rpcData){
     room = rpcData;
+    syncVoiceUrlInput();
     renderBidsPanel();
     return;
   }
@@ -1373,6 +1058,7 @@ async function updateGameStatePatch(patchFn){
   }
 
   room = data[0];
+  syncVoiceUrlInput();
   renderBidsPanel();
 }
 
@@ -1656,8 +1342,8 @@ async function refreshRoom(){
   $("playerBidControls").classList.toggle("hidden", !isPlaying);
   $("hostRoundControls").classList.toggle("hidden", !(isPlaying && isHost));
 
+  syncVoiceUrlInput();
   if(isPlaying) renderBidsPanel();
-  connectWithAllRoomPlayers();
 }
 
 function normalizeCardList(rawCards){
@@ -1733,13 +1419,7 @@ function subscribeRoom(){
         $("cards").textContent = "بانتظار بدء اللعب";
       }
     })
-    .on("broadcast", { event: "live-voice-signal" }, async ({ payload }) => {
-      await handleLiveVoiceSignal(payload);
-    }).subscribe(status => {
-      if(status === "SUBSCRIBED"){
-        connectWithAllRoomPlayers(true);
-      }
-    });
+    .subscribe();
 }
 
 window.mdkStartGame = (roomId) =>
@@ -1922,7 +1602,6 @@ async function leaveRoom(){
     clearTimeout(botTimer);
     botTimer = null;
   }
-  cleanupVoiceChat();
   if(myPlayer && room && user){
     await db.from("mdk_players")
       .update({ is_connected: false })
@@ -1938,7 +1617,6 @@ async function leaveRoom(){
 
 window.addEventListener("beforeunload", () => {
   if(botTimer) clearTimeout(botTimer);
-  cleanupVoiceChat();
   if(roomChannel) db.removeChannel(roomChannel);
 });
 </script>

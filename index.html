@@ -76,7 +76,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
 
 <div class="box" id="teamVoiceBox">
   <h3>🎙️ الغرفة الصوتية السريعة</h3>
-  <p class="small">افتح غرفة صوتية جاهزة ومربوطة برمز هذه الغرفة بضغطة واحدة للسوالف مع الجميع.</p>
+  <p class="small">افتح الغرفة الصوتية الثابتة للجميع بضغطة واحدة للسوالف أثناء اللعب.</p>
   <button id="quickVoiceBtn" class="voice-quick" onclick="openQuickVoiceRoom()">فتح غرفة صوتية سريعة 🎧</button>
   <input id="customVoiceUrlInput" type="url" placeholder="اختياري: الصق رابط غرفة صوتية خاصة بك (https://...)">
   <button class="secondary" onclick="saveCustomVoiceUrl()">حفظ رابط الغرفة الصوتية</button>
@@ -162,7 +162,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
 <script>
 const SUPABASE_URL = "https://msyyzlwazqsglvgkffyr.supabase.co";
 const SUPABASE_KEY = "sb_publishable_n_jjV1oEsLZevdF7o8VrJQ_rbxgzwX6";
-const DEFAULT_QUICK_VOICE_URL = "https://meet.jit.si/madaqish-khaled-live";
+const DEFAULT_QUICK_VOICE_URL = "https://meet.jit.si/madaqish-khaled-G5XKT#config.prejoinPageEnabled=false";
 
 const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
@@ -175,10 +175,7 @@ function hide(id){ $(id).classList.add("hidden"); }
 function say(t){ $("message").textContent = t; }
 
 function buildAutoRoomVoiceUrl(){
-  const cleanCode = String(room?.room_code || "").trim().replace(/[^a-zA-Z0-9_-]/g, "");
-  return cleanCode
-    ? `https://meet.jit.si/madaqish-khaled-${cleanCode}`
-    : DEFAULT_QUICK_VOICE_URL;
+  return DEFAULT_QUICK_VOICE_URL;
 }
 
 function getQuickVoiceUrl(){
@@ -190,7 +187,7 @@ function getQuickVoiceUrl(){
   if(savedLocal && /^https?:\/\//i.test(savedLocal.trim())){
     return savedLocal.trim();
   }
-  return buildAutoRoomVoiceUrl();
+  return DEFAULT_QUICK_VOICE_URL;
 }
 
 function syncVoiceUrlInput(){
@@ -198,7 +195,7 @@ function syncVoiceUrlInput(){
   const roomUrl = String(room?.game_state?.voice_room_url || "").trim();
   const savedLocal = String(localStorage.getItem("mdk_quick_voice_url") || "").trim();
   const custom = roomUrl || savedLocal;
-  $("customVoiceUrlInput").value = custom && !custom.startsWith("https://meet.jit.si/madaqish-khaled-") ? custom : "";
+  $("customVoiceUrlInput").value = custom && custom !== DEFAULT_QUICK_VOICE_URL ? custom : "";
 }
 
 async function saveCustomVoiceUrl(){
@@ -208,7 +205,7 @@ async function saveCustomVoiceUrl(){
     if(room && user){
       await updateGameStatePatch(gs => ({ ...gs, voice_room_url: "" }));
     }
-    return say("تمت إعادة الغرفة الصوتية إلى الرابط التلقائي للغرفة.");
+    return say("تمت إعادة الغرفة الصوتية إلى الرابط الثابت الافتراضي.");
   }
   if(!/^https?:\/\//i.test(raw)){
     return say("اكتب رابطاً يبدأ بـ https://");
@@ -226,7 +223,7 @@ function openQuickVoiceRoom(){
   if(!win){
     window.location.href = targetUrl;
   }
-  say("تم فتح الغرفة الصوتية السريعة 🎧");
+  say("تم فتح الغرفة الصوتية الثابتة 🎧");
 }
 
 function cardStrengthValue(cardStr){

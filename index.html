@@ -95,7 +95,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
 
 <div id="holderConsultBox" class="box hidden">
   <b>مشاورة زملاء الفريق للمداقشة:</b>
-  <p class="small" id="consultStatusText">أنت ماسك السوق — اختر هل تشاور زملاءك في فريقك أم لا.</p>
+  <p class="small" id="consultStatusText">أنت ماسك السوق — اختر هل تشاور زملاءك في فريقك أم لا (الفريق المضاد الداخل السوق يداقش تلقائياً).</p>
   <div class="row-btns">
     <button id="enableConsultBtn" onclick="setConsultTeammates(true)">شاور زملائي ✓</button>
     <button id="disableConsultBtn" class="secondary" onclick="setConsultTeammates(false)">بدون مشاورة ✕</button>
@@ -116,7 +116,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
 
 <div id="showdownRevealBox" class="box hidden">
 <h3>كشف أوراق المتنافسين وحسم أعلى ورق</h3>
-<p class="small" id="showdownSummary">تُكشف أوراق المتنافسين لتحديد صاحب أعلى ورق.</p>
+<p class="small" id="showdownSummary">تُكشف أوراق ماسك السوق والمداقشين فقط (زملاء ماسك السوق غير المداقشين والمنسحبون لا تُكشف أوراقهم).</p>
 <button class="secondary" onclick="revealAllHandsAndComputeWinner()">كشف الأوراق وحساب أعلى ورق 🃏</button>
 <div id="revealedHandsList"></div>
 </div>
@@ -139,7 +139,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
   <option value="5">ماسك السوق: اللاعب 5</option>
   <option value="6">ماسك السوق: اللاعب 6</option>
 </select>
-<input id="challengerNums" placeholder="أرقام المداقشين (اختياري، مثال: 2 4)">
+<input id="challengerNums" placeholder="أرقام المداقشين (تُملأ تلقائياً)">
 <button class="secondary" onclick="syncHighestBidToHost()">تحديث بيانات السوق من المزايدة</button>
 <button onclick="resolveRound()">حسم الجولة وتحديث النقاط</button>
 <button id="nextRoundBtn" class="secondary" onclick="nextRound()">الجولة التالية ⏭️</button>
@@ -435,10 +435,42 @@ function hasEnteredMarket(gs, pNum){
   return Object.prototype.hasOwnProperty.call(bids, String(pNum)) && Number(bids[String(pNum)]) > 0;
 }
 
+// المداقشون الفعليون:
+// 1) كل لاعب من الفريق المضاد لماسك السوق دخل السوق ولم ينسحب (تلقائياً)
+// 2) أي زميل لماسك السوق دخل السوق ووافق على المشاورة للمداقشة
+function getEffectiveChallengerNums(gs = room?.game_state){
+  const state = gs || {};
+  const passed = Array.isArray(state.passed) ? state.passed.map(Number) : [];
+  const manualChallengers = Array.isArray(state.challengers) ? state.challengers.map(Number) : [];
+  const top = getHighestBidderFromGs(state);
+  const holderNum = top ? Number(top.playerNum) : Number($("marketHolderNum")?.value || 1);
+  const holderPlayer = playersCache.find(p => Number(p.player_number) === holderNum);
+  const holderTeam = holderPlayer ? Number(holderPlayer.team_number) : null;
+
+  const set = new Set();
+
+  playersCache.forEach(p => {
+    const pNum = Number(p.player_number);
+    if(Boolean(p.is_eliminated) || isPlayerQualified(p)) return;
+    if(passed.includes(pNum)) return;
+    if(pNum === holderNum) return;
+
+    const entered = hasEnteredMarket(state, pNum);
+    const isOpposingTeam = holderTeam !== null && Number(p.team_number) !== holderTeam;
+
+    if((isOpposingTeam && entered) || manualChallengers.includes(pNum)){
+      set.add(pNum);
+    }
+  });
+
+  return Array.from(set).sort((a, b) => a - b);
+}
+
+// كشف الأوراق يشمل فقط ماسك السوق + المداقشين (زملاء ماسك السوق غير المداقشين والمنسحبون مستبعدون)
 async function revealAllHandsAndComputeWinner(){
   if(!room) return;
   const gs = room.game_state || {};
-  const challengers = Array.isArray(gs.challengers) ? gs.challengers.map(Number) : [];
+  const challengers = getEffectiveChallengerNums(gs);
   const passed = Array.isArray(gs.passed) ? gs.passed.map(Number) : [];
   const top = getHighestBidderFromGs(gs);
   const holderNum = top ? Number(top.playerNum) : Number($("marketHolderNum")?.value || 1);
@@ -456,7 +488,7 @@ async function revealAllHandsAndComputeWinner(){
     const pNum = Number(p.player_number);
     if(Boolean(p.is_eliminated) || isPlayerQualified(p)) return false;
     if(passed.includes(pNum)) return false;
-    return pNum === myNum || challengers.includes(pNum) || hasEnteredMarket(gs, pNum);
+    return pNum === holderNum || challengers.includes(pNum);
   });
 
   const evaluated = contendersPlayers.map(p => {
@@ -543,7 +575,7 @@ function renderGiftInputsForHolder(){
   const container = $("giftInputsContainer");
   if(!container) return;
   const gs = room?.game_state || {};
-  const challengers = Array.isArray(gs.challengers) ? gs.challengers.map(Number) : [];
+  const challengers = getEffectiveChallengerNums(gs);
   const myNum = Number(myPlayer?.player_number);
   const myTeam = Number(myPlayer?.team_number);
   const poolCap = getMarketPoolAmount();
@@ -584,7 +616,7 @@ async function distributeHolderGifts(){
   if(!canCurrentPlayerDistributeGifts()) return say("التوزيع متاح فقط إذا كان ماسك السوق هو الفائز بالجولة");
 
   const gs = room?.game_state || {};
-  const challengers = Array.isArray(gs.challengers) ? gs.challengers.map(Number) : [];
+  const challengers = getEffectiveChallengerNums(gs);
   const myTeam = Number(myPlayer?.team_number);
   const poolCap = getMarketPoolAmount();
 
@@ -646,8 +678,8 @@ function renderBidsPanel(){
   const gs = room?.game_state || {};
   const bids = gs.bids || {};
   const shortBids = gs.short_bids || {};
-  const passed = Array.isArray(gs.passed) ? gs.passed : [];
-  const challengers = Array.isArray(gs.challengers) ? gs.challengers : [];
+  const passed = Array.isArray(gs.passed) ? gs.passed.map(Number) : [];
+  const effectiveChallengers = getEffectiveChallengerNums(gs);
   const declined = Array.isArray(gs.consult_declined) ? gs.consult_declined.map(Number) : [];
   const inactive = getInactiveNumbers();
   const starter = Number(gs.starter_player) || 1;
@@ -701,8 +733,8 @@ function renderBidsPanel(){
   $("holderConsultBox").classList.toggle("hidden", !(biddingClosed && isMarketHolder));
   if(biddingClosed && isMarketHolder){
     $("consultStatusText").textContent = consultTeammates
-      ? "المشاورة مفعّلة: زملاؤك غير المنسحبين يمكنهم الرد (أيوه أداقش / لا ما أداقش) الآن."
-      : "المشاورة متوقفة: أنت تقرر دون مشاورة زملائك.";
+      ? "المشاورة مفعّلة لزملائك فقط (الفريق المضاد الداخل السوق يداقش تلقائياً)."
+      : "المشاورة متوقفة (زملاؤك لا يداقشون ولا يُخصم منهم شيء، والفريق المضاد الداخل السوق يداقش تلقائياً).";
   }
 
   const holderPlayer = top ? playersCache.find(p => Number(p.player_number) === Number(top.playerNum)) : null;
@@ -711,17 +743,21 @@ function renderBidsPanel(){
   const showTeammateConsultReply =
     !amInactive && !amPassed && biddingClosed && top && myNum &&
     myNum !== top.playerNum && sameTeamAsHolder && consultTeammates &&
-    !challengers.includes(myNum) && !declined.includes(myNum);
+    hasEnteredMarket(gs, myNum) &&
+    !effectiveChallengers.includes(myNum) && !declined.includes(myNum);
 
   $("teammateConsultReplyBox").classList.toggle("hidden", !showTeammateConsultReply);
 
-  const allowedByTeamRule = !sameTeamAsHolder || (consultTeammates && !declined.includes(myNum));
-  const canChallenge = !amInactive && !amPassed && biddingClosed && top && myNum && myNum !== top.playerNum && allowedByTeamRule;
-  $("toggleChallengeBtn").classList.toggle("hidden", !canChallenge);
-  const amChallenger = myNum && challengers.includes(myNum);
+  const canToggleOwnChallenge =
+    !amInactive && !amPassed && biddingClosed && top && myNum &&
+    myNum !== top.playerNum && sameTeamAsHolder && consultTeammates &&
+    hasEnteredMarket(gs, myNum) && !declined.includes(myNum);
+
+  $("toggleChallengeBtn").classList.toggle("hidden", !canToggleOwnChallenge);
+  const amChallenger = myNum && effectiveChallengers.includes(myNum);
   $("toggleChallengeBtn").textContent = amChallenger ? "إلغاء المداقشة ✓" : "إعلان مداقشة 🔥";
 
-  const showRevealBox = Boolean(biddingClosed && (challengers.length > 0 || gs.round_resolved));
+  const showRevealBox = Boolean(biddingClosed && (effectiveChallengers.length > 0 || gs.round_resolved));
   $("showdownRevealBox").classList.toggle("hidden", !showRevealBox);
 
   const lines = [];
@@ -733,8 +769,9 @@ function renderBidsPanel(){
     const isOut = Boolean(p.is_eliminated);
     const isQual = isPlayerQualified(p);
     const isPassed = passed.includes(pNum);
-    const isChallenger = challengers.includes(pNum);
+    const isChallenger = effectiveChallengers.includes(pNum);
     const isDeclined = declined.includes(pNum);
+    const isHolderTeamMate = Boolean(holderPlayer && top && pNum !== top.playerNum && Number(p.team_number) === Number(holderPlayer.team_number));
 
     let statusText = "بانتظار دوره";
     if(isQual) statusText = "متأهل 1000 نقطة (بانتظار زميله) 🏆";
@@ -743,8 +780,12 @@ function renderBidsPanel(){
     else if(bidVal !== undefined) statusText = isShort ? `سوقي (${bidVal})` : `مزايدة: ${bidVal}`;
     else if(!biddingClosed && pNum === currentTurn) statusText = "عليه الدور الآن ⏳";
 
-    if(!isOut && !isQual && !isPassed && isChallenger) statusText += " | 🔥 مداقش";
-    else if(!isOut && !isQual && !isPassed && isDeclined) statusText += " | ✕ رفض المداقشة";
+    if(!isOut && !isQual && !isPassed && biddingClosed && top){
+      if(pNum === top.playerNum) statusText += " | 👑 ماسك السوق";
+      else if(isChallenger) statusText += " | 🔥 مداقش";
+      else if(isHolderTeamMate && bidVal !== undefined) statusText += " | 🛡️ زميل غير مداقش (بدون خصم)";
+      else if(isDeclined) statusText += " | ✕ رفض المداقشة";
+    }
     lines.push(`اللاعب ${pNum} (${p.player_name}): ${statusText}`);
   });
 
@@ -757,8 +798,7 @@ function renderBidsPanel(){
   if(biddingClosed && top){
     if(!$("bidAmount").value) $("bidAmount").value = top.amount;
     $("marketHolderNum").value = String(top.playerNum);
-    const validChallengers = challengers.filter(n => !passed.includes(Number(n)));
-    $("challengerNums").value = validChallengers.join(" ");
+    $("challengerNums").value = effectiveChallengers.join(" ");
   }
 
   scheduleBotMoveIfNeeded();
@@ -795,7 +835,7 @@ async function setConsultTeammates(enabled){
     consult_declined: enabled ? [] : (gs.consult_declined || [])
   }));
   say(enabled
-    ? "تم إرسال المشاورة لزملائك في الفريق للرد (أيوه أداقش / لا ما أداقش)."
+    ? "تم إرسال المشاورة لزملائك في الفريق للرد (الفريق المضاد الداخل السوق يداقش تلقائياً)."
     : "تم إيقاف مشاورة الزملاء في المداقشة.");
 }
 
@@ -826,12 +866,7 @@ function syncHighestBidToHost(){
   if(!top) return say("لا توجد مزايدات مسجلة بعد");
   $("bidAmount").value = top.amount;
   $("marketHolderNum").value = String(top.playerNum);
-
-  const passed = Array.isArray(room?.game_state?.passed) ? room.game_state.passed.map(Number) : [];
-  const challengers = Array.isArray(room?.game_state?.challengers)
-    ? room.game_state.challengers.map(Number).filter(n => !passed.includes(n))
-    : [];
-  $("challengerNums").value = challengers.join(" ");
+  $("challengerNums").value = getEffectiveChallengerNums(room?.game_state).join(" ");
 }
 
 async function updateGameStatePatch(patchFn){
@@ -1292,9 +1327,10 @@ async function resolveRound(){
 
   const passed = Array.isArray(room?.game_state?.passed) ? room.game_state.passed.map(Number) : [];
   const rawChallengers = $("challengerNums").value.trim();
-  const challengerNums = rawChallengers
+  const parsedManual = rawChallengers
     ? rawChallengers.split(/[\s,،]+/).map(n => Number(n.trim())).filter(n => Number.isInteger(n) && n >= 1 && n <= 6 && !passed.includes(n))
     : [];
+  const challengerNums = Array.from(new Set([...getEffectiveChallengerNums(room?.game_state), ...parsedManual]));
 
   const { data, error } = await window.mdkResolveRound(
     room.id,
@@ -1315,6 +1351,7 @@ async function resolveRound(){
   await updateGameStatePatch(gs => ({
     ...gs,
     bidding_closed: true,
+    challengers: challengerNums,
     round_resolved: true,
     round_winner_player: winnerNum,
     holder_won_round: holderWon,

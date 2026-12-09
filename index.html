@@ -91,7 +91,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
   <button id="raiseBidBtn" onclick="submitBid()">رفع السوق ⬆️</button>
   <button id="passBidBtn" class="secondary" onclick="passBid()">انسحاب 🏳️</button>
 </div>
-<button id="myMarketBtn" class="secondary hidden" onclick="enterWithMyMarket()">دخول بسوقي (الرصيد المتبقي) 💰</button>
+<button id="myMarketBtn" class="secondary hidden" onclick="enterWithMyMarket()">دخول بسوقي 💰</button>
 
 <div id="holderConsultBox" class="box hidden">
   <b>مشاورة زملاء الفريق للمداقشة:</b>
@@ -183,10 +183,10 @@ function cardStrengthValue(cardStr){
 
 window.loginGame = async function(){
   playerName = $("name").value.trim();
-  if(!playerName) return alert("اكتب اسمك أولاً");
+  if(!playerName) return say("اكتب اسمك أولاً");
   say("جاري تسجيل الدخول...");
   const { data, error } = await db.auth.signInAnonymously();
-  if(error){ alert("تعذر الدخول: " + error.message); return; }
+  if(error){ say("تعذر الدخول: " + error.message); return; }
   user = data.user;
   hide("loginPanel");
   show("homePanel");
@@ -221,26 +221,27 @@ async function createRoom(){
       zero_hits: {},
       round_resolved: false,
       round_winner_player: null,
+      holder_won_round: false,
       gifts_distributed: false
     }
   }).select().single();
 
-  if(error){ alert("تعذر إنشاء الغرفة: " + error.message); return; }
+  if(error){ say("تعذر إنشاء الغرفة: " + error.message); return; }
   room = data;
   const joined = await addPlayer();
   if(joined) await openRoom();
 }
 
 async function joinRoom(){
-  if(!user){ alert("المستخدم غير مسجل الدخول"); return; }
+  if(!user){ say("المستخدم غير مسجل الدخول"); return; }
   const code = $("roomCode").value.trim().toUpperCase();
-  if(!code) return alert("اكتب رمز الغرفة");
+  if(!code) return say("اكتب رمز الغرفة");
 
   const { data, error } = await db.from("mdk_rooms")
     .select("*").eq("room_code", code).maybeSingle();
 
-  if(error || !data){ alert("الغرفة غير موجودة أو لا يمكن الوصول إليها"); return; }
-  if(data.status !== "waiting"){ alert("اللعبة بدأت أو الغرفة مغلقة"); return; }
+  if(error || !data){ say("الغرفة غير موجودة أو لا يمكن الوصول إليها"); return; }
+  if(data.status !== "waiting"){ say("اللعبة بدأت أو الغرفة مغلقة"); return; }
 
   room = data;
   const joined = await addPlayer();
@@ -250,7 +251,7 @@ async function joinRoom(){
 async function addPlayer(){
   const { data: { user: authUser }, error: authError } = await db.auth.getUser();
   if(authError || !authUser || authUser.id !== user?.id){
-    alert("تعذر التحقق من هوية المستخدم");
+    say("تعذر التحقق من هوية المستخدم");
     return false;
   }
 
@@ -260,7 +261,7 @@ async function addPlayer(){
   });
 
   if(error){
-    alert("تعذر الانضمام: " + error.message);
+    say("تعذر الانضمام: " + error.message);
     return false;
   }
 
@@ -274,15 +275,15 @@ function isBotPlayer(p){
 
 async function addBotPlayer(){
   if(!room || !user) return;
-  if(String(room.host_id) !== String(user.id)) return alert("مالك الغرفة فقط يستطيع إضافة لاعب كمبيوتر");
-  if(room.status !== "waiting") return alert("يمكن إضافة الكمبيوتر قبل بدء اللعبة فقط");
-  if(playersCache.length >= 6) return alert("الغرفة مكتملة (6 لاعبين)");
+  if(String(room.host_id) !== String(user.id)) return say("مالك الغرفة فقط يستطيع إضافة لاعب كمبيوتر");
+  if(room.status !== "waiting") return say("يمكن إضافة الكمبيوتر قبل بدء اللعبة فقط");
+  if(playersCache.length >= 6) return say("الغرفة مكتملة (6 لاعبين)");
 
   const { data, error } = await db.rpc("mdk_add_bot_player", {
     p_room_id: room.id
   });
 
-  if(error) return alert("تعذر إضافة لاعب الكمبيوتر: " + error.message);
+  if(error) return say("تعذر إضافة لاعب الكمبيوتر: " + error.message);
 
   await refreshRoom();
   say(`تمت إضافة ${data?.player_name || "لاعب كمبيوتر"} (اللاعب ${data?.player_number || ""}) إلى الفريق ${data?.team_number || ""}.`);
@@ -466,6 +467,7 @@ async function revealAllHandsAndComputeWinner(){
   });
 }
 
+// التوزيع متاح فقط إذا كان ماسك السوق هو الفائز بالجولة؛ غيره لا يوزع أبداً
 function canCurrentPlayerDistributeGifts(){
   const gs = room?.game_state || {};
   const top = getHighestBidderFromGs(gs);
@@ -475,9 +477,11 @@ function canCurrentPlayerDistributeGifts(){
 
   const resolved = Boolean(gs.round_resolved);
   const alreadyDistributed = Boolean(gs.gifts_distributed);
-  const winnerNum = Number(gs.round_winner_player || 0);
+  const holderWon = gs.holder_won_round === undefined
+    ? Number(gs.round_winner_player || 0) === myNum
+    : Boolean(gs.holder_won_round);
 
-  return resolved && !alreadyDistributed && winnerNum === myNum;
+  return resolved && !alreadyDistributed && holderWon;
 }
 
 function renderGiftInputsForHolder(){
@@ -490,7 +494,7 @@ function renderGiftInputsForHolder(){
   const poolCap = getMarketPoolAmount();
 
   $("giftPoolInfo").textContent =
-    `فزت بالجولة كـ ماسك سوق (الحد الأقصى: ${poolCap}) — التوزيع فقط للزميل الداخل السوق وغير المداقش.`;
+    `فزت بالجولة كـ ماسك سوق (الحد الأقصى: ${poolCap}) — التوزيع فقط للزميل الداخل السوق غير المداقش.`;
 
   const eligibleTeammates = playersCache.filter(p => {
     const pNum = Number(p.player_number);
@@ -522,14 +526,14 @@ function renderGiftInputsForHolder(){
 }
 
 async function distributeHolderGifts(){
-  if(!canCurrentPlayerDistributeGifts()) return alert("التوزيع متاح لماسك السوق الفائز بالجولة فقط");
+  if(!canCurrentPlayerDistributeGifts()) return say("التوزيع متاح فقط إذا كان ماسك السوق هو الفائز بالجولة");
 
   const gs = room?.game_state || {};
   const challengers = Array.isArray(gs.challengers) ? gs.challengers.map(Number) : [];
   const myTeam = Number(myPlayer?.team_number);
   const poolCap = getMarketPoolAmount();
 
-  if(poolCap <= 0) return alert("لا توجد قيمة سوق متاحة للتوزيع");
+  if(poolCap <= 0) return say("لا توجد قيمة سوق متاحة للتوزيع");
 
   const inputs = Array.from(document.querySelectorAll("#giftInputsContainer input[data-player-num]"));
   let totalToTeammates = 0;
@@ -539,18 +543,18 @@ async function distributeHolderGifts(){
     const pNum = Number(inp.getAttribute("data-player-num"));
     const rawVal = Number(inp.value || 0);
     if(!Number.isFinite(rawVal) || rawVal < 0){
-      return alert("أدخل رقماً صحيحاً غير سالب");
+      return say("أدخل رقماً صحيحاً غير سالب");
     }
     if(rawVal > 0){
       const target = playersCache.find(p => Number(p.player_number) === pNum);
       if(!target || Number(target.team_number) !== myTeam){
-        return alert("التوزيع للزميل في فريقك فقط");
+        return say("التوزيع للزميل في فريقك فقط");
       }
       if(!hasEnteredMarket(gs, pNum)){
-        return alert("التوزيع للزميل الذي دخل السوق فقط");
+        return say("التوزيع للزميل الذي دخل السوق فقط");
       }
       if(challengers.includes(pNum)){
-        return alert("المداقش لا يُوزَّع له نهائياً");
+        return say("المداقش لا يُوزَّع له نهائياً");
       }
       if(Boolean(target.is_eliminated) || isPlayerQualified(target)){
         continue;
@@ -560,9 +564,9 @@ async function distributeHolderGifts(){
     }
   }
 
-  if(totalToTeammates <= 0) return alert("أدخل نقاطاً لزميلك الداخل السوق غير المداقش");
+  if(totalToTeammates <= 0) return say("أدخل نقاطاً لزميلك الداخل السوق غير المداقش");
   if(totalToTeammates > poolCap){
-    return alert(`الحد الأقصى للتوزيع هو (${poolCap}) — المدخل: (${totalToTeammates})`);
+    return say(`الحد الأقصى للتوزيع هو (${poolCap}) — المدخل: (${totalToTeammates})`);
   }
 
   for(const item of allocations){
@@ -571,7 +575,7 @@ async function distributeHolderGifts(){
       .update({ score: newScore })
       .eq("id", item.target.id);
 
-    if(error) return alert("تعذر توزيع النقاط للاعب " + item.target.player_number + ": " + error.message);
+    if(error) return say("تعذر توزيع النقاط للاعب " + item.target.player_number + ": " + error.message);
   }
 
   await updateGameStatePatch(state => ({
@@ -630,11 +634,10 @@ function renderBidsPanel(){
   $("passBidBtn").disabled = !isMyTurn;
   $("myBidInput").placeholder = top ? `أدخل سومة أعلى من ${top.amount}` : "أدخل سومته (مثال: 15)";
 
-  // إذا كان رصيد اللاعب أقل من السومة الحالية (وليس أول سومة)، يظهر زر الدخول بـ "سوقي"
-  const canEnterShortMarket = Boolean(isMyTurn && top && myScore > 0 && myScore <= top.amount);
+  const canEnterShortMarket = Boolean(isMyTurn && top && myScore <= top.amount);
   $("myMarketBtn").classList.toggle("hidden", !canEnterShortMarket);
   if(canEnterShortMarket){
-    $("myMarketBtn").textContent = `دخول بسوقي (${myScore} نقطة — أقل من السوق) 💰`;
+    $("myMarketBtn").textContent = `دخول بسوقي (رصيدك: ${myScore} — أقل من السوق) 💰`;
   }
 
   const isMarketHolder = Boolean(top && myNum && myNum === top.playerNum && !amInactive);
@@ -657,7 +660,6 @@ function renderBidsPanel(){
 
   $("teammateConsultReplyBox").classList.toggle("hidden", !showTeammateConsultReply);
 
-  // الزميل في نفس الفريق يظهر له زر المداقشة فقط إذا جته المشاورة ولم يرفض؛ والخصم يظهر له بعد إغلاق المزايدة
   const allowedByTeamRule = !sameTeamAsHolder || (consultTeammates && !declined.includes(myNum));
   const canChallenge = !amInactive && !amPassed && biddingClosed && top && myNum && myNum !== top.playerNum && allowedByTeamRule;
   $("toggleChallengeBtn").classList.toggle("hidden", !canChallenge);
@@ -683,7 +685,7 @@ function renderBidsPanel(){
     if(isQual) statusText = "متأهل 1000 نقطة (بانتظار زميله) 🏆";
     else if(isOut) statusText = "خارج اللعبة 🚫";
     else if(isPassed) statusText = "منسحب 🏳️";
-    else if(bidVal !== undefined) statusText = isShort ? `سوقي: ${bidVal}` : `مزايدة: ${bidVal}`;
+    else if(bidVal !== undefined) statusText = isShort ? `سوقي (${bidVal})` : `مزايدة: ${bidVal}`;
     else if(!biddingClosed && pNum === currentTurn) statusText = "عليه الدور الآن ⏳";
 
     if(!isOut && !isQual && !isPassed && isChallenger) statusText += " | 🔥 مداقش";
@@ -710,8 +712,6 @@ function renderBidsPanel(){
 async function enterWithMyMarket(){
   if(!myPlayer?.player_number) return;
   const myScore = Math.max(0, Number(myPlayer?.score || 0));
-  if(myScore <= 0) return alert("رصيدك الحالي 0");
-
   const num = Number(myPlayer.player_number);
   const inactive = getInactiveNumbers();
 
@@ -729,6 +729,7 @@ async function enterWithMyMarket(){
     return state;
   });
 
+  $("myBidInput").value = "";
   say(`دخلت السوق بـ (سوقي: ${myScore}) وانتقل الدور للاعب التالي.`);
 }
 
@@ -767,7 +768,7 @@ async function replyConsultChallenge(wantsChallenge){
 
 function syncHighestBidToHost(){
   const top = getHighestBidder();
-  if(!top) return alert("لا توجد مزايدات مسجلة بعد");
+  if(!top) return say("لا توجد مزايدات مسجلة بعد");
   $("bidAmount").value = top.amount;
   $("marketHolderNum").value = String(top.playerNum);
 
@@ -782,7 +783,7 @@ async function updateGameStatePatch(patchFn){
   if(!room || !user) return;
   const { data: freshRoom, error: fetchErr } = await db.from("mdk_rooms")
     .select("game_state").eq("id", room.id).maybeSingle();
-  if(fetchErr) return alert("تعذر قراءة حالة الجولة: " + fetchErr.message);
+  if(fetchErr) return say("تعذر قراءة حالة الجولة: " + fetchErr.message);
 
   const currentGs = freshRoom?.game_state || room?.game_state || {};
   const starter = Number(currentGs.starter_player) || 1;
@@ -819,9 +820,9 @@ async function updateGameStatePatch(patchFn){
     .eq("id", room.id)
     .select();
 
-  if(error) return alert("تعذر تحديث المزايدة: " + error.message);
+  if(error) return say("تعذر تحديث المزايدة: " + error.message);
   if(!data || data.length === 0){
-    return alert("لا توجد صلاحية لتحديث الغرفة — تأكد من تشغيل سياسة RLS في Supabase");
+    return say("لا توجد صلاحية لتحديث الغرفة — تأكد من تشغيل سياسة RLS في Supabase");
   }
 
   room = data[0];
@@ -911,28 +912,30 @@ async function executeBotBid(botPlayer){
 }
 
 async function submitBid(){
-  if(!myPlayer?.player_number) return alert("لم يتم تحديد رقم لاعبك بعد");
-  if(isPlayerQualified(myPlayer)) return alert("وصلت إلى 1000 نقطة وتنتظر فوز زميلك");
-  if(myPlayer.is_eliminated) return alert("لقد خرجت من اللعبة ولا يمكنك المزايدة");
+  if(!myPlayer?.player_number) return say("لم يتم تحديد رقم لاعبك بعد");
+  if(isPlayerQualified(myPlayer)) return say("وصلت إلى 1000 نقطة وتنتظر فوز زميلك");
+  if(myPlayer.is_eliminated) return say("لقد خرجت من اللعبة ولا يمكنك المزايدة");
 
   const num = Number(myPlayer.player_number);
   const myScore = Math.max(0, Number(myPlayer?.score || 0));
   const gs = room?.game_state || {};
   const currentTurn = Number(gs.current_turn) || Number(gs.starter_player) || 1;
 
-  if(gs.bidding_closed) return alert("انتهت المزايدة في هذه الجولة");
-  if(num !== currentTurn) return alert(`ليس دورك الآن! الدور عند اللاعب ${currentTurn}`);
-  if((gs.passed || []).includes(num)) return alert("لقد انسحبت من المزايدة في هذه الجولة");
+  if(gs.bidding_closed) return say("انتهت المزايدة في هذه الجولة");
+  if(num !== currentTurn) return say(`ليس دورك الآن! الدور عند اللاعب ${currentTurn}`);
+  if((gs.passed || []).includes(num)) return say("لقد انسحبت من المزايدة في هذه الجولة");
 
   const val = Number($("myBidInput").value);
-  if(!Number.isFinite(val) || val <= 0) return alert("أدخل قيمة مزايدة صحيحة");
+  if(!Number.isFinite(val) || val <= 0){
+    return say("أدخل رقماً أكبر من 0 — أو اضغط «دخول بسوقي» إذا رصيدك أقل من السوق");
+  }
   if(val > myScore){
-    return alert(`لا يمكنك المزايدة بأعلى من رصيدك الحالي (${myScore}) — يمكنك الدخول بـ «سوقي» إذا رصيدك أقل من السوق`);
+    return say(`لا يمكنك المزايدة بأعلى من رصيدك (${myScore}) — استخدم «دخول بسوقي»`);
   }
 
   const top = getHighestBidder();
   if(top && val <= top.amount){
-    return alert(`يجب أن ترفع السوق أعلى من السومة الحالية (${top.amount})`);
+    return say(`يجب أن ترفع السوق أعلى من (${top.amount}) — أو استخدم «دخول بسوقي» إذا رصيدك أقل`);
   }
 
   const inactive = getInactiveNumbers();
@@ -958,16 +961,16 @@ async function submitBid(){
 }
 
 async function passBid(){
-  if(!myPlayer?.player_number) return alert("لم يتم تحديد رقم لاعبك بعد");
-  if(isPlayerInactive(myPlayer)) return alert("أنت خارج المزايدة حالياً");
+  if(!myPlayer?.player_number) return say("لم يتم تحديد رقم لاعبك بعد");
+  if(isPlayerInactive(myPlayer)) return say("أنت خارج المزايدة حالياً");
 
   const num = Number(myPlayer.player_number);
   const gs = room?.game_state || {};
   const currentTurn = Number(gs.current_turn) || Number(gs.starter_player) || 1;
 
-  if(gs.bidding_closed) return alert("انتهت المزايدة في هذه الجولة");
-  if(num !== currentTurn) return alert(`ليس دورك الآن! الدور عند اللاعب ${currentTurn}`);
-  if((gs.passed || []).includes(num)) return alert("لقد انسحبت مسبقاً في هذه الجولة");
+  if(gs.bidding_closed) return say("انتهت المزايدة في هذه الجولة");
+  if(num !== currentTurn) return say(`ليس دورك الآن! الدور عند اللاعب ${currentTurn}`);
+  if((gs.passed || []).includes(num)) return say("لقد انسحبت مسبقاً في هذه الجولة");
 
   const inactive = getInactiveNumbers();
   await updateGameStatePatch(state => {
@@ -993,10 +996,10 @@ async function passBid(){
 }
 
 async function toggleChallenge(){
-  if(!myPlayer?.player_number) return alert("لم يتم تحديد رقم لاعبك بعد");
-  if(isPlayerInactive(myPlayer)) return alert("أنت خارج المزايدة والمداقشة حالياً");
+  if(!myPlayer?.player_number) return say("لم يتم تحديد رقم لاعبك بعد");
+  if(isPlayerInactive(myPlayer)) return say("أنت خارج المزايدة والمداقشة حالياً");
   if((room?.game_state?.passed || []).map(Number).includes(Number(myPlayer.player_number))){
-    return alert("المنسحب لا يحق له المداقشة");
+    return say("المنسحب لا يحق له المداقشة");
   }
 
   const num = Number(myPlayer.player_number);
@@ -1181,13 +1184,13 @@ window.mdkNextRound = (roomId) =>
 
 async function startGame(){
   if(!room || !user) return;
-  if(String(room.host_id) !== String(user.id)) return alert("مالك الغرفة فقط يستطيع بدء اللعبة");
-  if(room.status !== "waiting") return alert("اللعبة بدأت بالفعل");
+  if(String(room.host_id) !== String(user.id)) return say("مالك الغرفة فقط يستطيع بدء اللعبة");
+  if(room.status !== "waiting") return say("اللعبة بدأت بالفعل");
 
   const { data, error } = await window.mdkStartGame(room.id);
 
-  if(error) return alert("تعذر بدء اللعبة وتوزيع الأوراق: " + error.message);
-  if(data && data.ok === false) return alert("لم يتم بدء اللعبة: " + JSON.stringify(data));
+  if(error) return say("تعذر بدء اللعبة وتوزيع الأوراق: " + error.message);
+  if(data && data.ok === false) return say("لم يتم بدء اللعبة: " + JSON.stringify(data));
 
   const inactive = getInactiveNumbers();
   const endNum = getLastBidderInCycle(1, inactive);
@@ -1209,6 +1212,7 @@ async function startGame(){
     zero_hits: {},
     round_resolved: false,
     round_winner_player: null,
+    holder_won_round: false,
     gifts_distributed: false
   }));
 
@@ -1221,13 +1225,13 @@ async function startGame(){
 
 async function resolveRound(){
   if(!room || !user) return;
-  if(String(room.host_id) !== String(user.id)) return alert("مالك الغرفة فقط يستطيع حسم الجولة");
+  if(String(room.host_id) !== String(user.id)) return say("مالك الغرفة فقط يستطيع حسم الجولة");
 
   const bidAmount = Number($("bidAmount").value);
   const marketHolderNum = Number($("marketHolderNum").value);
 
   if(!Number.isFinite(bidAmount) || bidAmount <= 0){
-    return alert("أدخل قيمة مزايدة صحيحة");
+    return say("أدخل قيمة مزايدة صحيحة");
   }
 
   const passed = Array.isArray(room?.game_state?.passed) ? room.game_state.passed.map(Number) : [];
@@ -1244,14 +1248,20 @@ async function resolveRound(){
     {}
   );
 
-  if(error) return alert("تعذر حسم الجولة: " + error.message);
-  if(data && data.ok === false) return alert("لم يتم حسم الجولة: " + JSON.stringify(data));
+  if(error) return say("تعذر حسم الجولة: " + error.message);
+  if(data && data.ok === false) return say("لم يتم حسم الجولة: " + JSON.stringify(data));
+
+  const winnerNum = Number(data?.best_player_num ?? marketHolderNum);
+  const holderWon = data?.holder_won_round !== undefined
+    ? Boolean(data.holder_won_round)
+    : winnerNum === marketHolderNum;
 
   await updateGameStatePatch(gs => ({
     ...gs,
     bidding_closed: true,
     round_resolved: true,
-    round_winner_player: data?.best_player_num ?? marketHolderNum,
+    round_winner_player: winnerNum,
+    holder_won_round: holderWon,
     gifts_distributed: false
   }));
 
@@ -1261,21 +1271,21 @@ async function resolveRound(){
   if(data?.game_over){
     say(`انتهت اللعبة! الفائز الفريق ${data.winner_team}.`);
   } else {
-    const winCardInfo = data?.top_card ? ` — الفائز بأعلى ورق: اللاعب ${data.best_player_num} (${data.top_card})` : "";
+    const winCardInfo = data?.top_card ? ` — الفائز بأعلى ورق: اللاعب ${winnerNum} (${data.top_card})` : "";
     say(`تم حسم الجولة وتحديث النقاط${winCardInfo}.`);
   }
 }
 
 async function nextRound(){
   if(!room || !user) return;
-  if(String(room.host_id) !== String(user.id)) return alert("مالك الغرفة فقط يستطيع بدء الجولة التالية");
-  if(room.status === "finished") return alert("انتهت اللعبة بالفعل");
+  if(String(room.host_id) !== String(user.id)) return say("مالك الغرفة فقط يستطيع بدء الجولة التالية");
+  if(room.status === "finished") return say("انتهت اللعبة بالفعل");
 
   const prevStarter = Number(room.game_state?.starter_player) || 1;
   const { data, error } = await window.mdkNextRound(room.id);
 
-  if(error) return alert("تعذر الانتقال للجولة التالية: " + error.message);
-  if(data && data.ok === false) return alert("لم يتم الانتقال للجولة التالية: " + JSON.stringify(data));
+  if(error) return say("تعذر الانتقال للجولة التالية: " + error.message);
+  if(data && data.ok === false) return say("لم يتم الانتقال للجولة التالية: " + JSON.stringify(data));
 
   const { data: freshAfterRpc } = await db.from("mdk_rooms")
     .select("game_state").eq("id", room.id).maybeSingle();
@@ -1304,6 +1314,7 @@ async function nextRound(){
     zero_hits: gs.zero_hits || {},
     round_resolved: false,
     round_winner_player: null,
+    holder_won_round: false,
     gifts_distributed: false
   }));
 

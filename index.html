@@ -74,7 +74,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
 <div id="winnerBanner" class="winner-box hidden"></div>
 <button class="secondary" onclick="refreshRoom()">تحديث قائمة اللاعبين</button>
 
-<div class="box">
+<div class="box" id="teamVoiceBox">
   <h3>🎙️ صوت الزملاء (محادثة صوتية مع فريقك)</h3>
   <p class="small" id="voiceStatusText">المايك متوقف — اضغط تشغيل المايك للتحدث مع زميلك في الفريق.</p>
   <div class="row-btns">
@@ -90,7 +90,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
 <button id="addBotBtn" class="secondary hidden" onclick="addBotPlayer()">إضافة لاعب كمبيوتر 🤖</button>
 <button id="startGameBtn" class="hidden" onclick="startGame()">بدء اللعبة ♠️</button>
 
-<p class="small">كل لاعب يرى أوراقه الخاصة فقط أثناء اللعب، وتُكشف أوراق المتنافسين في نهاية الجولة.</p>
+<p class="small">كل لاعب يرى أوراقه الخاصة فقط أثناء اللعب، وعند نهاية الجولة تُكشف أوراق المداقشين وماسك السوق.</p>
 <h3>أوراقك</h3>
 <div id="cards" class="cards-grid">بانتظار بدء اللعب</div>
 
@@ -126,9 +126,9 @@ button:disabled{opacity:.45;cursor:not-allowed}
 </div>
 
 <div id="showdownRevealBox" class="box hidden">
-<h3>كشف أوراق المتنافسين وحساب الفائز</h3>
-<p class="small" id="showdownSummary">تُكشف أوراق المتنافسين في نهاية الجولة لحساب الفائز حسب الأزواج وأعلى ورق.</p>
-<button class="secondary" onclick="revealAllHandsAndComputeWinner()">كشف الأوراق وحساب الفائز 🃏</button>
+<h3>كشف أوراق المداقشين وحساب الفائز</h3>
+<p class="small" id="showdownSummary">في نهاية الجولة تُكشف أوراق ماسك السوق والمداقشين فقط لمعرفة الفائز وورقه.</p>
+<button class="secondary" onclick="revealAllHandsAndComputeWinner()">كشف أوراق المداقشين وحساب الفائز 🃏</button>
 <div id="revealedHandsList"></div>
 </div>
 
@@ -169,7 +169,6 @@ const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 let user = null, playerName = "", room = null, myPlayer = null, playersCache = [];
 let roomChannel = null, botTimer = null, botThinkingKey = "";
 
-// محادثة صوتية مع الزملاء عبر WebRTC + قناة الغرفة
 let localAudioStream = null;
 let micEnabled = false;
 let speakerMuted = false;
@@ -194,7 +193,7 @@ function updateVoiceUI(){
   }
   if($("voiceStatusText")){
     $("voiceStatusText").textContent = micEnabled
-      ? "المايك شغال — صوتك يصل لزميلك في نفس الفريق."
+      ? "المايك شغال — صوتك يرسل لزميلك في نفس الفريق."
       : "المايك متوقف — اضغط تشغيل المايك للتحدث مع زميلك في الفريق.";
   }
   document.querySelectorAll("#remoteAudioContainer audio").forEach(el => {
@@ -322,8 +321,8 @@ async function handleVoiceSignal(payload){
 async function toggleTeamMic(){
   if(!user || !myPlayer) return say("ادخل غرفة أولاً لتشغيل المايك");
   if(!micEnabled){
-    if(!navigator.mediaDevices?.getUserMedia){
-      return say("المتصفح لا يدعم المايك في هذا الوضع");
+    if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+      return say("المتصفح لا يدعم الوصول للمايك في هذا الرابط");
     }
     try {
       if(!localAudioStream){
@@ -351,9 +350,9 @@ async function toggleTeamMic(){
         }
       }
       updateVoiceUI();
-      say("تم تشغيل المايك مع زملائك في الفريق 🎤");
+      say("تم تشغيل المايك 🎤");
     } catch (err) {
-      say("تعذر تشغيل المايك: " + (err?.message || "تحقق من إذن المايك في المتصفح"));
+      say("تعذر تشغيل المايك: " + (err?.message || "اسمح بإذن المايك من إعدادات المتصفح"));
     }
   } else {
     if(localAudioStream){
@@ -575,6 +574,7 @@ async function addBotPlayer(){
 async function openRoom(){
   hide("homePanel");
   show("gamePanel");
+  show("teamVoiceBox");
   $("roomTitle").textContent = room.room_name;
   $("code").textContent = room.room_code;
   $("cards").innerHTML = "بانتظار بدء اللعب";
@@ -684,51 +684,65 @@ function getEffectiveChallengerNums(gs = room?.game_state){
   return Array.from(set).sort((a, b) => a - b);
 }
 
-// كشف الأوراق المباشر في نهاية الجولة وحساب الفائز حسب ترتيب الأزواج
+// كشف أوراق المداقشين وماسك السوق في نهاية الجولة وعرض ورق الفائز بوضوح
 async function revealAllHandsAndComputeWinner(){
   if(!room) return;
   const gs = room.game_state || {};
   const challengers = getEffectiveChallengerNums(gs);
-  const passed = Array.isArray(gs.passed) ? gs.passed.map(Number) : [];
   const top = getHighestBidderFromGs(gs);
   const holderNum = top ? Number(top.playerNum) : Number($("marketHolderNum")?.value || 1);
   const myTeam = Number(myPlayer?.team_number);
   const myNum = Number(myPlayer?.player_number);
 
-  const { data: cardsRows, error } = await db
-    .from("mdk_private_cards")
-    .select("player_id,cards")
-    .eq("room_id", room.id);
-
-  const rows = !error && Array.isArray(cardsRows) ? cardsRows : [];
-
-  const contendersPlayers = playersCache.filter(p => {
-    const pNum = Number(p.player_number);
-    if(Boolean(p.is_eliminated) || isPlayerQualified(p)) return false;
-    if(passed.includes(pNum)) return false;
-    return pNum === holderNum || challengers.includes(pNum) || hasEnteredMarket(gs, pNum);
+  let rows = [];
+  const { data: rpcRows, error: rpcErr } = await db.rpc("mdk_reveal_round_cards", {
+    p_room_id: room.id,
+    p_holder_num: holderNum,
+    p_challenger_nums: challengers
   });
 
-  const evaluated = contendersPlayers.map(p => {
-    const pNum = Number(p.player_number);
-    const matchRow = rows.find(r => p.id && String(r.player_id) === String(p.id));
-    const hand = normalizeCardList(matchRow?.cards);
-    const evalRes = evaluateHandPattern(hand);
+  if(!rpcErr && Array.isArray(rpcRows) && rpcRows.length){
+    rows = rpcRows;
+  } else {
+    const { data: cardsRows } = await db
+      .from("mdk_private_cards")
+      .select("player_id,cards")
+      .eq("room_id", room.id);
 
-    const isTeammate = Number(p.team_number) === myTeam && pNum !== myNum;
+    const directMap = new Map((cardsRows || []).map(r => [String(r.player_id), r.cards]));
+    rows = playersCache
+      .filter(p => {
+        const pNum = Number(p.player_number);
+        return !Boolean(p.is_eliminated) && !isPlayerQualified(p) && (pNum === holderNum || challengers.includes(pNum));
+      })
+      .map(p => ({
+        player_number: Number(p.player_number),
+        player_name: p.player_name,
+        team_number: Number(p.team_number),
+        cards: directMap.get(String(p.id)) || [],
+        is_holder: Number(p.player_number) === holderNum,
+        is_challenger: challengers.includes(Number(p.player_number))
+      }));
+  }
+
+  const evaluated = rows.map(r => {
+    const pNum = Number(r.player_number);
+    const hand = normalizeCardList(r.cards);
+    const evalRes = evaluateHandPattern(hand);
+    const isTeammate = Number(r.team_number) === myTeam && pNum !== myNum;
     const relationLabel = pNum === myNum ? "أنت" : isTeammate ? "زميلك" : "خصم";
 
     return {
       playerNum: pNum,
-      playerName: p.player_name,
-      teamNum: Number(p.team_number),
+      playerName: r.player_name,
+      teamNum: Number(r.team_number),
       relationLabel,
       hand,
       maxRank: evalRes.score,
       patternLabel: evalRes.label,
       bestCard: evalRes.bestCard,
-      isChallenger: challengers.includes(pNum),
-      isHolder: pNum === holderNum
+      isChallenger: Boolean(r.is_challenger) || challengers.includes(pNum),
+      isHolder: Boolean(r.is_holder) || pNum === holderNum
     };
   });
 
@@ -738,7 +752,7 @@ async function revealAllHandsAndComputeWinner(){
   container.innerHTML = "";
 
   if(!evaluated.length){
-    container.innerHTML = "<p class='small'>لا توجد أوراق متنافسين حالياً.</p>";
+    container.innerHTML = "<p class='small'>لا توجد أوراق مداقشين في هذه الجولة.</p>";
     return;
   }
 
@@ -763,8 +777,8 @@ async function revealAllHandsAndComputeWinner(){
     ].filter(Boolean).join(" | ");
 
     const cardsLine = item.hand.length
-      ? `أوراقه: ${item.hand.join(" ، ")}<br>التصنيف: <b>${item.patternLabel}</b>`
-      : `أوراقه: غير متاحة حالياً`;
+      ? `أوراقه: <b>${item.hand.join(" ، ")}</b><br>التصنيف: <b>${item.patternLabel}</b>`
+      : `أوراقه: غير متاحة`;
 
     cardBox.innerHTML =
       `<b>اللاعب ${item.playerNum} (${item.playerName})</b> <span class="small">(${badges})</span><br>` +
@@ -830,7 +844,6 @@ function renderGiftInputsForHolder(){
   });
 }
 
-// خصم المبلغ الموزّع من رصيد ماسك السوق وإضافته للزميل
 async function distributeHolderGifts(){
   if(!canCurrentPlayerDistributeGifts()) return say("التوزيع متاح فقط إذا كان ماسك السوق هو الفائز بالجولة");
 
@@ -880,7 +893,6 @@ async function distributeHolderGifts(){
     return say(`رصيدك الحالي (${holderCurrentScore}) لا يكفي لتوزيع (${totalToTeammates})`);
   }
 
-  // خصم المبلغ الموزّع من رصيد ماسك السوق أولاً
   const newHolderScore = Math.max(0, holderCurrentScore - totalToTeammates);
   const { error: holderErr } = await db.from("mdk_players")
     .update({ score: newHolderScore })
@@ -888,7 +900,6 @@ async function distributeHolderGifts(){
 
   if(holderErr) return say("تعذر خصم المبلغ من رصيدك: " + holderErr.message);
 
-  // إضافة المبلغ للزميل
   for(const item of allocations){
     const newScore = Math.min(1000, Math.max(0, Number(item.target.score || 0) + item.addPts));
     const { error } = await db.from("mdk_players")

@@ -1312,7 +1312,12 @@ function renderBidsPanel(){
   $("equalMarketBtn").classList.toggle("hidden", !canTakeEqual);
   if(canTakeEqual) $("equalMarketBtn").textContent = `مسك السوق بنفس الرصيد (${myScore}) 👑`;
 
-  const canEnterShort = Boolean(isMyTurn && !amInactive && top && Number(top.amount) > 0 && myScore < Number(top.amount));
+  const canEnterShort = Boolean(
+    isMyTurn && !amInactive && (
+      (top && Number(top.amount) > 0 && myScore < Number(top.amount)) ||
+      (!top && myScore === 0)
+    )
+  );
   $("shortMarketBtn").classList.toggle("hidden", !canEnterShort);
   if(canEnterShort) $("shortMarketBtn").textContent = `دخول بسوقي (${myScore}) 💰`;
 
@@ -1388,9 +1393,9 @@ async function takeEqualMarket(){
 async function enterShortMarket(){
   if(!myPlayer?.player_number || isPlayerInactive(myPlayer)) return;
   const top = getHighestBidderFromGs(room?.game_state);
-  if(!top) return;
   const myScore = Math.max(0, Number(myPlayer?.score || 0));
-  if(myScore >= Number(top.amount)) return say("رصيدك ليس أقل من السوق الحالي");
+  if(top && myScore >= Number(top.amount)) return say("رصيدك ليس أقل من السوق الحالي");
+  if(!top && myScore > 0) return say("أدخل سومتك لرفع السوق");
 
   const num = Number(myPlayer.player_number);
   const inactive = getInactiveNumbers();
@@ -1398,7 +1403,11 @@ async function enterShortMarket(){
   await updateGameStatePatch(state => {
     state.bids[String(num)] = myScore;
     state.short_bids = { ...(state.short_bids || {}), [String(num)]: true };
-    state.market_holder_num = top.playerNum;
+    if(top){
+      state.market_holder_num = top.playerNum;
+    } else if(!state.market_holder_num){
+      state.market_holder_num = num;
+    }
 
     const endNum = Number(state.end_player) || getLastBidderInCycle(Number(state.starter_player) || 1, inactive);
     if(num === endNum) state.bidding_closed = true;

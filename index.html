@@ -816,6 +816,7 @@ async function createRoom(){
       passed: [],
       challengers: [],
       zero_hits: {},
+      zero_hit_rounds: {},
       round_resolved: false,
       round_winner_player: null,
       holder_won_round: false,
@@ -1470,6 +1471,16 @@ async function replyConsultChallenge(wantsChallenge){
   say(wantsChallenge ? "وافقت على المداقشة 🔥." : "رفضت المداقشة ✕.");
 }
 
+function normalizeZeroHitsIntegerMap(rawMap){
+  const clean = {};
+  if(!rawMap || typeof rawMap !== "object") return clean;
+  Object.entries(rawMap).forEach(([k, v]) => {
+    if(typeof v === "object" && v !== null) clean[String(k)] = Number(v.count || 0);
+    else clean[String(k)] = Number(v || 0);
+  });
+  return clean;
+}
+
 async function updateGameStatePatch(patchFn){
   if(!room || !user) return;
   const { data: freshRoom, error: fetchErr } = await db.from("mdk_rooms")
@@ -1492,10 +1503,12 @@ async function updateGameStatePatch(patchFn){
     short_bids: { ...(currentGs.short_bids || {}) },
     passed: Array.isArray(currentGs.passed) ? [...currentGs.passed] : [],
     challengers: Array.isArray(currentGs.challengers) ? [...currentGs.challengers] : [],
-    zero_hits: { ...(currentGs.zero_hits || {}) }
+    zero_hits: normalizeZeroHitsIntegerMap(currentGs.zero_hits),
+    zero_hit_rounds: { ...(currentGs.zero_hit_rounds || {}) }
   };
 
   const nextGs = patchFn(draftGs);
+  nextGs.zero_hits = normalizeZeroHitsIntegerMap(nextGs.zero_hits);
 
   const { data: rpcData, error: rpcErr } = await db.rpc("mdk_update_game_state", {
     p_room_id: room.id,
@@ -1738,31 +1751,25 @@ async function toggleChallenge(){
   });
 }
 
-/* الفرصة الأخيرة مرة واحدة فقط: لا يخرج اللاعب إلا بعد الوصول للصفر مرتين في جولتين مختلفتين */
+/* الفرصة الأخيرة مرة واحدة فقط مع إبقاء zero_hits أرقاماً صحيحة متوافقة مع قاعدة البيانات */
 async function enforceEliminationAfterRound(gs){
-  const updatedZeroHits = { ...(gs.zero_hits || {}) };
+  const updatedZeroHits = normalizeZeroHitsIntegerMap(gs.zero_hits);
+  const updatedZeroHitRounds = { ...(gs.zero_hit_rounds || {}) };
   const currentRound = Number(gs.round || 1);
 
   for(const p of playersCache){
     const pNum = Number(p.player_number);
+    const key = String(pNum);
     const curScore = Math.max(0, Number(p.score || 0));
-    const prevRecord = updatedZeroHits[String(pNum)];
-
-    let count = 0;
-    let lastRound = 0;
-    if(typeof prevRecord === "object" && prevRecord !== null){
-      count = Number(prevRecord.count || 0);
-      lastRound = Number(prevRecord.lastRound || 0);
-    } else {
-      count = Number(prevRecord || 0);
-    }
+    let count = Number(updatedZeroHits[key] || 0);
+    const lastRound = Number(updatedZeroHitRounds[key] || 0);
 
     if(curScore === 0){
       if(lastRound !== currentRound){
         count = count + 1;
-        lastRound = currentRound;
+        updatedZeroHitRounds[key] = currentRound;
       }
-      updatedZeroHits[String(pNum)] = { count, lastRound };
+      updatedZeroHits[key] = count;
 
       if(count >= 2){
         await db.from("mdk_players")
@@ -1780,7 +1787,7 @@ async function enforceEliminationAfterRound(gs){
         p.score = 0;
       }
     } else {
-      updatedZeroHits[String(pNum)] = { count, lastRound };
+      updatedZeroHits[key] = count;
       if(Boolean(p.is_eliminated) && count < 2){
         await db.from("mdk_players")
           .update({ is_eliminated: false })
@@ -1791,7 +1798,7 @@ async function enforceEliminationAfterRound(gs){
     }
   }
 
-  return updatedZeroHits;
+  return { updatedZeroHits, updatedZeroHitRounds };
 }
 
 async function autoResolveRound(){
@@ -1800,6 +1807,12 @@ async function autoResolveRound(){
 
   const top = getHighestBidder();
   if(!top) return say("لا توجد مزايدة نشطة لحسم الجولة");
+
+  // ضمان أن zero_hits في قاعدة البيانات أرقام صحيحة قبل استدعاء mdk_resolve_round
+  await updateGameStatePatch(gs => ({
+    ...gs,
+    zero_hits: normalizeZeroHitsIntegerMap(gs.zero_hits)
+  }));
 
   const bidAmount = Number(top.amount);
   const marketHolderNum = Number(top.playerNum);
@@ -1829,13 +1842,14 @@ async function autoResolveRound(){
     .eq("room_id", room.id).order("player_number");
   if(Array.isArray(updatedPlayers)) playersCache = updatedPlayers;
 
-  const updatedZeroHits = await enforceEliminationAfterRound(room.game_state || {});
+  const { updatedZeroHits, updatedZeroHitRounds } = await enforceEliminationAfterRound(room.game_state || {});
 
   await updateGameStatePatch(gs => ({
     ...gs,
     bidding_closed: true,
     challengers: challengerNums,
     zero_hits: updatedZeroHits,
+    zero_hit_rounds: updatedZeroHitRounds,
     round_resolved: true,
     round_winner_player: winnerNum,
     holder_won_round: holderWon,
@@ -1874,7 +1888,7 @@ async function refreshRoom(){
   const starterNum = Number(room.game_state?.starter_player) || 1;
   const currentTurnNum = Number(room.game_state?.current_turn) || starterNum;
   const biddingClosed = Boolean(room.game_state?.bidding_closed);
-  const zeroHitsMap = room.game_state?.zero_hits || {};
+  const zeroHitsMap = normalizeZeroHitsIntegerMap(room.game_state?.zero_hits);
   const passedList = Array.isArray(room.game_state?.passed) ? room.game_state.passed.map(Number) : [];
   const bidsMap = room.game_state?.bids || {};
   const top = getHighestBidderFromGs(room.game_state);
@@ -1885,10 +1899,7 @@ async function refreshRoom(){
     const pNum = Number(p.player_number);
     const pTeam = getAlternatingTeamBySeat(pNum);
     const curScore = Math.max(0, Number(p.score || 0));
-    const rawHit = zeroHitsMap[String(pNum)];
-    const hits = (typeof rawHit === "object" && rawHit !== null)
-      ? Number(rawHit.count || 0)
-      : Number(rawHit || 0);
+    const hits = Number(zeroHitsMap[String(pNum)] || 0);
     const isOut = hits >= 2 || (Boolean(p.is_eliminated) && hits >= 2);
     const isQual = isPlayerQualified(p);
     const isTurnPlayer = isPlaying && !isOut && !isQual && !biddingClosed && pNum === currentTurnNum;
@@ -2150,6 +2161,7 @@ async function startGame(){
     passed: [],
     challengers: [],
     zero_hits: {},
+    zero_hit_rounds: {},
     round_resolved: false,
     round_winner_player: null,
     holder_won_round: false,
@@ -2197,7 +2209,8 @@ async function nextRound(){
     market_holder_num: null,
     passed: [],
     challengers: [],
-    zero_hits: gs.zero_hits || {},
+    zero_hits: normalizeZeroHitsIntegerMap(gs.zero_hits),
+    zero_hit_rounds: gs.zero_hit_rounds || {},
     round_resolved: false,
     round_winner_player: null,
     holder_won_round: false,

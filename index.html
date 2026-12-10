@@ -1,26 +1,3 @@
-IF v_cur_hits >= 2 THEN
-  UPDATE public.mdk_players
-  SET is_eliminated = true,
-      is_connected = false
-  WHERE room_id = p_room_id AND player_number = v_rec.player_number;
-END IF;
-```[span_2](start_span)[span_2](end_span)[span_3](start_span)[span_3](end_span)
-
-الدالة في قاعدة البيانات أصلاً فيها `IF v_cur_hits >= 2 THEN` وتضع `is_eliminated = true` فقط عند الوصول الثاني للصفر[span_4](start_span)[span_4](end_span)[span_5](start_span)[span_5](end_span)!
-
-### إذن ليش بعض المقاعد كانت تخرج مباشرة؟
-
-السبب في **كود `index.html` نفسه** لما يحدّث `zero_hits` أو يستدعي `enforceEliminationAfterRound` أو يقرأ `p.is_eliminated` من الجدول بعد حسم الجولة، أو لما يكون اللاعب دخل السوق/خسر في جولات سابقة والـ `zero_hits` في `game_state` لم يُضبط بنفس الشكل عند بداية/نهاية الجولة (مثلاً في `autoResolveRound` أو `refreshRoom`).
-
-### الحل الجذري المباشر في `index.html`
-
-نعتمد **100%** على منطق `zero_hits` الموحّد في `index.html` بحيث:
-1. في `enforceEliminationAfterRound`: لا نعدل `is_eliminated` في جدول `mdk_players` إلا إذا وصل اللاعب فعلاً إلى `count >= 2` (أي المرة الثانية للصفر)، وإذا كان `count === 1` نضمن بقاء `is_eliminated = false` لكي يحصل على **«فرصة أخيرة»** كاملة بدون أي تعارض[span_6](start_span)[span_6](end_span).
-2. في `refreshRoom`: نعتمد على `hits` (`hits >= 2` = خارج، و `curScore === 0 && hits === 1` = فرصة أخيرة) لجميع المقاعد من 1 إلى 6 بنفس القاعدة تماماً دون استثناء أي مقعد[span_7](start_span)[span_7](end_span).
-
-إليك كود `index.html` الكامل المحدّث بهذا التعديل الجذري:
-
-```html
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -1756,7 +1733,7 @@ async function toggleChallenge(){
 }
 
 /* حساب مرات الوصول للصفر لكل مقعد بشكل موحد:
-   - أول وصول للصفر (count === 1): فرصة أخيرة فقط و is_eliminated = false
+   - أول وصول للصفر في جولة (count === 1): فرصة أخيرة و is_eliminated = false
    - ثاني وصول للصفر في جولة لاحقة (count >= 2): خارج و is_eliminated = true */
 async function enforceEliminationAfterRound(gs){
   const updatedZeroHits = normalizeZeroHitsIntegerMap(gs.zero_hits);

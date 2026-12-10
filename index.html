@@ -116,7 +116,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
   border-color:#ff4d4d !important;
   box-shadow:0 0 14px rgba(255,77,77,.75);
 }
-.seat-node.eliminated{opacity:.48;filter:grayscale(70%)}
+.seat-node.eliminated{opacity:.45;filter:grayscale(85%)}
 
 .pos-1{top:2px; left:50%; transform:translateX(-50%)}
 .pos-1.active-turn{transform:translateX(-50%) scale(1.05)}
@@ -1308,10 +1308,10 @@ function renderBidsPanel(){
   const amInactive = amEliminated || amQualified || inactive.includes(myNum);
   const isMyTurn = !amInactive && !biddingClosed && myNum === currentTurn && !amPassed;
 
-  if(amQualified){
-    $("turnBanner").textContent = "وصلت إلى 1000 نقطة 🏆 — بانتظار فوز زميلك";
-  } else if(amEliminated){
+  if(amEliminated){
     $("turnBanner").textContent = "لقد خرجت من اللعبة 🚫";
+  } else if(amQualified){
+    $("turnBanner").textContent = "وصلت إلى 1000 نقطة 🏆 — بانتظار فوز زميلك";
   } else if(biddingClosed){
     const holderText = top
       ? `اكتملت المزايدة — ماسك السوق: اللاعب ${top.playerNum} (${top.amount})`
@@ -1325,20 +1325,20 @@ function renderBidsPanel(){
       : `الدور الآن عند: اللاعب ${currentTurn}${turnName}`;
   }
 
-  $("myBidInput").disabled = !isMyTurn;
-  $("raiseBidBtn").disabled = !isMyTurn;
-  $("passBidBtn").disabled = !isMyTurn;
+  $("myBidInput").disabled = !isMyTurn || amInactive;
+  $("raiseBidBtn").disabled = !isMyTurn || amInactive;
+  $("passBidBtn").disabled = !isMyTurn || amInactive;
   $("myBidInput").placeholder = top ? `أدخل سومة أعلى من ${top.amount}` : "أدخل سومتك (مثال: 100)";
 
-  const canTakeEqual = Boolean(isMyTurn && top && myScore > 0 && myScore === top.amount && myNum !== top.playerNum);
+  const canTakeEqual = Boolean(isMyTurn && !amInactive && top && myScore > 0 && myScore === top.amount && myNum !== top.playerNum);
   $("equalMarketBtn").classList.toggle("hidden", !canTakeEqual);
   if(canTakeEqual) $("equalMarketBtn").textContent = `مسك السوق بنفس الرصيد (${myScore}) 👑`;
 
-  const canEnterShort = Boolean(isMyTurn && top && myScore < top.amount);
+  const canEnterShort = Boolean(isMyTurn && !amInactive && top && myScore < top.amount);
   $("shortMarketBtn").classList.toggle("hidden", !canEnterShort);
   if(canEnterShort) $("shortMarketBtn").textContent = `دخول بسوقي (${myScore}) 💰`;
 
-  const isMarketHolder = Boolean(top && myNum && myNum === top.playerNum && !amInactive);
+  const isMarketHolder = Boolean(!amInactive && top && myNum && myNum === top.playerNum);
   const consultTeammates = Boolean(gs.consult_teammates);
 
   $("openConsultBtn").classList.toggle("hidden", !isMarketHolder);
@@ -1377,7 +1377,7 @@ function renderBidsPanel(){
 }
 
 async function takeEqualMarket(){
-  if(!myPlayer?.player_number) return;
+  if(!myPlayer?.player_number || isPlayerInactive(myPlayer)) return;
   const top = getHighestBidderFromGs(room?.game_state);
   if(!top) return;
   const myScore = Math.max(0, Number(myPlayer?.score || 0));
@@ -1408,7 +1408,7 @@ async function takeEqualMarket(){
 }
 
 async function enterShortMarket(){
-  if(!myPlayer?.player_number) return;
+  if(!myPlayer?.player_number || isPlayerInactive(myPlayer)) return;
   const top = getHighestBidderFromGs(room?.game_state);
   if(!top) return;
   const myScore = Math.max(0, Number(myPlayer?.score || 0));
@@ -1446,7 +1446,7 @@ async function setConsultTeammates(enabled){
 }
 
 async function replyConsultChallenge(wantsChallenge){
-  if(!myPlayer?.player_number) return;
+  if(!myPlayer?.player_number || isPlayerInactive(myPlayer)) return;
   const num = Number(myPlayer.player_number);
   await updateGameStatePatch(gs => {
     const declinedSet = new Set((gs.consult_declined || []).map(Number));
@@ -1534,7 +1534,7 @@ function scheduleBotMoveIfNeeded(){
   if(biddingClosed || inactive.includes(currentTurn) || passed.includes(currentTurn)) return;
 
   const turnPlayer = playersCache.find(p => Number(p.player_number) === currentTurn);
-  if(!turnPlayer || !isBotPlayer(turnPlayer)) return;
+  if(!turnPlayer || !isBotPlayer(turnPlayer) || isPlayerInactive(turnPlayer)) return;
 
   const stateKey = `${room.id}:${gs.round || 1}:${currentTurn}:${Object.keys(gs.bids || {}).length}:${passed.length}`;
   if(botThinkingKey === stateKey) return;
@@ -1546,24 +1546,31 @@ function scheduleBotMoveIfNeeded(){
     } finally {
       botThinkingKey = "";
     }
-  }, 1000);
+  }, 900);
 }
 
+/* كمبيوتر أذكى وأقوى في المزايدة */
 async function executeBotBid(botPlayer){
-  if(!room || room.status !== "playing") return;
+  if(!room || room.status !== "playing" || isPlayerInactive(botPlayer)) return;
   const num = Number(botPlayer.player_number);
+  const botTeam = getAlternatingTeamBySeat(num);
   const botScore = Math.max(0, Number(botPlayer.score || 0));
   const top = getHighestBidderFromGs(room.game_state);
   const currentTop = top ? Number(top.amount) : 0;
+  const holderNum = top ? Number(top.playerNum) : null;
+  const holderIsTeammate = Boolean(holderNum && getAlternatingTeamBySeat(holderNum) === botTeam && holderNum !== num);
   const inactive = getInactiveNumbers();
 
-  if(currentTop > 0 && botScore < currentTop){
+  if(botScore <= 0){
     await updateGameStatePatch(state => {
-      state.bids[String(num)] = botScore;
-      state.short_bids = { ...(state.short_bids || {}), [String(num)]: true };
-      state.market_holder_num = top.playerNum;
+      if(!state.passed.includes(num)) state.passed.push(num);
       const endNum = Number(state.end_player) || getLastBidderInCycle(Number(state.starter_player) || 1, inactive);
-      if(num === endNum) state.bidding_closed = true;
+      const remaining = [1, 2, 3, 4, 5, 6].filter(n => !inactive.includes(n) && !state.passed.includes(n));
+      const topNow = getHighestBidderFromGs(state);
+      if(remaining.length <= 1 && topNow){
+        state.bidding_closed = true;
+        state.current_turn = topNow.playerNum;
+      } else if(num === endNum || remaining.length === 0) state.bidding_closed = true;
       else {
         const nextTurn = getNextTurnWithinCycle(num, endNum, state.passed, inactive);
         if(!nextTurn) state.bidding_closed = true;
@@ -1574,8 +1581,40 @@ async function executeBotBid(botPlayer){
     return;
   }
 
-  const nextVal = currentTop === 0 ? Math.min(100, botScore || 10) : currentTop + 5;
-  if(nextVal > botScore || currentTop >= 100){
+  // إذا كان رصيده أقل من السوق الحالي: يدخل بسوقه فقط إذا كان السوق قريباً من رصيده وإلا ينسحب
+  if(currentTop > 0 && botScore < currentTop){
+    const shouldShortEnter = !holderIsTeammate && botScore >= currentTop * 0.65;
+    if(shouldShortEnter){
+      await updateGameStatePatch(state => {
+        state.bids[String(num)] = botScore;
+        state.short_bids = { ...(state.short_bids || {}), [String(num)]: true };
+        state.market_holder_num = top.playerNum;
+        const endNum = Number(state.end_player) || getLastBidderInCycle(Number(state.starter_player) || 1, inactive);
+        if(num === endNum) state.bidding_closed = true;
+        else {
+          const nextTurn = getNextTurnWithinCycle(num, endNum, state.passed, inactive);
+          if(!nextTurn) state.bidding_closed = true;
+          else state.current_turn = nextTurn;
+        }
+        return state;
+      });
+      return;
+    }
+  }
+
+  // سقف ذكي للمزايدة حسب رصيد الكمبيوتر وما إذا كان زميله ماسك السوق
+  const maxComfortBid = holderIsTeammate
+    ? Math.floor(botScore * 0.25)
+    : Math.floor(botScore * 0.55);
+
+  const stepIncrement = currentTop >= 100 ? 20 : 10;
+  const targetBid = currentTop === 0
+    ? Math.max(10, Math.min(maxComfortBid, Math.round((botScore * 0.2) / 10) * 10 || 10))
+    : currentTop + stepIncrement;
+
+  const canRaise = targetBid > currentTop && targetBid <= maxComfortBid && targetBid <= botScore;
+
+  if(!canRaise){
     await updateGameStatePatch(state => {
       if(!state.passed.includes(num)) state.passed.push(num);
       const endNum = Number(state.end_player) || getLastBidderInCycle(Number(state.starter_player) || 1, inactive);
@@ -1585,7 +1624,7 @@ async function executeBotBid(botPlayer){
       if(remaining.length <= 1 && topNow){
         state.bidding_closed = true;
         state.current_turn = topNow.playerNum;
-      } else if(num === endNum) state.bidding_closed = true;
+      } else if(num === endNum || remaining.length === 0) state.bidding_closed = true;
       else {
         const nextTurn = getNextTurnWithinCycle(num, endNum, state.passed, inactive);
         if(!nextTurn) state.bidding_closed = true;
@@ -1595,7 +1634,7 @@ async function executeBotBid(botPlayer){
     });
   } else {
     await updateGameStatePatch(state => {
-      state.bids[String(num)] = nextVal;
+      state.bids[String(num)] = targetBid;
       state.market_holder_num = num;
       const endNum = Number(state.end_player) || getLastBidderInCycle(Number(state.starter_player) || 1, inactive);
       if(num === endNum) state.bidding_closed = true;
@@ -1611,8 +1650,8 @@ async function executeBotBid(botPlayer){
 
 async function submitBid(){
   if(!myPlayer?.player_number) return say("لم يتم تحديد رقم لاعبك بعد");
-  if(isPlayerQualified(myPlayer)) return say("وصلت إلى 1000 نقطة");
   if(myPlayer.is_eliminated) return say("لقد خرجت من اللعبة");
+  if(isPlayerQualified(myPlayer)) return say("وصلت إلى 1000 نقطة");
 
   const num = Number(myPlayer.player_number);
   const myScore = Math.max(0, Number(myPlayer?.score || 0));
@@ -1699,6 +1738,35 @@ async function toggleChallenge(){
   });
 }
 
+/* الفرصة الأخيرة مرة واحدة فقط في الجيم؛ أي عودة للصفر بعدها تخرج اللاعب فوراً */
+async function enforceEliminationAfterRound(gs, holderNum, winnerNum){
+  const updatedZeroHits = { ...(gs.zero_hits || {}) };
+
+  for(const p of playersCache){
+    const pNum = Number(p.player_number);
+    if(Boolean(p.is_eliminated)) continue;
+
+    const curScore = Math.max(0, Number(p.score || 0));
+    const prevHits = Number(updatedZeroHits[String(pNum)] || 0);
+
+    if(curScore === 0){
+      const nextHits = prevHits + 1;
+      updatedZeroHits[String(pNum)] = nextHits;
+
+      if(prevHits >= 1 || nextHits >= 2 || (pNum === Number(holderNum) && Number(winnerNum) !== Number(holderNum) && prevHits >= 1)){
+        await db.from("mdk_players")
+          .update({ is_eliminated: true, score: 0 })
+          .eq("id", p.id)
+          .eq("room_id", room.id);
+        p.is_eliminated = true;
+        p.score = 0;
+      }
+    }
+  }
+
+  return updatedZeroHits;
+}
+
 async function autoResolveRound(){
   if(!room || !user) return;
   if(String(room.host_id) !== String(user.id)) return say("مالك الغرفة فقط يستطيع حسم الجولة");
@@ -1725,10 +1793,22 @@ async function autoResolveRound(){
     ? Boolean(data.holder_won_round)
     : winnerNum === marketHolderNum;
 
+  const { data: updatedPlayers } = await db.from("mdk_players")
+    .select("id,player_number,player_name,team_number,score,is_connected,is_eliminated,is_bot,user_id")
+    .eq("room_id", room.id).order("player_number");
+  if(Array.isArray(updatedPlayers)) playersCache = updatedPlayers;
+
+  const updatedZeroHits = await enforceEliminationAfterRound(
+    room.game_state || {},
+    marketHolderNum,
+    winnerNum
+  );
+
   await updateGameStatePatch(gs => ({
     ...gs,
     bidding_closed: true,
     challengers: challengerNums,
+    zero_hits: updatedZeroHits,
     round_resolved: true,
     round_winner_player: winnerNum,
     holder_won_round: holderWon,
@@ -1782,17 +1862,17 @@ async function refreshRoom(){
     const curScore = Math.max(0, Number(p.score || 0));
     const hits = Number(zeroHitsMap[String(pNum)] || 0);
     const isTurnPlayer = isPlaying && !isOut && !isQual && !biddingClosed && pNum === currentTurnNum;
-    const isLastChance = curScore === 0 && hits === 1;
-    const isPassed = isPlaying && passedList.includes(pNum);
-    const isHolder = isPlaying && top && Number(top.playerNum) === pNum;
+    const isLastChance = !isOut && curScore === 0 && hits >= 1;
+    const isPassed = isPlaying && !isOut && passedList.includes(pNum);
+    const isHolder = isPlaying && !isOut && top && Number(top.playerNum) === pNum;
     const pBid = bidsMap[String(pNum)];
 
     let flagsHtml = "";
-    if(isLastChance) flagsHtml += `<span class="flag-pill flag-warn">⚠️ فرصة أخيرة</span>`;
-    if(isPlaying && challengersList.includes(pNum)) flagsHtml += `<span class="flag-pill flag-challenge">🔥 مداقش</span>`;
+    if(isOut) flagsHtml += `<span class="flag-pill flag-pass">🚫 خارج</span>`;
+    else if(isLastChance) flagsHtml += `<span class="flag-pill flag-warn">⚠️ فرصة أخيرة</span>`;
+    if(isPlaying && !isOut && challengersList.includes(pNum)) flagsHtml += `<span class="flag-pill flag-challenge">🔥 مداقش</span>`;
     if(isPassed) flagsHtml += `<span class="flag-pill flag-pass">🏳️ منسحب</span>`;
     if(isQual) flagsHtml += `<span class="flag-pill flag-pass">🏆 1000</span>`;
-    if(isOut) flagsHtml += `<span class="flag-pill flag-pass">🚫 خارج</span>`;
 
     const nodeClass = `seat-node pos-${pNum} ${pTeam === 1 ? "team-1" : "team-2"}` +
       (isHolder ? " holder-glow" : "") +
@@ -1801,7 +1881,7 @@ async function refreshRoom(){
       (isOut ? " eliminated" : "");
 
     const crownHtml = isHolder ? `<div class="crown-badge">👑</div>` : "";
-    const bidPill = (isPlaying && pBid !== undefined && Number(pBid) > 0)
+    const bidPill = (!isOut && isPlaying && pBid !== undefined && Number(pBid) > 0)
       ? `<div class="seat-bid ${isHolder ? "holder-pill" : ""}">${isHolder ? `👑 ماسك السوق: ${pBid}` : `سومته: ${pBid}`}</div>`
       : "";
 

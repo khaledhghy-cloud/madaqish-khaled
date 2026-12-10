@@ -1793,8 +1793,25 @@ async function refreshRoom(){
   await connectVoicePeers();
 
   const gs = room.game_state || {};
-  const isPlaying = room.status === "playing";
-  const isFinished = room.status === "finished";
+
+  const team1Players = playersCache.filter(p => getAlternatingTeamBySeat(p.player_number) === 1);
+  const team2Players = playersCache.filter(p => getAlternatingTeamBySeat(p.player_number) === 2);
+
+  const team1QualifiedCount = team1Players.filter(p => !isPlayerEliminated(p) && Number(p.score || 0) >= 1000).length;
+  const team2QualifiedCount = team2Players.filter(p => !isPlayerEliminated(p) && Number(p.score || 0) >= 1000).length;
+
+  const team1EliminatedCount = team1Players.filter(p => isPlayerEliminated(p)).length;
+  const team2EliminatedCount = team2Players.filter(p => isPlayerEliminated(p)).length;
+
+  let computedWinnerTeam = gs.winner_team || null;
+  if(!computedWinnerTeam){
+    if(team1QualifiedCount >= 2 || team2EliminatedCount >= 2) computedWinnerTeam = 1;
+    else if(team2QualifiedCount >= 2 || team1EliminatedCount >= 2) computedWinnerTeam = 2;
+  }
+
+  const isFinished = room.status === "finished" || Boolean(computedWinnerTeam);
+  const isPlaying = room.status === "playing" && !isFinished;
+
   const starterNum = Number(gs.starter_player) || 1;
   const currentTurnNum = Number(gs.current_turn) || starterNum;
   const biddingClosed = Boolean(gs.bidding_closed);
@@ -1850,8 +1867,7 @@ async function refreshRoom(){
   $("roomStatus").textContent = `${playersCache.length}/6 لاعبين • الجولة ${roundNum}`;
 
   if(isFinished){
-    const winnerTeam = gs.winner_team;
-    $("winnerBanner").textContent = winnerTeam ? `🏆 انتهت اللعبة! الفائز الفريق ${winnerTeam}` : "🏆 انتهت اللعبة!";
+    $("winnerBanner").textContent = computedWinnerTeam ? `🏆 انتهت اللعبة! الفائز الفريق ${computedWinnerTeam}` : "🏆 انتهت اللعبة!";
     show("winnerBanner");
   } else {
     hide("winnerBanner");

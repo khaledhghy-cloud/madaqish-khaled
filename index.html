@@ -974,7 +974,6 @@ function hasEnteredMarket(gs, pNum){
   return Object.prototype.hasOwnProperty.call(bids, String(pNum)) && Number(bids[String(pNum)]) > 0;
 }
 
-/* لا يُعتبر الزميل مداقشاً إلا إذا كان في قائمة challengers الصريحة (موافقته على المشاورة) */
 function getEffectiveChallengerNums(gs = room?.game_state){
   const state = gs || {};
   const passed = Array.isArray(state.passed) ? state.passed.map(Number) : [];
@@ -1190,7 +1189,6 @@ async function distributeTeammateGifts(){
   }
 }
 
-/* جلب وتقييم أوراق ماسك السوق والمداقشين فقط وتحديد الفائز بدقة */
 async function evaluateShowdownPlayers(gs = room?.game_state){
   const state = gs || {};
   const challengers = getEffectiveChallengerNums(state);
@@ -1199,7 +1197,6 @@ async function evaluateShowdownPlayers(gs = room?.game_state){
   const myNum = Number(myPlayer?.player_number);
   const myTeam = myNum ? getAlternatingTeamBySeat(myNum) : null;
 
-  // نجمع المشاركين في الكشف: ماسك السوق والمداقشون فقط (ولا نضم الزميل غير المداقش ضد ماسك السوق)
   const contenders = playersCache.filter(p => {
     const pNum = Number(p.player_number);
     if(Boolean(p.is_eliminated) || isPlayerQualified(p)) return false;
@@ -1555,7 +1552,6 @@ function scheduleBotMoveIfNeeded(){
   }, 900);
 }
 
-/* كمبيوتر أذكى وأقوى في المزايدة */
 async function executeBotBid(botPlayer){
   if(!room || room.status !== "playing" || isPlayerInactive(botPlayer)) return;
   const num = Number(botPlayer.player_number);
@@ -1742,20 +1738,33 @@ async function toggleChallenge(){
   });
 }
 
-/* الفرصة الأخيرة مرة واحدة فقط: لا يخرج اللاعب إلا بعد الوصول للصفر مرتين (two zero) */
+/* الفرصة الأخيرة مرة واحدة فقط: لا يخرج اللاعب إلا بعد الوصول للصفر مرتين في جولتين مختلفتين */
 async function enforceEliminationAfterRound(gs){
   const updatedZeroHits = { ...(gs.zero_hits || {}) };
+  const currentRound = Number(gs.round || 1);
 
   for(const p of playersCache){
     const pNum = Number(p.player_number);
     const curScore = Math.max(0, Number(p.score || 0));
-    const prevHits = Number(updatedZeroHits[String(pNum)] || 0);
+    const prevRecord = updatedZeroHits[String(pNum)];
+
+    let count = 0;
+    let lastRound = 0;
+    if(typeof prevRecord === "object" && prevRecord !== null){
+      count = Number(prevRecord.count || 0);
+      lastRound = Number(prevRecord.lastRound || 0);
+    } else {
+      count = Number(prevRecord || 0);
+    }
 
     if(curScore === 0){
-      const nextHits = prevHits + 1;
-      updatedZeroHits[String(pNum)] = nextHits;
+      if(lastRound !== currentRound){
+        count = count + 1;
+        lastRound = currentRound;
+      }
+      updatedZeroHits[String(pNum)] = { count, lastRound };
 
-      if(nextHits >= 2){
+      if(count >= 2){
         await db.from("mdk_players")
           .update({ is_eliminated: true, score: 0 })
           .eq("id", p.id)
@@ -1763,21 +1772,22 @@ async function enforceEliminationAfterRound(gs){
         p.is_eliminated = true;
         p.score = 0;
       } else {
-        if(Boolean(p.is_eliminated)){
-          await db.from("mdk_players")
-            .update({ is_eliminated: false, score: 0 })
-            .eq("id", p.id)
-            .eq("room_id", room.id);
-        }
+        await db.from("mdk_players")
+          .update({ is_eliminated: false, score: 0 })
+          .eq("id", p.id)
+          .eq("room_id", room.id);
         p.is_eliminated = false;
         p.score = 0;
       }
-    } else if(Boolean(p.is_eliminated) && prevHits < 2){
-      await db.from("mdk_players")
-        .update({ is_eliminated: false })
-        .eq("id", p.id)
-        .eq("room_id", room.id);
-      p.is_eliminated = false;
+    } else {
+      updatedZeroHits[String(pNum)] = { count, lastRound };
+      if(Boolean(p.is_eliminated) && count < 2){
+        await db.from("mdk_players")
+          .update({ is_eliminated: false })
+          .eq("id", p.id)
+          .eq("room_id", room.id);
+        p.is_eliminated = false;
+      }
     }
   }
 
@@ -1795,7 +1805,6 @@ async function autoResolveRound(){
   const marketHolderNum = Number(top.playerNum);
   const challengerNums = getEffectiveChallengerNums(room?.game_state);
 
-  // تحديد الفائز بدقة من الأوراق قبل استدعاء الحسم
   const { winner } = await evaluateShowdownPlayers(room?.game_state);
   const computedWinnerNum = winner && winner.hand.length ? Number(winner.playerNum) : marketHolderNum;
 
@@ -1876,11 +1885,14 @@ async function refreshRoom(){
     const pNum = Number(p.player_number);
     const pTeam = getAlternatingTeamBySeat(pNum);
     const curScore = Math.max(0, Number(p.score || 0));
-    const hits = Number(zeroHitsMap[String(pNum)] || 0);
-    const isOut = Boolean(p.is_eliminated) || hits >= 2;
+    const rawHit = zeroHitsMap[String(pNum)];
+    const hits = (typeof rawHit === "object" && rawHit !== null)
+      ? Number(rawHit.count || 0)
+      : Number(rawHit || 0);
+    const isOut = hits >= 2 || (Boolean(p.is_eliminated) && hits >= 2);
     const isQual = isPlayerQualified(p);
     const isTurnPlayer = isPlaying && !isOut && !isQual && !biddingClosed && pNum === currentTurnNum;
-    const isLastChance = !isOut && curScore === 0 && hits >= 1;
+    const isLastChance = !isOut && curScore === 0 && hits === 1;
     const isPassed = isPlaying && !isOut && passedList.includes(pNum);
     const isHolder = isPlaying && !isOut && top && Number(top.playerNum) === pNum;
     const pBid = bidsMap[String(pNum)];

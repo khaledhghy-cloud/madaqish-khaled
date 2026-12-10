@@ -1308,11 +1308,11 @@ function renderBidsPanel(){
   $("passBidBtn").disabled = !isMyTurn || amInactive;
   $("myBidInput").placeholder = top ? `أدخل سومة أعلى من ${top.amount}` : "أدخل سومتك (مثال: 100)";
 
-  const canTakeEqual = Boolean(isMyTurn && !amInactive && top && myScore > 0 && myScore === top.amount && myNum !== top.playerNum);
+  const canTakeEqual = Boolean(isMyTurn && !amInactive && top && myScore > 0 && myScore === Number(top.amount) && myNum !== top.playerNum);
   $("equalMarketBtn").classList.toggle("hidden", !canTakeEqual);
   if(canTakeEqual) $("equalMarketBtn").textContent = `مسك السوق بنفس الرصيد (${myScore}) 👑`;
 
-  const canEnterShort = Boolean(isMyTurn && !amInactive && top && myScore < top.amount);
+  const canEnterShort = Boolean(isMyTurn && !amInactive && top && Number(top.amount) > 0 && myScore < Number(top.amount));
   $("shortMarketBtn").classList.toggle("hidden", !canEnterShort);
   if(canEnterShort) $("shortMarketBtn").textContent = `دخول بسوقي (${myScore}) 💰`;
 
@@ -1359,7 +1359,7 @@ async function takeEqualMarket(){
   const top = getHighestBidderFromGs(room?.game_state);
   if(!top) return;
   const myScore = Math.max(0, Number(myPlayer?.score || 0));
-  if(myScore !== top.amount) return say("أخذ السوق بنفس الرصيد متاح فقط إذا كان رصيدك مساوياً للسوق");
+  if(myScore !== Number(top.amount)) return say("أخذ السوق بنفس الرصيد متاح فقط إذا كان رصيدك مساوياً للسوق");
 
   const num = Number(myPlayer.player_number);
   const inactive = getInactiveNumbers();
@@ -1390,7 +1390,7 @@ async function enterShortMarket(){
   const top = getHighestBidderFromGs(room?.game_state);
   if(!top) return;
   const myScore = Math.max(0, Number(myPlayer?.score || 0));
-  if(myScore >= top.amount) return say("رصيدك ليس أقل من السوق الحالي");
+  if(myScore >= Number(top.amount)) return say("رصيدك ليس أقل من السوق الحالي");
 
   const num = Number(myPlayer.player_number);
   const inactive = getInactiveNumbers();

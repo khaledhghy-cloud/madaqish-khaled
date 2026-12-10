@@ -102,6 +102,10 @@ button:disabled{opacity:.45;cursor:not-allowed}
   background:linear-gradient(180deg,#123952 0%,#091f2e 100%);
   border-color:#4fc3f7;
 }
+.seat-node.holder-glow{
+  border-color:#ffe08a !important;
+  box-shadow:0 0 16px rgba(242,204,112,.85);
+}
 .seat-node.active-turn{
   box-shadow:0 0 16px #ffe08a, 0 0 6px #fff;
   transform:scale(1.05);
@@ -136,10 +140,24 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .team-2 .seat-badge-top{background:#4fc3f7;color:#041824}
 .seat-title{font-size:12px;font-weight:bold;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .seat-pts{font-size:11px;color:#ffe08a;font-weight:bold;margin-top:1px}
-.seat-bid{font-size:10px;color:#a7f3d0;margin-top:1px}
+.seat-bid{
+  display:inline-block;
+  margin-top:3px;
+  padding:1px 6px;
+  border-radius:999px;
+  font-size:10px;
+  font-weight:bold;
+  background:rgba(16,185,129,.22);
+  color:#a7f3d0;
+  border:1px solid rgba(167,243,208,.45);
+}
+.seat-bid.holder-pill{
+  background:#f2cc70;
+  color:#171717;
+  border-color:#ffe08a;
+}
 .seat-flags{margin-top:2px;display:flex;justify-content:center;gap:3px;flex-wrap:wrap}
 .flag-pill{font-size:9px;font-weight:bold;padding:1px 5px;border-radius:4px}
-.flag-holder{background:#f2cc70;color:#111}
 .flag-challenge{background:#e53935;color:#fff}
 .flag-pass{background:#546e7a;color:#fff}
 .flag-warn{background:#ff1744;color:#fff}
@@ -331,9 +349,9 @@ const SUPABASE_KEY = "sb_publishable_n_jjV1oEsLZevdF7o8VrJQ_rbxgzwX6";
 const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 let user = null, playerName = "", room = null, myPlayer = null, playersCache = [];
-let roomChannel = null, botTimer = null, botThinkingKey = "";
+let roomChannel = null, botTimer = null, botThinkingKey = "", voiceRetryTimer = null;
 
-/* ==================== الصوت المباشر WebRTC ==================== */
+/* ==================== الصوت المباشر WebRTC + TURN ==================== */
 let localMicStream = null;
 let micActive = false;
 let speakerEnabled = false;
@@ -345,9 +363,29 @@ const pendingIce = new Map();
 
 const rtcConfig = {
   iceServers: [
-    { urls: "stun:stun.l.google.com:19302" },
-    { urls: "stun:stun1.l.google.com:19302" },
-    { urls: "stun:stun2.l.google.com:19302" }
+    {
+      urls: "stun:stun.relay.metered.ca:80"
+    },
+    {
+      urls: "turn:standard.relay.metered.ca:80",
+      username: "38aaf33d894355d405bf30fd",
+      credential: "lHc4JVxg8cBRDjp4"
+    },
+    {
+      urls: "turn:standard.relay.metered.ca:80?transport=tcp",
+      username: "38aaf33d894355d405bf30fd",
+      credential: "lHc4JVxg8cBRDjp4"
+    },
+    {
+      urls: "turn:standard.relay.metered.ca:443",
+      username: "38aaf33d894355d405bf30fd",
+      credential: "lHc4JVxg8cBRDjp4"
+    },
+    {
+      urls: "turns:standard.relay.metered.ca:443?transport=tcp",
+      username: "38aaf33d894355d405bf30fd",
+      credential: "lHc4JVxg8cBRDjp4"
+    }
   ]
 };
 
@@ -364,7 +402,9 @@ function updateMicUI(){
     btn.classList.add("secondary");
     btn.classList.remove("mic-live");
   }
-  const connectedCount = Array.from(peerConnections.values()).filter(pc => pc.connectionState === "connected" || pc.iceConnectionState === "connected").length;
+  const connectedCount = Array.from(peerConnections.values()).filter(
+    pc => pc.connectionState === "connected" || pc.iceConnectionState === "connected"
+  ).length;
   const audioCount = remoteAudios.size;
   txt.textContent = `${voiceStatusLabel} • متصل: ${connectedCount} • صوت قادم: ${audioCount}`;
 }
@@ -430,7 +470,7 @@ function getOrCreatePeer(remoteUserId, initiator){
 
   pc.onconnectionstatechange = () => {
     if(pc.connectionState === "connected") voiceStatusLabel = "الصوت متصل ومباشر";
-    else if(pc.connectionState === "failed") voiceStatusLabel = "تعذر الاتصال المباشر — جرّب إعادة الربط";
+    else if(pc.connectionState === "failed") voiceStatusLabel = "تعذر الاتصال — اضغط إعادة الربط";
     updateMicUI();
   };
 
@@ -510,7 +550,9 @@ async function handleIncomingOffer(fromId, offer){
 
 async function connectVoicePeers(){
   if(!user || !roomChannel) return;
-  const humanPeers = playersCache.filter(p => String(p.user_id || "") && String(p.user_id) !== String(user.id) && !isBotPlayer(p));
+  const humanPeers = playersCache.filter(
+    p => String(p.user_id || "") && String(p.user_id) !== String(user.id) && !isBotPlayer(p)
+  );
   if(!humanPeers.length){
     voiceStatusLabel = "بانتظار دخول لاعب ثاني للغرفة";
     updateMicUI();
@@ -520,9 +562,9 @@ async function connectVoicePeers(){
     const peerId = String(p.user_id);
     const initiator = String(user.id) < peerId;
     const pc = getOrCreatePeer(peerId, initiator);
-    if(initiator && pc && !pc.localDescription){
+    if(initiator && pc && (!pc.localDescription || pc.connectionState === "failed")){
       try {
-        const offer = await pc.createOffer();
+        const offer = await pc.createOffer({ offerToReceiveAudio: true });
         await pc.setLocalDescription(offer);
         roomChannel.send({
           type: "broadcast",
@@ -538,6 +580,22 @@ async function connectVoicePeers(){
     }
   }
   updateMicUI();
+}
+
+function startVoiceRetryLoop(){
+  if(voiceRetryTimer){
+    clearInterval(voiceRetryTimer);
+    voiceRetryTimer = null;
+  }
+  voiceRetryTimer = setInterval(async () => {
+    if(!room || !user || !roomChannel) return;
+    const hasUnconnected = Array.from(peerConnections.values()).some(
+      pc => pc.connectionState !== "connected" && pc.iceConnectionState !== "connected"
+    );
+    if(hasUnconnected || peerConnections.size === 0){
+      await connectVoicePeers();
+    }
+  }, 3000);
 }
 
 async function reconnectVoiceNow(){
@@ -596,6 +654,10 @@ async function toggleLiveMic(){
 }
 
 function cleanupVoiceConnection(){
+  if(voiceRetryTimer){
+    clearInterval(voiceRetryTimer);
+    voiceRetryTimer = null;
+  }
   micActive = false;
   if(localMicStream){
     localMicStream.getTracks().forEach(t => t.stop());
@@ -621,8 +683,7 @@ function hide(id){ $(id).classList.add("hidden"); }
 function say(t){ $("message").textContent = t; }
 
 function toggleConsultPanel(){
-  const box = $("holderConsultBox");
-  box.classList.toggle("hidden");
+  $("holderConsultBox").classList.toggle("hidden");
 }
 
 function focusGiftBox(){
@@ -736,7 +797,6 @@ async function createRoom(){
       bidding_closed: false,
       consult_teammates: false,
       consult_declined: [],
-      base_scores: {},
       bids: {},
       short_bids: {},
       market_holder_num: null,
@@ -817,6 +877,7 @@ async function openRoom(){
   await refreshRoom();
   if(room.status === "playing" || room.status === "finished") await loadMyCards();
   subscribeRoom();
+  startVoiceRetryLoop();
   await connectVoicePeers();
 }
 
@@ -927,68 +988,6 @@ function getEffectiveChallengerNums(gs = room?.game_state){
   return Array.from(set).sort((a, b) => a - b);
 }
 
-/* خصم مباشر من رصيد اللاعب عند الدخول/الرفع وإرجاعها إذا مسك خويه السوق بلا مداقشة */
-async function applyBidDeductionAndTeammateRefund(pNum, bidAmount, nextGs){
-  const player = playersCache.find(p => Number(p.player_number) === Number(pNum));
-  if(!player) return;
-
-  const baseScores = { ...(nextGs.base_scores || {}) };
-  if(baseScores[String(pNum)] === undefined){
-    baseScores[String(pNum)] = Math.max(0, Number(player.score || 0));
-  }
-  nextGs.base_scores = baseScores;
-
-  const currentScore = Math.max(0, Number(player.score || 0));
-  const newScore = Math.max(0, currentScore - Number(bidAmount));
-  await db.from("mdk_players")
-    .update({ score: newScore })
-    .eq("id", player.id)
-    .eq("room_id", room.id);
-
-  // إذا مسك السوق لاعب من نفس الفريق ولم يكن هناك مداقشة، نرجع للزميل السابق نقاطه المدخلة
-  const top = getHighestBidderFromGs(nextGs);
-  const challengers = getEffectiveChallengerNums(nextGs);
-  if(top && Number(top.playerNum) === Number(pNum) && challengers.length === 0){
-    const holderTeam = getAlternatingTeamBySeat(Number(pNum));
-    for(const [otherStr, otherBid] of Object.entries(nextGs.bids || {})){
-      const otherNum = Number(otherStr);
-      if(otherNum !== Number(pNum) && getAlternatingTeamBySeat(otherNum) === holderTeam){
-        const refundedAmount = Number(otherBid || 0);
-        if(refundedAmount > 0){
-          const otherPlayer = playersCache.find(op => Number(op.player_number) === otherNum);
-          if(otherPlayer){
-            const restored = Math.max(0, Number(otherPlayer.score || 0)) + refundedAmount;
-            await db.from("mdk_players")
-              .update({ score: restored })
-              .eq("id", otherPlayer.id)
-              .eq("room_id", room.id);
-          }
-          delete nextGs.bids[otherStr];
-        }
-      }
-    }
-  }
-}
-
-/* عند حسم الجولة: إذا داقش وفاز خويه نرجع له نقاطه الأساسية قبل التوزيع */
-async function restoreTeammatesBaseScoresIfHolderWon(gs, holderNum, holderWon){
-  if(!holderWon) return;
-  const holderTeam = getAlternatingTeamBySeat(Number(holderNum));
-  const baseScores = gs.base_scores || {};
-  for(const p of playersCache){
-    const pNum = Number(p.player_number);
-    if(pNum === Number(holderNum)) continue;
-    if(getAlternatingTeamBySeat(pNum) !== holderTeam) continue;
-    const savedBase = baseScores[String(pNum)];
-    if(savedBase !== undefined && Number(savedBase) > Number(p.score || 0)){
-      await db.from("mdk_players")
-        .update({ score: Number(savedBase) })
-        .eq("id", p.id)
-        .eq("room_id", room.id);
-    }
-  }
-}
-
 function getEligibleTeammateGiftTargets(gs = room?.game_state){
   const state = gs || {};
   const top = getHighestBidderFromGs(state);
@@ -1005,7 +1004,7 @@ function getEligibleTeammateGiftTargets(gs = room?.game_state){
     if(passed.includes(pNum)) return false;
     if(getAlternatingTeamBySeat(pNum) !== holderTeam) return false;
     if(challengers.includes(pNum)) return false;
-    return hasEnteredMarket(state, pNum) || (state.base_scores && state.base_scores[String(pNum)] !== undefined);
+    return hasEnteredMarket(state, pNum);
   });
 }
 
@@ -1044,7 +1043,7 @@ function renderTeammateGiftBox(){
     const row = document.createElement("div");
     row.className = "gift-row";
     row.innerHTML =
-      `<span><b>اللاعب ${tNum} (${t.player_name})</b><br><span class="small">رصيده: ${t.score} | دخوله: ${tBid}</span></span>` +
+      `<span><b>اللاعب ${tNum} (${t.player_name})</b><br><span class="small">رصيده: ${t.score} | سومتُه: ${tBid}</span></span>` +
       `<input type="number" min="0" max="${allowedMax}" step="5" data-gift-player="${tNum}" value="0" placeholder="الحد ${allowedMax}">`;
     container.appendChild(row);
   });
@@ -1275,7 +1274,7 @@ async function revealAllHandsAndComputeWinner(){
 
 function updateTableCenter(gs, top, effectiveChallengers, currentTurn, biddingClosed){
   const roundNum = gs?.round ?? 1;
-  const marketText = top ? `${top.amount} (اللاعب ${top.playerNum})` : "لا يوجد";
+  const marketText = top ? `${top.amount}` : "لا يوجد";
   const challengersText = effectiveChallengers.length ? effectiveChallengers.map(n => `اللاعب ${n}`).join("، ") : "لا يوجد";
   const turnText = biddingClosed ? "المزايدة مغلقة" : `اللاعب ${currentTurn}`;
 
@@ -1387,14 +1386,12 @@ async function takeEqualMarket(){
   const num = Number(myPlayer.player_number);
   const inactive = getInactiveNumbers();
 
-  await updateGameStatePatch(async state => {
+  await updateGameStatePatch(state => {
     state.bids[String(num)] = myScore;
     state.market_holder_num = num;
     const nextShort = { ...(state.short_bids || {}) };
     delete nextShort[String(num)];
     state.short_bids = nextShort;
-
-    await applyBidDeductionAndTeammateRefund(num, myScore, state);
 
     const endNum = Number(state.end_player) || getLastBidderInCycle(Number(state.starter_player) || 1, inactive);
     if(num === endNum) state.bidding_closed = true;
@@ -1420,12 +1417,10 @@ async function enterShortMarket(){
   const num = Number(myPlayer.player_number);
   const inactive = getInactiveNumbers();
 
-  await updateGameStatePatch(async state => {
+  await updateGameStatePatch(state => {
     state.bids[String(num)] = myScore;
     state.short_bids = { ...(state.short_bids || {}), [String(num)]: true };
     state.market_holder_num = top.playerNum;
-
-    await applyBidDeductionAndTeammateRefund(num, myScore, state);
 
     const endNum = Number(state.end_player) || getLastBidderInCycle(Number(state.starter_player) || 1, inactive);
     if(num === endNum) state.bidding_closed = true;
@@ -1490,7 +1485,6 @@ async function updateGameStatePatch(patchFn){
     bidding_closed: Boolean(currentGs.bidding_closed),
     consult_teammates: Boolean(currentGs.consult_teammates),
     consult_declined: Array.isArray(currentGs.consult_declined) ? [...currentGs.consult_declined] : [],
-    base_scores: { ...(currentGs.base_scores || {}) },
     bids: { ...(currentGs.bids || {}) },
     short_bids: { ...(currentGs.short_bids || {}) },
     passed: Array.isArray(currentGs.passed) ? [...currentGs.passed] : [],
@@ -1498,7 +1492,7 @@ async function updateGameStatePatch(patchFn){
     zero_hits: { ...(currentGs.zero_hits || {}) }
   };
 
-  const nextGs = await patchFn(draftGs);
+  const nextGs = patchFn(draftGs);
 
   const { data: rpcData, error: rpcErr } = await db.rpc("mdk_update_game_state", {
     p_room_id: room.id,
@@ -1564,11 +1558,10 @@ async function executeBotBid(botPlayer){
   const inactive = getInactiveNumbers();
 
   if(currentTop > 0 && botScore < currentTop){
-    await updateGameStatePatch(async state => {
+    await updateGameStatePatch(state => {
       state.bids[String(num)] = botScore;
       state.short_bids = { ...(state.short_bids || {}), [String(num)]: true };
       state.market_holder_num = top.playerNum;
-      await applyBidDeductionAndTeammateRefund(num, botScore, state);
       const endNum = Number(state.end_player) || getLastBidderInCycle(Number(state.starter_player) || 1, inactive);
       if(num === endNum) state.bidding_closed = true;
       else {
@@ -1601,10 +1594,9 @@ async function executeBotBid(botPlayer){
       return state;
     });
   } else {
-    await updateGameStatePatch(async state => {
+    await updateGameStatePatch(state => {
       state.bids[String(num)] = nextVal;
       state.market_holder_num = num;
-      await applyBidDeductionAndTeammateRefund(num, nextVal, state);
       const endNum = Number(state.end_player) || getLastBidderInCycle(Number(state.starter_player) || 1, inactive);
       if(num === endNum) state.bidding_closed = true;
       else {
@@ -1639,14 +1631,12 @@ async function submitBid(){
   if(top && val <= top.amount) return say(`أدخل رقماً أعلى من السوق الحالي (${top.amount})`);
 
   const inactive = getInactiveNumbers();
-  await updateGameStatePatch(async state => {
+  await updateGameStatePatch(state => {
     state.bids[String(num)] = val;
     state.market_holder_num = num;
     const nextShort = { ...(state.short_bids || {}) };
     delete nextShort[String(num)];
     state.short_bids = nextShort;
-
-    await applyBidDeductionAndTeammateRefund(num, val, state);
 
     const endNum = Number(state.end_player) || getLastBidderInCycle(Number(state.starter_player) || 1, inactive);
     if(num === endNum) state.bidding_closed = true;
@@ -1735,8 +1725,6 @@ async function autoResolveRound(){
     ? Boolean(data.holder_won_round)
     : winnerNum === marketHolderNum;
 
-  await restoreTeammatesBaseScoresIfHolderWon(room.game_state || {}, marketHolderNum, holderWon);
-
   await updateGameStatePatch(gs => ({
     ...gs,
     bidding_closed: true,
@@ -1801,20 +1789,20 @@ async function refreshRoom(){
 
     let flagsHtml = "";
     if(isLastChance) flagsHtml += `<span class="flag-pill flag-warn">⚠️ فرصة أخيرة</span>`;
-    if(isHolder) flagsHtml += `<span class="flag-pill flag-holder">👑 ماسك (${top.amount})</span>`;
     if(isPlaying && challengersList.includes(pNum)) flagsHtml += `<span class="flag-pill flag-challenge">🔥 مداقش</span>`;
     if(isPassed) flagsHtml += `<span class="flag-pill flag-pass">🏳️ منسحب</span>`;
-    if(isQual) flagsHtml += `<span class="flag-pill flag-holder">🏆 1000</span>`;
+    if(isQual) flagsHtml += `<span class="flag-pill flag-pass">🏆 1000</span>`;
     if(isOut) flagsHtml += `<span class="flag-pill flag-pass">🚫 خارج</span>`;
 
     const nodeClass = `seat-node pos-${pNum} ${pTeam === 1 ? "team-1" : "team-2"}` +
+      (isHolder ? " holder-glow" : "") +
       (isTurnPlayer ? " active-turn" : "") +
       (isLastChance ? " last-chance" : "") +
       (isOut ? " eliminated" : "");
 
     const crownHtml = isHolder ? `<div class="crown-badge">👑</div>` : "";
-    const bidLine = (isPlaying && pBid !== undefined && Number(pBid) > 0)
-      ? `<div class="seat-bid">داخل بـ: ${pBid}</div>`
+    const bidPill = (isPlaying && pBid !== undefined && Number(pBid) > 0)
+      ? `<div class="seat-bid ${isHolder ? "holder-pill" : ""}">${isHolder ? `👑 ماسك السوق: ${pBid}` : `سومته: ${pBid}`}</div>`
       : "";
 
     const div = document.createElement("div");
@@ -1823,8 +1811,8 @@ async function refreshRoom(){
       crownHtml +
       `<div class="seat-badge-top">الفريق ${pTeam} • مقعد ${pNum}</div>` +
       `<div class="seat-title">${p.player_name}</div>` +
-      `<div class="seat-pts">${curScore} نقطة</div>` +
-      bidLine +
+      `<div class="seat-pts">الرصيد: ${curScore} نقطة</div>` +
+      bidPill +
       `<div class="seat-flags">${flagsHtml}</div>`;
     $("players").appendChild(div);
   });
@@ -1946,7 +1934,7 @@ function subscribeRoom(){
     db.removeChannel(roomChannel);
     roomChannel = null;
   }
-  roomChannel = db.channel("room-" + room.id + "-" + user.id.slice(0, 6))
+  roomChannel = db.channel("room-" + room.id, { config: { broadcast: { ack: true } } })
     .on("postgres_changes", {
       event: "*", schema: "public", table: "mdk_players",
       filter: "room_id=eq." + room.id
@@ -2046,7 +2034,6 @@ async function startGame(){
     bidding_closed: false,
     consult_teammates: false,
     consult_declined: [],
-    base_scores: {},
     bids: {},
     short_bids: {},
     market_holder_num: null,
@@ -2095,7 +2082,6 @@ async function nextRound(){
     bidding_closed: false,
     consult_teammates: false,
     consult_declined: [],
-    base_scores: {},
     bids: {},
     short_bids: {},
     market_holder_num: null,

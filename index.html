@@ -350,6 +350,7 @@ const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 let user = null, playerName = "", room = null, myPlayer = null, playersCache = [];
 let roomChannel = null, botTimer = null, botThinkingKey = "", voiceRetryTimer = null;
+let resolvingRoundLock = false;
 
 /* ==================== الصوت المباشر WebRTC + TURN ==================== */
 let localMicStream = null;
@@ -1751,7 +1752,10 @@ async function toggleChallenge(){
   });
 }
 
-/* الفرصة الأخيرة مرة واحدة فقط مع إبقاء zero_hits أرقاماً صحيحة متوافقة مع قاعدة البيانات */
+/* الحل الجذري لقاعدة الفرصة الأخيرة:
+   - أول وصول للصفر (hits === 1) = فرصة أخيرة فقط و is_eliminated = false
+   - ثاني وصول للصفر في جولة لاحقة (hits >= 2) = خارج و is_eliminated = true
+   - يُمنع احتساب نفس الجولة أكثر من مرة مهما تكرر التحديث */
 async function enforceEliminationAfterRound(gs){
   const updatedZeroHits = normalizeZeroHitsIntegerMap(gs.zero_hits);
   const updatedZeroHitRounds = { ...(gs.zero_hit_rounds || {}) };
@@ -1771,29 +1775,22 @@ async function enforceEliminationAfterRound(gs){
       }
       updatedZeroHits[key] = count;
 
-      if(count >= 2){
-        await db.from("mdk_players")
-          .update({ is_eliminated: true, score: 0 })
-          .eq("id", p.id)
-          .eq("room_id", room.id);
-        p.is_eliminated = true;
-        p.score = 0;
-      } else {
-        await db.from("mdk_players")
-          .update({ is_eliminated: false, score: 0 })
-          .eq("id", p.id)
-          .eq("room_id", room.id);
-        p.is_eliminated = false;
-        p.score = 0;
-      }
+      const shouldEliminate = count >= 2;
+      await db.from("mdk_players")
+        .update({ is_eliminated: shouldEliminate, score: 0 })
+        .eq("id", p.id)
+        .eq("room_id", room.id);
+      p.is_eliminated = shouldEliminate;
+      p.score = 0;
     } else {
       updatedZeroHits[key] = count;
-      if(Boolean(p.is_eliminated) && count < 2){
+      const shouldEliminate = count >= 2;
+      if(Boolean(p.is_eliminated) !== shouldEliminate){
         await db.from("mdk_players")
-          .update({ is_eliminated: false })
+          .update({ is_eliminated: shouldEliminate })
           .eq("id", p.id)
           .eq("room_id", room.id);
-        p.is_eliminated = false;
+        p.is_eliminated = shouldEliminate;
       }
     }
   }
@@ -1802,67 +1799,75 @@ async function enforceEliminationAfterRound(gs){
 }
 
 async function autoResolveRound(){
-  if(!room || !user) return;
+  if(!room || !user || resolvingRoundLock) return;
   if(String(room.host_id) !== String(user.id)) return say("مالك الغرفة فقط يستطيع حسم الجولة");
 
   const top = getHighestBidder();
   if(!top) return say("لا توجد مزايدة نشطة لحسم الجولة");
 
-  // ضمان أن zero_hits في قاعدة البيانات أرقام صحيحة قبل استدعاء mdk_resolve_round
-  await updateGameStatePatch(gs => ({
-    ...gs,
-    zero_hits: normalizeZeroHitsIntegerMap(gs.zero_hits)
-  }));
+  resolvingRoundLock = true;
+  const resolveBtn = $("resolveRoundBtn");
+  if(resolveBtn) resolveBtn.disabled = true;
 
-  const bidAmount = Number(top.amount);
-  const marketHolderNum = Number(top.playerNum);
-  const challengerNums = getEffectiveChallengerNums(room?.game_state);
+  try {
+    await updateGameStatePatch(gs => ({
+      ...gs,
+      zero_hits: normalizeZeroHitsIntegerMap(gs.zero_hits)
+    }));
 
-  const { winner } = await evaluateShowdownPlayers(room?.game_state);
-  const computedWinnerNum = winner && winner.hand.length ? Number(winner.playerNum) : marketHolderNum;
+    const bidAmount = Number(top.amount);
+    const marketHolderNum = Number(top.playerNum);
+    const challengerNums = getEffectiveChallengerNums(room?.game_state);
 
-  const { data, error } = await window.mdkResolveRound(
-    room.id,
-    bidAmount,
-    marketHolderNum,
-    challengerNums,
-    {}
-  );
+    const { winner } = await evaluateShowdownPlayers(room?.game_state);
+    const computedWinnerNum = winner && winner.hand.length ? Number(winner.playerNum) : marketHolderNum;
 
-  if(error) return say("تعذر حسم الجولة: " + error.message);
+    const { data, error } = await window.mdkResolveRound(
+      room.id,
+      bidAmount,
+      marketHolderNum,
+      challengerNums,
+      {}
+    );
 
-  const winnerNum = winner && winner.hand.length
-    ? computedWinnerNum
-    : Number(data?.best_player_num ?? marketHolderNum);
+    if(error) return say("تعذر حسم الجولة: " + error.message);
 
-  const holderWon = winnerNum === marketHolderNum;
+    const winnerNum = winner && winner.hand.length
+      ? computedWinnerNum
+      : Number(data?.best_player_num ?? marketHolderNum);
 
-  const { data: updatedPlayers } = await db.from("mdk_players")
-    .select("id,player_number,player_name,team_number,score,is_connected,is_eliminated,is_bot,user_id")
-    .eq("room_id", room.id).order("player_number");
-  if(Array.isArray(updatedPlayers)) playersCache = updatedPlayers;
+    const holderWon = winnerNum === marketHolderNum;
 
-  const { updatedZeroHits, updatedZeroHitRounds } = await enforceEliminationAfterRound(room.game_state || {});
+    const { data: updatedPlayers } = await db.from("mdk_players")
+      .select("id,player_number,player_name,team_number,score,is_connected,is_eliminated,is_bot,user_id")
+      .eq("room_id", room.id).order("player_number");
+    if(Array.isArray(updatedPlayers)) playersCache = updatedPlayers;
 
-  await updateGameStatePatch(gs => ({
-    ...gs,
-    bidding_closed: true,
-    challengers: challengerNums,
-    zero_hits: updatedZeroHits,
-    zero_hit_rounds: updatedZeroHitRounds,
-    round_resolved: true,
-    round_winner_player: winnerNum,
-    holder_won_round: holderWon,
-    gifts_distributed: false
-  }));
+    const { updatedZeroHits, updatedZeroHitRounds } = await enforceEliminationAfterRound(room.game_state || {});
 
-  await refreshRoom();
-  await revealAllHandsAndComputeWinner();
+    await updateGameStatePatch(gs => ({
+      ...gs,
+      bidding_closed: true,
+      challengers: challengerNums,
+      zero_hits: updatedZeroHits,
+      zero_hit_rounds: updatedZeroHitRounds,
+      round_resolved: true,
+      round_winner_player: winnerNum,
+      holder_won_round: holderWon,
+      gifts_distributed: false
+    }));
 
-  if(data?.game_over){
-    say(`انتهت اللعبة! الفائز الفريق ${data.winner_team}.`);
-  } else {
-    say(`تم حسم الجولة — الفائز: اللاعب ${winnerNum}.`);
+    await refreshRoom();
+    await revealAllHandsAndComputeWinner();
+
+    if(data?.game_over){
+      say(`انتهت اللعبة! الفائز الفريق ${data.winner_team}.`);
+    } else {
+      say(`تم حسم الجولة — الفائز: اللاعب ${winnerNum}.`);
+    }
+  } finally {
+    resolvingRoundLock = false;
+    if(resolveBtn) resolveBtn.disabled = false;
   }
 }
 
@@ -1900,9 +1905,11 @@ async function refreshRoom(){
     const pTeam = getAlternatingTeamBySeat(pNum);
     const curScore = Math.max(0, Number(p.score || 0));
     const hits = Number(zeroHitsMap[String(pNum)] || 0);
-    const isOut = hits >= 2 || (Boolean(p.is_eliminated) && hits >= 2);
+    // يخرج اللاعب فقط إذا وصل للصفر مرتين أو أكثر (hits >= 2)
+    const isOut = hits >= 2;
     const isQual = isPlayerQualified(p);
     const isTurnPlayer = isPlaying && !isOut && !isQual && !biddingClosed && pNum === currentTurnNum;
+    // فرصة أخيرة فقط إذا كان الرصيد 0 ولم يستهلك فرصته الثانية بعد
     const isLastChance = !isOut && curScore === 0 && hits === 1;
     const isPassed = isPlaying && !isOut && passedList.includes(pNum);
     const isHolder = isPlaying && !isOut && top && Number(top.playerNum) === pNum;
@@ -2060,7 +2067,7 @@ function subscribeRoom(){
       event: "*", schema: "public", table: "mdk_players",
       filter: "room_id=eq." + room.id
     }, async () => {
-      await refreshRoom();
+      if(!resolvingRoundLock) await refreshRoom();
     })
     .on("postgres_changes", {
       event: "*", schema: "public", table: "mdk_private_cards",
@@ -2074,7 +2081,7 @@ function subscribeRoom(){
     }, async payload => {
       const prevStatus = room?.status;
       room = payload.new;
-      await refreshRoom();
+      if(!resolvingRoundLock) await refreshRoom();
       if(room.status === "playing" || room.status === "finished"){
         await loadMyCards();
       } else if(prevStatus === "playing" && room.status !== "playing"){

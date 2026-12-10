@@ -786,8 +786,6 @@ async function createRoom(){
       market_holder_num: null,
       passed: [],
       challengers: [],
-      zero_hits: {},
-      zero_hit_rounds: {},
       round_resolved: false,
       round_winner_player: null,
       holder_won_round: false,
@@ -866,26 +864,20 @@ async function openRoom(){
   await connectVoicePeers();
 }
 
-function getSeatZeroHits(pNum, gs = room?.game_state){
-  const map = normalizeZeroHitsIntegerMap(gs?.zero_hits);
-  return Number(map[String(pNum)] || 0);
+function isPlayerEliminated(p){
+  return Boolean(p?.is_eliminated);
 }
 
-function isSeatEliminatedByRule(p, gs = room?.game_state){
-  const pNum = Number(p?.player_number);
-  return getSeatZeroHits(pNum, gs) >= 2;
+function isPlayerQualified(p){
+  return !isPlayerEliminated(p) && Number(p?.score || 0) >= 1000;
 }
 
-function isPlayerQualified(p, gs = room?.game_state){
-  return !isSeatEliminatedByRule(p, gs) && Number(p?.score || 0) >= 1000;
+function isPlayerInactive(p){
+  return isPlayerEliminated(p) || isPlayerQualified(p);
 }
 
-function isPlayerInactive(p, gs = room?.game_state){
-  return isSeatEliminatedByRule(p, gs) || isPlayerQualified(p, gs);
-}
-
-function getInactiveNumbers(gs = room?.game_state){
-  return playersCache.filter(p => isPlayerInactive(p, gs)).map(p => Number(p.player_number));
+function getInactiveNumbers(){
+  return playersCache.filter(p => isPlayerInactive(p)).map(p => Number(p.player_number));
 }
 
 function getLastBidderInCycle(starterNum, inactiveList = []){
@@ -967,7 +959,7 @@ function getEffectiveChallengerNums(gs = room?.game_state){
   const set = new Set();
   playersCache.forEach(p => {
     const pNum = Number(p.player_number);
-    if(isSeatEliminatedByRule(p, state) || isPlayerQualified(p, state)) return;
+    if(isPlayerInactive(p)) return;
     if(passed.includes(pNum)) return;
     if(pNum === holderNum) return;
 
@@ -997,7 +989,7 @@ function getEligibleTeammateGiftTargets(gs = room?.game_state){
   return playersCache.filter(p => {
     const pNum = Number(p.player_number);
     if(pNum === holderNum) return false;
-    if(isSeatEliminatedByRule(p, state) || isPlayerQualified(p, state)) return false;
+    if(isPlayerInactive(p)) return false;
     if(passed.includes(pNum)) return false;
     if(getAlternatingTeamBySeat(pNum) !== holderTeam) return false;
     if(challengers.includes(pNum)) return false;
@@ -1181,7 +1173,7 @@ async function evaluateShowdownPlayers(gs = room?.game_state){
 
   const contenders = playersCache.filter(p => {
     const pNum = Number(p.player_number);
-    if(isSeatEliminatedByRule(p, state) || isPlayerQualified(p, state)) return false;
+    if(isPlayerInactive(p)) return false;
     return pNum === holderNum || challengers.includes(pNum);
   });
 
@@ -1275,7 +1267,7 @@ function renderBidsPanel(){
   const passed = Array.isArray(gs.passed) ? gs.passed.map(Number) : [];
   const effectiveChallengers = getEffectiveChallengerNums(gs);
   const declined = Array.isArray(gs.consult_declined) ? gs.consult_declined.map(Number) : [];
-  const inactive = getInactiveNumbers(gs);
+  const inactive = getInactiveNumbers();
   const starter = Number(gs.starter_player) || 1;
   const currentTurn = Number(gs.current_turn) || starter;
   const activeTotal = 6 - inactive.length;
@@ -1287,8 +1279,8 @@ function renderBidsPanel(){
 
   const myNum = Number(myPlayer?.player_number);
   const myScore = Math.max(0, Number(myPlayer?.score || 0));
-  const amEliminated = isSeatEliminatedByRule(myPlayer, gs);
-  const amQualified = isPlayerQualified(myPlayer, gs);
+  const amEliminated = isPlayerEliminated(myPlayer);
+  const amQualified = isPlayerQualified(myPlayer);
   const amPassed = passed.includes(myNum);
   const amInactive = amEliminated || amQualified || inactive.includes(myNum);
   const isMyTurn = !amInactive && !biddingClosed && myNum === currentTurn && !amPassed;
@@ -1452,16 +1444,6 @@ async function replyConsultChallenge(wantsChallenge){
   say(wantsChallenge ? "وافقت على المداقشة 🔥." : "رفضت المداقشة ✕.");
 }
 
-function normalizeZeroHitsIntegerMap(rawMap){
-  const clean = {};
-  if(!rawMap || typeof rawMap !== "object") return clean;
-  Object.entries(rawMap).forEach(([k, v]) => {
-    if(typeof v === "object" && v !== null) clean[String(k)] = Number(v.count || 0);
-    else clean[String(k)] = Number(v || 0);
-  });
-  return clean;
-}
-
 async function updateGameStatePatch(patchFn){
   if(!room || !user) return;
   const { data: freshRoom, error: fetchErr } = await db.from("mdk_rooms")
@@ -1470,7 +1452,7 @@ async function updateGameStatePatch(patchFn){
 
   const currentGs = freshRoom?.game_state || room?.game_state || {};
   const starter = Number(currentGs.starter_player) || 1;
-  const inactiveNow = getInactiveNumbers(currentGs);
+  const inactiveNow = getInactiveNumbers();
   const endPlayer = Number(currentGs.end_player) || getLastBidderInCycle(starter, inactiveNow);
   const draftGs = {
     ...currentGs,
@@ -1483,13 +1465,10 @@ async function updateGameStatePatch(patchFn){
     bids: { ...(currentGs.bids || {}) },
     short_bids: { ...(currentGs.short_bids || {}) },
     passed: Array.isArray(currentGs.passed) ? [...currentGs.passed] : [],
-    challengers: Array.isArray(currentGs.challengers) ? [...currentGs.challengers] : [],
-    zero_hits: normalizeZeroHitsIntegerMap(currentGs.zero_hits),
-    zero_hit_rounds: { ...(currentGs.zero_hit_rounds || {}) }
+    challengers: Array.isArray(currentGs.challengers) ? [...currentGs.challengers] : []
   };
 
   const nextGs = patchFn(draftGs);
-  nextGs.zero_hits = normalizeZeroHitsIntegerMap(nextGs.zero_hits);
 
   const { data: rpcData, error: rpcErr } = await db.rpc("mdk_update_game_state", {
     p_room_id: room.id,
@@ -1522,7 +1501,7 @@ function scheduleBotMoveIfNeeded(){
 
   const gs = room.game_state || {};
   const passed = Array.isArray(gs.passed) ? gs.passed : [];
-  const inactive = getInactiveNumbers(gs);
+  const inactive = getInactiveNumbers();
   const currentTurn = Number(gs.current_turn) || Number(gs.starter_player) || 1;
   const activeTotal = 6 - inactive.length;
   const activePassed = passed.filter(n => !inactive.includes(n)).length;
@@ -1531,7 +1510,7 @@ function scheduleBotMoveIfNeeded(){
   if(biddingClosed || inactive.includes(currentTurn) || passed.includes(currentTurn)) return;
 
   const turnPlayer = playersCache.find(p => Number(p.player_number) === currentTurn);
-  if(!turnPlayer || !isBotPlayer(turnPlayer) || isPlayerInactive(turnPlayer, gs)) return;
+  if(!turnPlayer || !isBotPlayer(turnPlayer) || isPlayerInactive(turnPlayer)) return;
 
   const stateKey = `${room.id}:${gs.round || 1}:${currentTurn}:${Object.keys(gs.bids || {}).length}:${passed.length}`;
   if(botThinkingKey === stateKey) return;
@@ -1644,7 +1623,7 @@ async function executeBotBid(botPlayer){
 
 async function submitBid(){
   if(!myPlayer?.player_number) return say("لم يتم تحديد رقم لاعبك بعد");
-  if(isSeatEliminatedByRule(myPlayer)) return say("لقد خرجت من اللعبة");
+  if(isPlayerEliminated(myPlayer)) return say("لقد خرجت من اللعبة");
   if(isPlayerQualified(myPlayer)) return say("وصلت إلى 1000 نقطة");
 
   const num = Number(myPlayer.player_number);
@@ -1732,51 +1711,6 @@ async function toggleChallenge(){
   });
 }
 
-/* حساب مرات الوصول للصفر لكل مقعد بشكل موحد:
-   - أول وصول للصفر في جولة (count === 1): فرصة أخيرة و is_eliminated = false
-   - ثاني وصول للصفر في جولة لاحقة (count >= 2): خارج و is_eliminated = true */
-async function enforceEliminationAfterRound(gs){
-  const updatedZeroHits = normalizeZeroHitsIntegerMap(gs.zero_hits);
-  const updatedZeroHitRounds = { ...(gs.zero_hit_rounds || {}) };
-  const currentRound = Number(gs.round || 1);
-
-  for(const p of playersCache){
-    const pNum = Number(p.player_number);
-    const key = String(pNum);
-    const curScore = Math.max(0, Number(p.score || 0));
-    let count = Number(updatedZeroHits[key] || 0);
-    const lastRound = Number(updatedZeroHitRounds[key] || 0);
-
-    if(curScore === 0){
-      if(lastRound !== currentRound){
-        count = count + 1;
-        updatedZeroHitRounds[key] = currentRound;
-      }
-      updatedZeroHits[key] = count;
-
-      const shouldEliminate = count >= 2;
-      await db.from("mdk_players")
-        .update({ is_eliminated: shouldEliminate, score: 0 })
-        .eq("id", p.id)
-        .eq("room_id", room.id);
-      p.is_eliminated = shouldEliminate;
-      p.score = 0;
-    } else {
-      updatedZeroHits[key] = count;
-      const shouldEliminate = count >= 2;
-      if(Boolean(p.is_eliminated) !== shouldEliminate){
-        await db.from("mdk_players")
-          .update({ is_eliminated: shouldEliminate })
-          .eq("id", p.id)
-          .eq("room_id", room.id);
-        p.is_eliminated = shouldEliminate;
-      }
-    }
-  }
-
-  return { updatedZeroHits, updatedZeroHitRounds };
-}
-
 async function autoResolveRound(){
   if(!room || !user || resolvingRoundLock) return;
   if(String(room.host_id) !== String(user.id)) return say("مالك الغرفة فقط يستطيع حسم الجولة");
@@ -1789,11 +1723,6 @@ async function autoResolveRound(){
   if(resolveBtn) resolveBtn.disabled = true;
 
   try {
-    await updateGameStatePatch(gs => ({
-      ...gs,
-      zero_hits: normalizeZeroHitsIntegerMap(gs.zero_hits)
-    }));
-
     const bidAmount = Number(top.amount);
     const marketHolderNum = Number(top.playerNum);
     const challengerNums = getEffectiveChallengerNums(room?.game_state);
@@ -1817,19 +1746,10 @@ async function autoResolveRound(){
 
     const holderWon = winnerNum === marketHolderNum;
 
-    const { data: updatedPlayers } = await db.from("mdk_players")
-      .select("id,player_number,player_name,team_number,score,is_connected,is_eliminated,is_bot,user_id")
-      .eq("room_id", room.id).order("player_number");
-    if(Array.isArray(updatedPlayers)) playersCache = updatedPlayers;
-
-    const { updatedZeroHits, updatedZeroHitRounds } = await enforceEliminationAfterRound(room.game_state || {});
-
     await updateGameStatePatch(gs => ({
       ...gs,
       bidding_closed: true,
       challengers: challengerNums,
-      zero_hits: updatedZeroHits,
-      zero_hit_rounds: updatedZeroHitRounds,
       round_resolved: true,
       round_winner_player: winnerNum,
       holder_won_round: holderWon,
@@ -1883,11 +1803,10 @@ async function refreshRoom(){
     const pNum = Number(p.player_number);
     const pTeam = getAlternatingTeamBySeat(pNum);
     const curScore = Math.max(0, Number(p.score || 0));
-    const hits = getSeatZeroHits(pNum, gs);
-    const isOut = hits >= 2;
-    const isQual = isPlayerQualified(p, gs);
+    const isOut = isPlayerEliminated(p);
+    const isQual = isPlayerQualified(p);
     const isTurnPlayer = isPlaying && !isOut && !isQual && !biddingClosed && pNum === currentTurnNum;
-    const isLastChance = !isOut && curScore === 0 && hits === 1;
+    const isLastChance = !isOut && curScore === 0;
     const isPassed = isPlaying && !isOut && passedList.includes(pNum);
     const isHolder = isPlaying && !isOut && top && Number(top.playerNum) === pNum;
     const pBid = bidsMap[String(pNum)];
@@ -2144,8 +2063,6 @@ async function startGame(){
     market_holder_num: null,
     passed: [],
     challengers: [],
-    zero_hits: {},
-    zero_hit_rounds: {},
     round_resolved: false,
     round_winner_player: null,
     holder_won_round: false,
@@ -2193,8 +2110,6 @@ async function nextRound(){
     market_holder_num: null,
     passed: [],
     challengers: [],
-    zero_hits: normalizeZeroHitsIntegerMap(gs.zero_hits),
-    zero_hit_rounds: gs.zero_hit_rounds || {},
     round_resolved: false,
     round_winner_player: null,
     holder_won_round: false,

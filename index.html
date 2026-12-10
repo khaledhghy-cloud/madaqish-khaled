@@ -1581,7 +1581,6 @@ async function executeBotBid(botPlayer){
     return;
   }
 
-  // إذا كان رصيده أقل من السوق الحالي: يدخل بسوقه فقط إذا كان السوق قريباً من رصيده وإلا ينسحب
   if(currentTop > 0 && botScore < currentTop){
     const shouldShortEnter = !holderIsTeammate && botScore >= currentTop * 0.65;
     if(shouldShortEnter){
@@ -1602,7 +1601,6 @@ async function executeBotBid(botPlayer){
     }
   }
 
-  // سقف ذكي للمزايدة حسب رصيد الكمبيوتر وما إذا كان زميله ماسك السوق
   const maxComfortBid = holderIsTeammate
     ? Math.floor(botScore * 0.25)
     : Math.floor(botScore * 0.55);
@@ -1738,14 +1736,12 @@ async function toggleChallenge(){
   });
 }
 
-/* الفرصة الأخيرة مرة واحدة فقط في الجيم؛ أي عودة للصفر بعدها تخرج اللاعب فوراً */
-async function enforceEliminationAfterRound(gs, holderNum, winnerNum){
+/* الفرصة الأخيرة مرة واحدة فقط: لا يخرج اللاعب إلا بعد الوصول للصفر مرتين (two zero) */
+async function enforceEliminationAfterRound(gs){
   const updatedZeroHits = { ...(gs.zero_hits || {}) };
 
   for(const p of playersCache){
     const pNum = Number(p.player_number);
-    if(Boolean(p.is_eliminated)) continue;
-
     const curScore = Math.max(0, Number(p.score || 0));
     const prevHits = Number(updatedZeroHits[String(pNum)] || 0);
 
@@ -1753,14 +1749,30 @@ async function enforceEliminationAfterRound(gs, holderNum, winnerNum){
       const nextHits = prevHits + 1;
       updatedZeroHits[String(pNum)] = nextHits;
 
-      if(prevHits >= 1 || nextHits >= 2 || (pNum === Number(holderNum) && Number(winnerNum) !== Number(holderNum) && prevHits >= 1)){
+      if(nextHits >= 2){
         await db.from("mdk_players")
           .update({ is_eliminated: true, score: 0 })
           .eq("id", p.id)
           .eq("room_id", room.id);
         p.is_eliminated = true;
         p.score = 0;
+      } else {
+        // أول مرة صفر (nextHits === 1): فرصة أخيرة، لا يخرج من اللعبة
+        if(Boolean(p.is_eliminated)){
+          await db.from("mdk_players")
+            .update({ is_eliminated: false, score: 0 })
+            .eq("id", p.id)
+            .eq("room_id", room.id);
+        }
+        p.is_eliminated = false;
+        p.score = 0;
       }
+    } else if(Boolean(p.is_eliminated) && prevHits < 2){
+      await db.from("mdk_players")
+        .update({ is_eliminated: false })
+        .eq("id", p.id)
+        .eq("room_id", room.id);
+      p.is_eliminated = false;
     }
   }
 
@@ -1798,11 +1810,7 @@ async function autoResolveRound(){
     .eq("room_id", room.id).order("player_number");
   if(Array.isArray(updatedPlayers)) playersCache = updatedPlayers;
 
-  const updatedZeroHits = await enforceEliminationAfterRound(
-    room.game_state || {},
-    marketHolderNum,
-    winnerNum
-  );
+  const updatedZeroHits = await enforceEliminationAfterRound(room.game_state || {});
 
   await updateGameStatePatch(gs => ({
     ...gs,
@@ -1857,10 +1865,10 @@ async function refreshRoom(){
   playersCache.forEach(p => {
     const pNum = Number(p.player_number);
     const pTeam = getAlternatingTeamBySeat(pNum);
-    const isOut = Boolean(p.is_eliminated);
-    const isQual = isPlayerQualified(p);
     const curScore = Math.max(0, Number(p.score || 0));
     const hits = Number(zeroHitsMap[String(pNum)] || 0);
+    const isOut = Boolean(p.is_eliminated) || hits >= 2;
+    const isQual = isPlayerQualified(p);
     const isTurnPlayer = isPlaying && !isOut && !isQual && !biddingClosed && pNum === currentTurnNum;
     const isLastChance = !isOut && curScore === 0 && hits >= 1;
     const isPassed = isPlaying && !isOut && passedList.includes(pNum);

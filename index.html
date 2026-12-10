@@ -6,42 +6,159 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
-<title>مداقش خالد</title>
+<title>مداقش خالد — طاولة 6 لاعبين</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 *{box-sizing:border-box}
 .hidden{display:none!important}
 body{margin:0;padding:10px;background:#07241a;color:#fff;font-family:Arial,sans-serif}
-h1{text-align:center;color:#f2cc70;margin:4px 0 10px;font-size:22px}
-.panel{background:#0e3024;border:1px solid #d9ad53;border-radius:16px;padding:12px;margin:8px 0}
+h1{text-align:center;color:#f2cc70;margin:4px 0 10px;font-size:22px;text-shadow:0 2px 4px rgba(0,0,0,.6)}
+.panel{background:#0e3024;border:1px solid #d9ad53;border-radius:16px;padding:12px;margin:8px 0;box-shadow:0 4px 12px rgba(0,0,0,.35)}
 input,button,select{width:100%;padding:12px;margin:5px 0;border-radius:10px;font-size:15px}
 input,select{background:#fff;color:#111;border:0}
-button{background:#d9ad53;color:#171717;border:0;font-weight:bold;cursor:pointer}
+button{background:#d9ad53;color:#171717;border:0;font-weight:bold;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.3)}
 button.secondary{background:#194737;color:#fff;border:1px solid #d9ad53}
 button:disabled{opacity:.45;cursor:not-allowed}
 
-.top-bar{display:flex;justify-content:space-between;align-items:center;gap:8px}
-.sound-btn{width:auto;padding:8px 12px;margin:0;font-size:13px;border-radius:10px}
+.top-bar{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.mic-box{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  background:#092118;
+  border:1px solid #d9ad53;
+  border-radius:12px;
+  padding:8px 10px;
+  margin:8px 0;
+}
+.mic-btn{width:auto;margin:0;padding:9px 14px;font-size:14px;border-radius:10px}
+.mic-live{background:#22c55e;color:#052e16}
 
-.table-box{background:#0b261d;border:2px solid #d9ad53;border-radius:14px;padding:10px;margin:10px 0}
-.table-center{background:#123b2c;border:1px solid #d9ad53;border-radius:12px;padding:10px;text-align:center;margin-bottom:10px}
-.seats-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.seat{background:#081c15;border:1px solid #2e6f58;border-radius:12px;padding:8px;min-height:84px;position:relative}
-.seat.active-turn{border:2px solid #ffe08a;box-shadow:0 0 10px rgba(255,224,138,.35)}
-.seat.eliminated{opacity:.5}
-.seat.last-chance{border:2px solid #ff5252;background:#260d0d}
-.seat-top{display:flex;justify-content:space-between;align-items:center;gap:4px;margin-bottom:4px}
-.team-tag{font-size:11px;padding:2px 6px;border-radius:6px;font-weight:bold}
-.team-1{background:#3b2d0c;color:#f2cc70;border:1px solid #d9ad53}
-.team-2{background:#0c2d42;color:#7dd3fc;border:1px solid #38bdf8}
-.seat-name{font-weight:bold;font-size:14px;line-height:1.3}
-.seat-score{font-size:13px;color:#ffe08a;margin-top:3px}
-.seat-badges{margin-top:4px;display:flex;flex-wrap:wrap;gap:4px}
-.badge{font-size:10px;padding:2px 6px;border-radius:999px;font-weight:bold}
-.badge-holder{background:#f2cc70;color:#111}
-.badge-challenge{background:#e53935;color:#fff}
-.badge-pass{background:#475569;color:#fff}
-.badge-warn{background:#ff1744;color:#fff}
+/* الطاولة السداسية */
+.hex-stage{
+  position:relative;
+  width:100%;
+  max-width:420px;
+  height:450px;
+  margin:14px auto;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+}
+.hex-wood{
+  position:absolute;
+  width:340px;
+  height:370px;
+  background:linear-gradient(135deg,#6d472c 0%,#4e301b 50%,#3b2211 100%);
+  clip-path:polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
+  box-shadow:0 12px 30px rgba(0,0,0,.65);
+  display:flex;
+  align-items:center;
+  justify-content:center;
+}
+.hex-felt{
+  width:296px;
+  height:324px;
+  background:radial-gradient(circle at center,#1d694e 0%,#104734 75%,#0a3023 100%);
+  clip-path:polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  padding:18px;
+}
+.table-center-board{
+  background:rgba(7,28,20,.92);
+  border:1.5px solid #d9ad53;
+  border-radius:14px;
+  padding:10px 8px;
+  text-align:center;
+  width:185px;
+  box-shadow:0 0 15px rgba(0,0,0,.5);
+  z-index:2;
+}
+.table-center-title{color:#f2cc70;font-weight:bold;font-size:15px;margin-bottom:4px}
+.table-center-status{font-size:11px;color:#e6f5ee;line-height:1.5}
+
+.seat-node{
+  position:absolute;
+  width:122px;
+  background:#0d2b21;
+  border:2px solid #d9ad53;
+  border-radius:12px;
+  padding:6px 7px;
+  text-align:center;
+  z-index:5;
+  box-shadow:0 4px 10px rgba(0,0,0,.55);
+  transition:all .2s ease;
+}
+.seat-node.team-1{
+  background:linear-gradient(180deg,#473614 0%,#261c09 100%);
+  border-color:#f2cc70;
+}
+.seat-node.team-2{
+  background:linear-gradient(180deg,#123952 0%,#091f2e 100%);
+  border-color:#4fc3f7;
+}
+.seat-node.active-turn{
+  box-shadow:0 0 16px #ffe08a, 0 0 6px #fff;
+  transform:scale(1.06);
+  z-index:8;
+}
+.seat-node.last-chance{
+  background:linear-gradient(180deg,#5c1414 0%,#2e0808 100%) !important;
+  border-color:#ff4d4d !important;
+  box-shadow:0 0 14px rgba(255,77,77,.75);
+}
+.seat-node.eliminated{opacity:.48;filter:grayscale(70%)}
+
+.pos-1{top:2px; left:50%; transform:translateX(-50%)}
+.pos-1.active-turn{transform:translateX(-50%) scale(1.06)}
+.pos-2{top:88px; right:2px}
+.pos-3{bottom:88px; right:2px}
+.pos-4{bottom:2px; left:50%; transform:translateX(-50%)}
+.pos-4.active-turn{transform:translateX(-50%) scale(1.06)}
+.pos-5{bottom:88px; left:2px}
+.pos-6{top:88px; left:2px}
+
+.seat-badge-top{
+  font-size:10px;
+  font-weight:bold;
+  padding:1px 6px;
+  border-radius:999px;
+  display:inline-block;
+  margin-bottom:2px;
+}
+.team-1 .seat-badge-top{background:#f2cc70;color:#1a1304}
+.team-2 .seat-badge-top{background:#4fc3f7;color:#041824}
+.seat-title{font-size:12px;font-weight:bold;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.seat-pts{font-size:11px;color:#ffe08a;font-weight:bold;margin-top:1px}
+.seat-flags{margin-top:2px;display:flex;justify-content:center;gap:3px;flex-wrap:wrap}
+.flag-pill{font-size:9px;font-weight:bold;padding:1px 5px;border-radius:4px}
+.flag-holder{background:#f2cc70;color:#111}
+.flag-challenge{background:#e53935;color:#fff}
+.flag-pass{background:#546e7a;color:#fff}
+.flag-warn{background:#ff1744;color:#fff}
+
+/* سوالف وحركة الدخول والخروج */
+.talk-box{background:#092118;border:1px solid #d9ad53;border-radius:12px;padding:10px;margin:10px 0}
+.talk-feed{
+  max-height:140px;
+  overflow-y:auto;
+  background:#061711;
+  border:1px solid #265c49;
+  border-radius:10px;
+  padding:8px;
+  margin-bottom:8px;
+  font-size:12px;
+  line-height:1.6;
+}
+.talk-line{margin:3px 0;padding-bottom:3px;border-bottom:1px dashed rgba(217,173,83,.18)}
+.talk-speaker{color:#f2cc70;font-weight:bold}
+.talk-sys{color:#7dd3fc;font-weight:bold}
+.talk-send-row{display:flex;gap:6px;align-items:center}
+.talk-send-row input{margin:0;padding:10px;font-size:14px;flex:1}
+.talk-send-row button{width:auto;margin:0;padding:10px 14px;font-size:14px}
 
 .winner-banner-box{background:#2b2005;border:2px solid #f2cc70;border-radius:14px;padding:12px;margin:8px 0;text-align:center;color:#ffe08a;font-size:16px;font-weight:bold}
 .turn-banner{background:#164233;border:1px solid #ffe08a;color:#ffe08a;padding:8px;border-radius:10px;text-align:center;font-weight:bold;margin-bottom:8px}
@@ -97,20 +214,45 @@ button:disabled{opacity:.45;cursor:not-allowed}
 <div class="panel hidden" id="gamePanel">
 <div class="top-bar">
   <h3 id="roomTitle" style="margin:0">الغرفة</h3>
-  <div style="display:flex;align-items:center;gap:8px">
-    <button id="soundToggleBtn" class="secondary sound-btn" onclick="toggleSoundMuted()">🔊 الصوت مفعّل</button>
-    <span>الرمز: <strong id="code" style="color:#f2cc70;font-size:18px"></strong></span>
-  </div>
+  <span>الرمز: <strong id="code" style="color:#f2cc70;font-size:18px"></strong></span>
 </div>
+
+<!-- مايك صوتي مباشر داخل الغرفة بدون تطبيقات -->
+<div class="mic-box">
+  <div>
+    <div style="font-weight:bold;color:#f2cc70;font-size:13px">🎙️ سوالف المايك المباشر</div>
+    <div id="micStatusText" class="small">المايك مقفول — اضغط تشغيل لتسولف مباشرة</div>
+  </div>
+  <button id="micToggleBtn" class="secondary mic-btn" onclick="toggleLiveMic()">تشغيل المايك 🎤</button>
+</div>
+
 <p id="roomStatus" class="small" style="margin:4px 0">بانتظار اللاعبين...</p>
 <div id="winnerBanner" class="winner-banner-box hidden"></div>
 
-<div class="table-box">
-  <div class="table-center">
-    <div style="font-weight:bold;color:#f2cc70;margin-bottom:4px">وسط الطاولة ♠</div>
-    <div id="tableCenterInfo" class="small">بانتظار بدء اللعب...</div>
+<!-- الطاولة السداسية -->
+<div class="hex-stage">
+  <div class="hex-wood">
+    <div class="hex-felt">
+      <div class="table-center-board">
+        <div class="table-center-title">مداقش خالد</div>
+        <div class="table-center-status" id="tableCenterInfo">بانتظار بدء اللعب...</div>
+      </div>
+    </div>
   </div>
-  <div id="players" class="seats-grid"></div>
+  <div id="players"></div>
+</div>
+
+<!-- سوالف وحركة الدخول والخروج -->
+<div class="talk-box">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+    <strong style="color:#f2cc70;font-size:14px">💬 سجل الدخول والخروج والسوالف</strong>
+    <span class="small">مباشر</span>
+  </div>
+  <div id="talkFeed" class="talk-feed"></div>
+  <div class="talk-send-row">
+    <input id="talkInput" placeholder="اكتب رسالة أو سالفة للستة...">
+    <button onclick="sendPlayerTalk()">أرسل</button>
+  </div>
 </div>
 
 <button id="addBotBtn" class="secondary hidden" onclick="addBotPlayer()">إضافة لاعب كمبيوتر 🤖</button>
@@ -170,6 +312,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
   <div id="revealedHandsList"></div>
 </div>
 
+<!-- أوراقك الخاصة -->
 <h4 style="margin:10px 0 4px;color:#f2cc70">أوراقك الخاصة</h4>
 <div id="cards" class="cards-row">بانتظار بدء اللعب</div>
 
@@ -185,128 +328,225 @@ const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 let user = null, playerName = "", room = null, myPlayer = null, playersCache = [];
 let roomChannel = null, botTimer = null, botThinkingKey = "";
+let knownSeatIds = new Set();
+let seenChatIds = new Set();
 
-/* ==================== محرك الصوت المضمون على الجوال ==================== */
-let audioCtx = null;
-let soundMuted = false;
+/* ==================== مايك صوتي مباشر WebRTC داخل الغرفة ==================== */
+let localMicStream = null;
+let micActive = false;
+const peerConnections = new Map();
+const remoteAudios = new Map();
+const rtcConfig = {
+  iceServers: [
+    { urls: "stun:stun.l.google.com:19302" },
+    { urls: "stun:stun1.l.google.com:19302" }
+  ]
+};
 
-function getAudioContext(){
-  if(soundMuted) return null;
-  const Ctx = window.AudioContext || window.webkitAudioContext;
-  if(!Ctx) return null;
-  if(!audioCtx){
-    audioCtx = new Ctx();
-  }
-  if(audioCtx.state === "suspended"){
-    audioCtx.resume().catch(() => {});
-  }
-  return audioCtx;
-}
-
-function unlockAudio(){
-  const ctx = getAudioContext();
-  if(!ctx) return;
-  try {
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    gain.gain.value = 0.0001;
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.start();
-    osc.stop(ctx.currentTime + 0.02);
-  } catch(_) {}
-}
-
-function playTone(freq, duration = 0.14, delay = 0, type = "triangle", volume = 0.16){
-  if(soundMuted) return;
-  const ctx = getAudioContext();
-  if(!ctx) return;
-  try {
-    const startAt = ctx.currentTime + delay;
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = type;
-    osc.frequency.setValueAtTime(freq, startAt);
-    gain.gain.setValueAtTime(0.001, startAt);
-    gain.gain.exponentialRampToValueAtTime(volume, startAt + 0.015);
-    gain.gain.exponentialRampToValueAtTime(0.0008, startAt + duration);
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.start(startAt);
-    osc.stop(startAt + duration + 0.02);
-  } catch(_) {}
-}
-
-function playGameSound(kind){
-  if(soundMuted) return;
-  unlockAudio();
-  switch(kind){
-    case "bid":
-      playTone(587.33, 0.11, 0, "triangle", 0.18);
-      playTone(783.99, 0.13, 0.09, "triangle", 0.18);
-      break;
-    case "pass":
-      playTone(440, 0.12, 0, "sine", 0.15);
-      playTone(329.63, 0.16, 0.1, "sine", 0.14);
-      break;
-    case "challenge":
-      playTone(392, 0.12, 0, "sawtooth", 0.15);
-      playTone(523.25, 0.12, 0.11, "sawtooth", 0.15);
-      playTone(783.99, 0.18, 0.22, "sawtooth", 0.16);
-      break;
-    case "reveal":
-      playTone(523.25, 0.12, 0, "triangle", 0.16);
-      playTone(659.25, 0.12, 0.1, "triangle", 0.16);
-      playTone(783.99, 0.16, 0.2, "triangle", 0.18);
-      break;
-    case "win":
-      playTone(523.25, 0.13, 0, "triangle", 0.18);
-      playTone(659.25, 0.13, 0.12, "triangle", 0.18);
-      playTone(783.99, 0.13, 0.24, "triangle", 0.18);
-      playTone(1046.5, 0.25, 0.36, "triangle", 0.2);
-      break;
-    case "gift":
-      playTone(659.25, 0.11, 0, "sine", 0.18);
-      playTone(880, 0.11, 0.1, "sine", 0.18);
-      playTone(1174.66, 0.18, 0.2, "sine", 0.18);
-      break;
-    case "start":
-      playTone(440, 0.11, 0, "triangle", 0.16);
-      playTone(554.37, 0.11, 0.1, "triangle", 0.16);
-      playTone(659.25, 0.15, 0.2, "triangle", 0.17);
-      break;
-    case "error":
-      playTone(240, 0.16, 0, "square", 0.12);
-      playTone(190, 0.2, 0.14, "square", 0.12);
-      break;
-  }
-}
-
-function toggleSoundMuted(){
-  soundMuted = !soundMuted;
-  const btn = $("soundToggleBtn");
-  if(btn){
-    btn.textContent = soundMuted ? "🔇 الصوت مكتوم" : "🔊 الصوت مفعّل";
-  }
-  if(!soundMuted){
-    unlockAudio();
-    playTone(783.99, 0.14, 0, "triangle", 0.18);
-    say("تم تفعيل الصوت.");
+function updateMicUI(){
+  const btn = $("micToggleBtn");
+  const txt = $("micStatusText");
+  if(!btn || !txt) return;
+  if(micActive){
+    btn.textContent = "كتم المايك 🔇";
+    btn.classList.remove("secondary");
+    btn.classList.add("mic-live");
+    txt.textContent = "المايك شغال مباشر — صوتك واصل للغرفة";
   } else {
-    say("تم كتم الصوت.");
+    btn.textContent = "تشغيل المايك 🎤";
+    btn.classList.add("secondary");
+    btn.classList.remove("mic-live");
+    txt.textContent = localMicStream ? "المايك مكتوم — اضغط لإعادة الفتح" : "المايك مقفول — اضغط تشغيل لتسولف مباشرة";
   }
 }
 
-["pointerdown", "touchstart", "click"].forEach(ev => {
-  document.addEventListener(ev, () => {
-    if(!soundMuted) getAudioContext();
-  }, { passive: true });
-});
+async function ensureLocalMic(){
+  if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+    say("المتصفح على هذا الجهاز لا يدعم تشغيل الميكروفون مباشرة");
+    return false;
+  }
+  if(!localMicStream){
+    localMicStream = await navigator.mediaDevices.getUserMedia({
+      audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+      video: false
+    });
+    localMicStream.getAudioTracks().forEach(t => { t.enabled = false; });
+  }
+  return true;
+}
+
+function getOrCreatePeer(remoteUserId, initiator){
+  if(!roomChannel || !user || !remoteUserId || String(remoteUserId) === String(user.id)) return null;
+  if(peerConnections.has(remoteUserId)) return peerConnections.get(remoteUserId);
+
+  const pc = new RTCPeerConnection(rtcConfig);
+  peerConnections.set(remoteUserId, pc);
+
+  if(localMicStream){
+    localMicStream.getTracks().forEach(track => pc.addTrack(track, localMicStream));
+  }
+
+  pc.ontrack = event => {
+    const [stream] = event.streams || [];
+    if(!stream) return;
+    let audioEl = remoteAudios.get(remoteUserId);
+    if(!audioEl){
+      audioEl = document.createElement("audio");
+      audioEl.autoplay = true;
+      audioEl.playsInline = true;
+      document.body.appendChild(audioEl);
+      remoteAudios.set(remoteUserId, audioEl);
+    }
+    audioEl.srcObject = stream;
+    audioEl.play().catch(() => {});
+  };
+
+  pc.onicecandidate = event => {
+    if(event.candidate && roomChannel){
+      roomChannel.send({
+        type: "broadcast",
+        event: "webrtc-ice",
+        payload: { from: user.id, to: remoteUserId, candidate: event.candidate }
+      });
+    }
+  };
+
+  if(initiator){
+    pc.onnegotiationneeded = async () => {
+      try {
+        const offer = await pc.createOffer();
+        await pc.setLocalDescription(offer);
+        roomChannel?.send({
+          type: "broadcast",
+          event: "webrtc-offer",
+          payload: { from: user.id, to: remoteUserId, offer }
+        });
+      } catch(_) {}
+    };
+  }
+
+  return pc;
+}
+
+async function connectVoicePeers(){
+  if(!user || !roomChannel) return;
+  for(const p of playersCache){
+    const peerId = String(p.user_id || "");
+    if(peerId && peerId !== String(user.id) && !isBotPlayer(p)){
+      getOrCreatePeer(peerId, String(user.id) < peerId);
+    }
+  }
+}
+
+async function toggleLiveMic(){
+  if(!room || !user) return say("ادخل الغرفة أولاً لتشغيل المايك");
+  try {
+    const ok = await ensureLocalMic();
+    if(!ok) return;
+
+    micActive = !micActive;
+    localMicStream.getAudioTracks().forEach(track => {
+      track.enabled = micActive;
+    });
+
+    for(const pc of peerConnections.values()){
+      pc.getSenders().forEach(sender => {
+        if(sender.track && sender.track.kind === "audio"){
+          sender.track.enabled = micActive;
+        }
+      });
+    }
+
+    await connectVoicePeers();
+    updateMicUI();
+    const who = myPlayer?.player_name || playerName || "لاعب";
+    await postTalk("المايك", micActive ? `${who} فتح المايك ويسولف.` : `${who} كتم المايك.`, true);
+  } catch(err){
+    micActive = false;
+    updateMicUI();
+    say("تعذر تشغيل المايك: تأكد من السماح بالمايكروفون من إعدادات المتصفح.");
+  }
+}
+
+function cleanupVoiceConnection(){
+  micActive = false;
+  if(localMicStream){
+    localMicStream.getTracks().forEach(t => t.stop());
+    localMicStream = null;
+  }
+  for(const pc of peerConnections.values()){
+    try { pc.close(); } catch(_) {}
+  }
+  peerConnections.clear();
+  for(const audioEl of remoteAudios.values()){
+    try { audioEl.remove(); } catch(_) {}
+  }
+  remoteAudios.clear();
+  updateMicUI();
+}
 
 const $ = id => document.getElementById(id);
 function show(id){ $(id).classList.remove("hidden"); }
 function hide(id){ $(id).classList.add("hidden"); }
 function say(t){ $("message").textContent = t; }
+
+/* ==================== السوالف وحركة الدخول والخروج ==================== */
+function appendTalkEntry(entry){
+  if(!entry || !entry.id) return;
+  if(seenChatIds.has(entry.id)) return;
+  seenChatIds.add(entry.id);
+
+  const feed = $("talkFeed");
+  if(!feed) return;
+
+  const line = document.createElement("div");
+  line.className = "talk-line";
+  if(entry.isSystem){
+    line.innerHTML = `<span class="talk-sys">${entry.speaker}:</span> ${entry.text}`;
+  } else {
+    line.innerHTML = `<span class="talk-speaker">${entry.speaker}:</span> ${entry.text}`;
+  }
+  feed.appendChild(line);
+  feed.scrollTop = feed.scrollHeight;
+}
+
+async function postTalk(speaker, text, isSystem = false){
+  const cleanText = String(text || "").trim();
+  if(!cleanText) return;
+  const entry = {
+    id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+    speaker: String(speaker || "لاعب"),
+    text: cleanText,
+    isSystem: Boolean(isSystem),
+    ts: Date.now()
+  };
+
+  appendTalkEntry(entry);
+
+  if(room){
+    try {
+      const currentLog = Array.isArray(room.game_state?.talk_log) ? room.game_state.talk_log : [];
+      const nextLog = [...currentLog.slice(-24), entry];
+      room.game_state = { ...(room.game_state || {}), talk_log: nextLog };
+      await db.from("mdk_rooms").update({ game_state: room.game_state }).eq("id", room.id);
+    } catch(_) {}
+  }
+}
+
+async function sendPlayerTalk(){
+  const inp = $("talkInput");
+  const txt = inp ? inp.value.trim() : "";
+  if(!txt) return;
+  inp.value = "";
+  const who = myPlayer?.player_name ? `${myPlayer.player_name} (مقعد ${myPlayer.player_number})` : (playerName || "لاعب");
+  await postTalk(who, txt, false);
+}
+
+function syncTalkFromRoomState(){
+  const log = room?.game_state?.talk_log;
+  if(!Array.isArray(log)) return;
+  log.forEach(item => appendTalkEntry(item));
+}
 
 function getAlternatingTeamBySeat(seatNum){
   return (Number(seatNum) % 2 === 1) ? 1 : 2;
@@ -382,16 +622,14 @@ function evaluateHandPattern(hand){
 }
 
 window.loginGame = async function(){
-  unlockAudio();
   playerName = $("name").value.trim();
   if(!playerName) return say("اكتب اسمك أولاً");
   say("جاري تسجيل الدخول...");
   const { data, error } = await db.auth.signInAnonymously();
-  if(error){ playGameSound("error"); say("تعذر الدخول: " + error.message); return; }
+  if(error){ say("تعذر الدخول: " + error.message); return; }
   user = data.user;
   hide("loginPanel");
   show("homePanel");
-  playGameSound("start");
   say("");
 };
 
@@ -401,7 +639,6 @@ function makeCode(){
 
 async function createRoom(){
   if(!user) return;
-  unlockAudio();
   const code = makeCode();
   const { data, error } = await db.from("mdk_rooms").insert({
     room_code: code,
@@ -426,11 +663,12 @@ async function createRoom(){
       round_resolved: false,
       round_winner_player: null,
       holder_won_round: false,
-      gifts_distributed: false
+      gifts_distributed: false,
+      talk_log: []
     }
   }).select().single();
 
-  if(error){ playGameSound("error"); say("تعذر إنشاء الغرفة: " + error.message); return; }
+  if(error){ say("تعذر إنشاء الغرفة: " + error.message); return; }
   room = data;
   const joined = await addPlayer();
   if(joined) await openRoom();
@@ -438,15 +676,14 @@ async function createRoom(){
 
 async function joinRoom(){
   if(!user){ say("المستخدم غير مسجل الدخول"); return; }
-  unlockAudio();
   const code = $("roomCode").value.trim().toUpperCase();
   if(!code) return say("اكتب رمز الغرفة");
 
   const { data, error } = await db.from("mdk_rooms")
     .select("*").eq("room_code", code).maybeSingle();
 
-  if(error || !data){ playGameSound("error"); say("الغرفة غير موجودة"); return; }
-  if(data.status !== "waiting"){ playGameSound("error"); say("اللعبة بدأت أو الغرفة مغلقة"); return; }
+  if(error || !data){ say("الغرفة غير موجودة"); return; }
+  if(data.status !== "waiting"){ say("اللعبة بدأت أو الغرفة مغلقة"); return; }
 
   room = data;
   const joined = await addPlayer();
@@ -465,7 +702,7 @@ async function addPlayer(){
     p_player_name: playerName
   });
 
-  if(error){ playGameSound("error"); say("تعذر الانضمام: " + error.message); return false; }
+  if(error){ say("تعذر الانضمام: " + error.message); return false; }
   myPlayer = data;
   return true;
 }
@@ -481,11 +718,12 @@ async function addBotPlayer(){
   if(playersCache.length >= 6) return say("الغرفة مكتملة (6 لاعبين)");
 
   const { data, error } = await db.rpc("mdk_add_bot_player", { p_room_id: room.id });
-  if(error){ playGameSound("error"); return say("تعذر إضافة لاعب الكمبيوتر: " + error.message); }
+  if(error) return say("تعذر إضافة لاعب الكمبيوتر: " + error.message);
 
-  playGameSound("bid");
   await refreshRoom();
-  say(`تمت إضافة ${data?.player_name || "لاعب كمبيوتر"}.`);
+  const addedName = data?.player_name || "لاعب كمبيوتر";
+  await postTalk("دخول للطاولة", `${addedName} دخل وجلس على الطاولة.`, true);
+  say(`تمت إضافة ${addedName}.`);
 }
 
 async function openRoom(){
@@ -495,9 +733,16 @@ async function openRoom(){
   $("code").textContent = room.room_code;
   $("cards").innerHTML = "بانتظار بدء اللعب";
   $("revealedHandsList").innerHTML = "";
+  knownSeatIds = new Set();
+  seenChatIds = new Set();
+  $("talkFeed").innerHTML = "";
+  updateMicUI();
   await refreshRoom();
+  syncTalkFromRoomState();
+  await postTalk("دخول للطاولة", `${playerName || "لاعب"} دخل الغرفة على الطاولة.`, true);
   if(room.status === "playing" || room.status === "finished") await loadMyCards();
   subscribeRoom();
+  await connectVoicePeers();
 }
 
 function isPlayerQualified(p){
@@ -691,18 +936,15 @@ async function applyGiftFallbackDirect(holderPlayer, allocations, totalGift){
 }
 
 async function distributeTeammateGifts(){
-  unlockAudio();
   if(!room || !user || !myPlayer) return say("تعذر التحقق من بيانات اللاعب أو الغرفة");
   const gs = room.game_state || {};
   const top = getHighestBidderFromGs(gs);
   const myNum = Number(myPlayer.player_number);
 
   if(!top || Number(top.playerNum) !== myNum){
-    playGameSound("error");
     return say("فقط ماسك السوق الفائز يستطيع توزيع النقاط على زملائه الداخلين السوق");
   }
   if(!gs.round_resolved || !gs.holder_won_round){
-    playGameSound("error");
     return say("التوزيع متاح بعد حسم الجولة وفوز ماسك السوق");
   }
   if(gs.gifts_distributed){
@@ -725,11 +967,9 @@ async function distributeTeammateGifts(){
 
     const amount = Number(inp.value || 0);
     if(!Number.isFinite(amount) || amount < 0 || !Number.isInteger(amount)){
-      playGameSound("error");
       return say("أدخل أرقاماً صحيحة غير سالبة للتوزيع");
     }
     if(amount > holderEntryCap){
-      playGameSound("error");
       return say(`ممنوع إرسال (${amount}) — لا يمكنك إرسال أكثر من مبلغ دخولك للسوق (${holderEntryCap})`);
     }
     if(amount > 0){
@@ -739,11 +979,9 @@ async function distributeTeammateGifts(){
   }
 
   if(totalGift > holderEntryCap){
-    playGameSound("error");
     return say(`إجمالي التوزيع (${totalGift}) أكبر من مبلغ دخولك للسوق (${holderEntryCap}) في هذه الجولة`);
   }
   if(totalGift > maxAllowedByMarket){
-    playGameSound("error");
     return say(`إجمالي التوزيع (${totalGift}) يتجاوز رصيدك الحالي (${holderScore})`);
   }
 
@@ -757,7 +995,7 @@ async function distributeTeammateGifts(){
     if(totalGift === 0){
       await updateGameStatePatch(state => ({ ...state, gifts_distributed: true }));
       await refreshRoom();
-      playGameSound("gift");
+      await postTalk("توزيع النقاط", `${myPlayer.player_name} اعتمد الجولة بدون تحويل إضافي لزملائه.`, true);
       say("تم اعتماد الجولة بدون تحويل نقاط إضافية للزملاء.");
       return;
     }
@@ -771,7 +1009,6 @@ async function distributeTeammateGifts(){
     if(error){
       const fallback = await applyGiftFallbackDirect(myPlayer, allocations, totalGift);
       if(!fallback.ok){
-        playGameSound("error");
         say("تعذر إرسال التوزيع: " + (fallback.message || error.message));
         return;
       }
@@ -784,7 +1021,7 @@ async function distributeTeammateGifts(){
     }));
 
     await refreshRoom();
-    playGameSound("gift");
+    await postTalk("توزيع النقاط", `${myPlayer.player_name} أرسل ${totalGift} نقطة لزملائه الداخلين السوق.`, true);
     if(data?.game_over){
       say(`انتهت اللعبة! الفائز الفريق ${data.winner_team}.`);
     } else {
@@ -799,7 +1036,6 @@ async function distributeTeammateGifts(){
 }
 
 async function revealAllHandsAndComputeWinner(){
-  unlockAudio();
   if(!room) return;
   const gs = room.game_state || {};
   const challengers = getEffectiveChallengerNums(gs);
@@ -870,11 +1106,10 @@ async function revealAllHandsAndComputeWinner(){
     return;
   }
 
-  playGameSound("reveal");
-
   if(winner && winner.hand.length){
-    $("showdownSummary").textContent =
-      `الفائز: اللاعب ${winner.playerNum} (${winner.playerName}) — ${winner.patternLabel}`;
+    const winMsg = `الفائز: اللاعب ${winner.playerNum} (${winner.playerName}) — ${winner.patternLabel}`;
+    $("showdownSummary").textContent = winMsg;
+    await postTalk("كشف الأوراق", winMsg, true);
   }
 
   evaluated.forEach(item => {
@@ -922,7 +1157,6 @@ function renderBidsPanel(){
   const declined = Array.isArray(gs.consult_declined) ? gs.consult_declined.map(Number) : [];
   const inactive = getInactiveNumbers();
   const starter = Number(gs.starter_player) || 1;
-  const endPlayer = Number(gs.end_player) || getLastBidderInCycle(starter, inactive);
   const currentTurn = Number(gs.current_turn) || starter;
   const activeTotal = 6 - inactive.length;
   const activePassed = passed.filter(n => !inactive.includes(n)).length;
@@ -1039,7 +1273,6 @@ function renderBidsPanel(){
 }
 
 async function takeEqualMarket(){
-  unlockAudio();
   if(!myPlayer?.player_number) return;
   const top = getHighestBidderFromGs(room?.game_state);
   if(!top) return;
@@ -1067,12 +1300,11 @@ async function takeEqualMarket(){
   });
 
   $("myBidInput").value = "";
-  playGameSound("bid");
+  await postTalk(myPlayer.player_name, `مسكت السوق بنفس رصيدي ${myScore}!`, false);
   say(`أنت الآن ماسك السوق بنفس الرصيد (${myScore}).`);
 }
 
 async function enterShortMarket(){
-  unlockAudio();
   if(!myPlayer?.player_number) return;
   const top = getHighestBidderFromGs(room?.game_state);
   if(!top) return;
@@ -1098,23 +1330,22 @@ async function enterShortMarket(){
   });
 
   $("myBidInput").value = "";
-  playGameSound("bid");
+  await postTalk(myPlayer.player_name, `دخلت بسوقي ${myScore}.`, false);
   say(`دخلت بسوقك (${myScore}).`);
 }
 
 async function setConsultTeammates(enabled){
-  unlockAudio();
   await updateGameStatePatch(gs => ({
     ...gs,
     consult_teammates: Boolean(enabled),
     consult_declined: enabled ? [] : (gs.consult_declined || [])
   }));
-  playGameSound("challenge");
+  const msg = enabled ? `${myPlayer?.player_name || "ماسك السوق"} يشاور زملاءه على المداقشة.` : `${myPlayer?.player_name || "ماسك السوق"} قرر اللعب بدون مشاورة.`;
+  await postTalk("مشاورة الفريق", msg, true);
   say(enabled ? "تم إرسال المشاورة لزملائك." : "تم إيقاف المشاورة.");
 }
 
 async function replyConsultChallenge(wantsChallenge){
-  unlockAudio();
   if(!myPlayer?.player_number) return;
   const num = Number(myPlayer.player_number);
   await updateGameStatePatch(gs => {
@@ -1133,7 +1364,7 @@ async function replyConsultChallenge(wantsChallenge){
       challengers: Array.from(challengersSet)
     };
   });
-  playGameSound(wantsChallenge ? "challenge" : "pass");
+  await postTalk(myPlayer.player_name, wantsChallenge ? "أنا معكم، أعلن المداقشة!" : "لا، ما أداقش هالمرة.", false);
   say(wantsChallenge ? "وافقت على المداقشة 🔥." : "رفضت المداقشة ✕.");
 }
 
@@ -1159,7 +1390,8 @@ async function updateGameStatePatch(patchFn){
     short_bids: { ...(currentGs.short_bids || {}) },
     passed: Array.isArray(currentGs.passed) ? [...currentGs.passed] : [],
     challengers: Array.isArray(currentGs.challengers) ? [...currentGs.challengers] : [],
-    zero_hits: { ...(currentGs.zero_hits || {}) }
+    zero_hits: { ...(currentGs.zero_hits || {}) },
+    talk_log: Array.isArray(currentGs.talk_log) ? [...currentGs.talk_log] : []
   });
 
   const { data: rpcData, error: rpcErr } = await db.rpc("mdk_update_game_state", {
@@ -1239,7 +1471,7 @@ async function executeBotBid(botPlayer){
       }
       return state;
     });
-    playGameSound("bid");
+    await postTalk(botPlayer.player_name, `دخلت بسوقي ${botScore}.`, false);
     return;
   }
 
@@ -1262,7 +1494,7 @@ async function executeBotBid(botPlayer){
       }
       return state;
     });
-    playGameSound("pass");
+    await postTalk(botPlayer.player_name, "أنسحب من المزايدة.", false);
   } else {
     await updateGameStatePatch(state => {
       state.bids[String(num)] = nextVal;
@@ -1276,12 +1508,11 @@ async function executeBotBid(botPlayer){
       }
       return state;
     });
-    playGameSound("bid");
+    await postTalk(botPlayer.player_name, `رفعت السوق إلى ${nextVal}.`, false);
   }
 }
 
 async function submitBid(){
-  unlockAudio();
   if(!myPlayer?.player_number) return say("لم يتم تحديد رقم لاعبك بعد");
   if(isPlayerQualified(myPlayer)) return say("وصلت إلى 1000 نقطة");
   if(myPlayer.is_eliminated) return say("لقد خرجت من اللعبة");
@@ -1321,12 +1552,11 @@ async function submitBid(){
   });
 
   $("myBidInput").value = "";
-  playGameSound("bid");
+  await postTalk(myPlayer.player_name, `رفعت السوق إلى ${val}!`, false);
   say(`رفعت السوق إلى ${val}.`);
 }
 
 async function passBid(){
-  unlockAudio();
   if(!myPlayer?.player_number) return;
   if(isPlayerInactive(myPlayer)) return;
 
@@ -1355,12 +1585,11 @@ async function passBid(){
     return state;
   });
 
-  playGameSound("pass");
+  await postTalk(myPlayer.player_name, "أنسحب من هالسومة.", false);
   say("انسحبت من المزايدة.");
 }
 
 async function toggleChallenge(){
-  unlockAudio();
   if(!myPlayer?.player_number || isPlayerInactive(myPlayer)) return;
   if((room?.game_state?.passed || []).map(Number).includes(Number(myPlayer.player_number))) return;
 
@@ -1376,11 +1605,10 @@ async function toggleChallenge(){
     }
     return state;
   });
-  playGameSound(adding ? "challenge" : "pass");
+  await postTalk(myPlayer.player_name, adding ? "أعلن المداقشة!" : "ألغيت المداقشة.", false);
 }
 
 async function autoResolveRound(){
-  unlockAudio();
   if(!room || !user) return;
   if(String(room.host_id) !== String(user.id)) return say("مالك الغرفة فقط يستطيع حسم الجولة");
 
@@ -1399,7 +1627,7 @@ async function autoResolveRound(){
     {}
   );
 
-  if(error){ playGameSound("error"); return say("تعذر حسم الجولة: " + error.message); }
+  if(error) return say("تعذر حسم الجولة: " + error.message);
 
   const winnerNum = Number(data?.best_player_num ?? marketHolderNum);
   const holderWon = data?.holder_won_round !== undefined
@@ -1418,11 +1646,12 @@ async function autoResolveRound(){
 
   await refreshRoom();
   await revealAllHandsAndComputeWinner();
-  playGameSound("win");
 
   if(data?.game_over){
+    await postTalk("نتيجة اللعبة", `انتهت اللعبة! الفائز الفريق ${data.winner_team}.`, true);
     say(`انتهت اللعبة! الفائز الفريق ${data.winner_team}.`);
   } else {
+    await postTalk("حسم الجولة", `تم حسم الجولة والفايز اللاعب ${winnerNum}.`, true);
     say(`تم حسم الجولة وتحديث النقاط — الفائز: اللاعب ${winnerNum}.`);
   }
 }
@@ -1441,8 +1670,27 @@ async function refreshRoom(){
   if(error){ say("تعذر تحديث الطاولة: " + error.message); return; }
 
   const playersList = Array.isArray(data) ? data : [];
+
+  const currentIds = new Set(playersList.map(p => String(p.id)));
+  if(knownSeatIds.size > 0){
+    playersList.forEach(p => {
+      const pid = String(p.id);
+      if(!knownSeatIds.has(pid) && String(p.user_id) !== String(user.id)){
+        appendTalkEntry({
+          id: `join-${pid}-${Date.now()}`,
+          speaker: "دخول للطاولة",
+          text: `${p.player_name} دخل وجلس على مقعد ${p.player_number}.`,
+          isSystem: true
+        });
+      }
+    });
+  }
+  knownSeatIds = currentIds;
+
   playersCache = playersList;
   myPlayer = playersList.find(p => String(p.user_id) === String(user.id)) || myPlayer;
+  syncTalkFromRoomState();
+  await connectVoicePeers();
 
   const isPlaying = room.status === "playing";
   const isFinished = room.status === "finished";
@@ -1466,28 +1714,27 @@ async function refreshRoom(){
     const isLastChance = curScore === 0 && hits === 1;
     const isPassed = isPlaying && passedList.includes(pNum);
 
-    let badgesHtml = "";
-    if(isLastChance) badgesHtml += `<span class="badge badge-warn">⚠️ فرصة أخيرة</span>`;
-    if(isPlaying && top && Number(top.playerNum) === pNum) badgesHtml += `<span class="badge badge-holder">👑 ماسك السوق</span>`;
-    if(isPlaying && challengersList.includes(pNum)) badgesHtml += `<span class="badge badge-challenge">🔥 مداقش</span>`;
-    if(isPassed) badgesHtml += `<span class="badge badge-pass">🏳️ منسحب</span>`;
-    if(isQual) badgesHtml += `<span class="badge badge-holder">🏆 1000</span>`;
-    if(isOut) badgesHtml += `<span class="badge badge-pass">🚫 خارج</span>`;
+    let flagsHtml = "";
+    if(isLastChance) flagsHtml += `<span class="flag-pill flag-warn">⚠️ فرصة أخيرة</span>`;
+    if(isPlaying && top && Number(top.playerNum) === pNum) flagsHtml += `<span class="flag-pill flag-holder">👑 ماسك السوق</span>`;
+    if(isPlaying && challengersList.includes(pNum)) flagsHtml += `<span class="flag-pill flag-challenge">🔥 مداقش</span>`;
+    if(isPassed) flagsHtml += `<span class="flag-pill flag-pass">🏳️ منسحب</span>`;
+    if(isQual) flagsHtml += `<span class="flag-pill flag-holder">🏆 1000</span>`;
+    if(isOut) flagsHtml += `<span class="flag-pill flag-pass">🚫 خارج</span>`;
 
-    const seatEl = document.createElement("div");
-    seatEl.className = "seat" +
+    const nodeClass = `seat-node pos-${pNum} ${pTeam === 1 ? "team-1" : "team-2"}` +
       (isTurnPlayer ? " active-turn" : "") +
       (isLastChance ? " last-chance" : "") +
       (isOut ? " eliminated" : "");
-    seatEl.innerHTML =
-      `<div class="seat-top">` +
-        `<span class="team-tag ${pTeam === 1 ? "team-1" : "team-2"}">الفريق ${pTeam}</span>` +
-        `<span class="small">مقعد ${pNum}</span>` +
-      `</div>` +
-      `<div class="seat-name">${p.player_name}</div>` +
-      `<div class="seat-score">${curScore} نقطة</div>` +
-      `<div class="seat-badges">${badgesHtml}</div>`;
-    $("players").appendChild(seatEl);
+
+    const div = document.createElement("div");
+    div.className = nodeClass;
+    div.innerHTML =
+      `<div class="seat-badge-top">الفريق ${pTeam} • مقعد ${pNum}</div>` +
+      `<div class="seat-title">${p.player_name}</div>` +
+      `<div class="seat-pts">${curScore} نقطة</div>` +
+      `<div class="seat-flags">${flagsHtml}</div>`;
+    $("players").appendChild(div);
   });
 
   const roundNum = room.game_state?.round ?? 1;
@@ -1622,7 +1869,36 @@ function subscribeRoom(){
         $("cards").innerHTML = "بانتظار بدء اللعب";
       }
     })
-    .subscribe();
+    .on("broadcast", { event: "webrtc-offer" }, async ({ payload }) => {
+      if(!payload || String(payload.to) !== String(user.id)) return;
+      const pc = getOrCreatePeer(String(payload.from), false);
+      if(!pc) return;
+      await pc.setRemoteDescription(new RTCSessionDescription(payload.offer));
+      const answer = await pc.createAnswer();
+      await pc.setLocalDescription(answer);
+      roomChannel?.send({
+        type: "broadcast",
+        event: "webrtc-answer",
+        payload: { from: user.id, to: payload.from, answer }
+      });
+    })
+    .on("broadcast", { event: "webrtc-answer" }, async ({ payload }) => {
+      if(!payload || String(payload.to) !== String(user.id)) return;
+      const pc = peerConnections.get(String(payload.from));
+      if(!pc) return;
+      await pc.setRemoteDescription(new RTCSessionDescription(payload.answer));
+    })
+    .on("broadcast", { event: "webrtc-ice" }, async ({ payload }) => {
+      if(!payload || String(payload.to) !== String(user.id)) return;
+      const pc = peerConnections.get(String(payload.from));
+      if(!pc || !payload.candidate) return;
+      try { await pc.addIceCandidate(new RTCIceCandidate(payload.candidate)); } catch(_) {}
+    })
+    .subscribe(async status => {
+      if(status === "SUBSCRIBED"){
+        await connectVoicePeers();
+      }
+    });
 }
 
 window.mdkStartGame = (roomId) =>
@@ -1641,13 +1917,12 @@ window.mdkNextRound = (roomId) =>
   db.rpc("mdk_next_round", { p_room_id: roomId });
 
 async function startGame(){
-  unlockAudio();
   if(!room || !user) return;
   if(String(room.host_id) !== String(user.id)) return say("مالك الغرفة فقط يستطيع بدء اللعبة");
   if(room.status !== "waiting") return say("اللعبة بدأت بالفعل");
 
   const { error } = await window.mdkStartGame(room.id);
-  if(error){ playGameSound("error"); return say("تعذر بدء اللعبة: " + error.message); }
+  if(error) return say("تعذر بدء اللعبة: " + error.message);
 
   const inactive = getInactiveNumbers();
   const endNum = getLastBidderInCycle(1, inactive);
@@ -1678,19 +1953,18 @@ async function startGame(){
   $("revealedHandsList").innerHTML = "";
   await refreshRoom();
   await loadMyCards();
-  playGameSound("start");
+  await postTalk("بداية اللعب", "بدأت اللعبة، الدور عند اللاعب 1.", true);
   say(`بدأت اللعبة! الدور عند اللاعب 1 وتنتهي عند اللاعب ${endNum}.`);
 }
 
 async function nextRound(){
-  unlockAudio();
   if(!room || !user) return;
   if(String(room.host_id) !== String(user.id)) return say("مالك الغرفة فقط يستطيع بدء الجولة التالية");
   if(room.status === "finished") return say("انتهت اللعبة بالفعل");
 
   const prevStarter = Number(room.game_state?.starter_player) || 1;
   const { error } = await window.mdkNextRound(room.id);
-  if(error){ playGameSound("error"); return say("تعذر الانتقال للجولة التالية: " + error.message); }
+  if(error) return say("تعذر الانتقال للجولة التالية: " + error.message);
 
   const { data: freshAfterRpc } = await db.from("mdk_rooms")
     .select("game_state").eq("id", room.id).maybeSingle();
@@ -1721,7 +1995,8 @@ async function nextRound(){
     round_resolved: false,
     round_winner_player: null,
     holder_won_round: false,
-    gifts_distributed: false
+    gifts_distributed: false,
+    talk_log: gs.talk_log || []
   }));
 
   $("myBidInput").value = "";
@@ -1729,7 +2004,7 @@ async function nextRound(){
 
   await refreshRoom();
   await loadMyCards();
-  playGameSound("start");
+  await postTalk("الجولة الجديدة", `بدأت الجولة ${nextRoundNum}، الدور عند اللاعب ${nextStarter}.`, true);
   say(`بدأت الجولة ${nextRoundNum}! الدور عند اللاعب ${nextStarter}.`);
 }
 
@@ -1746,7 +2021,10 @@ async function leaveRoom(){
     clearTimeout(botTimer);
     botTimer = null;
   }
+  cleanupVoiceConnection();
   if(myPlayer && room && user){
+    const leaverName = myPlayer.player_name || playerName || "لاعب";
+    await postTalk("خروج من الطاولة", `${leaverName} غادر الطاولة.`, true);
     await db.from("mdk_players")
       .update({ is_connected: false })
       .eq("room_id", room.id).eq("user_id", user.id);
@@ -1761,6 +2039,7 @@ async function leaveRoom(){
 
 window.addEventListener("beforeunload", () => {
   if(botTimer) clearTimeout(botTimer);
+  cleanupVoiceConnection();
   if(roomChannel) db.removeChannel(roomChannel);
 });
 </script>

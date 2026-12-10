@@ -786,6 +786,7 @@ async function createRoom(){
       market_holder_num: null,
       passed: [],
       challengers: [],
+      zero_hits: {},
       round_resolved: false,
       round_winner_player: null,
       holder_won_round: false,
@@ -1465,7 +1466,8 @@ async function updateGameStatePatch(patchFn){
     bids: { ...(currentGs.bids || {}) },
     short_bids: { ...(currentGs.short_bids || {}) },
     passed: Array.isArray(currentGs.passed) ? [...currentGs.passed] : [],
-    challengers: Array.isArray(currentGs.challengers) ? [...currentGs.challengers] : []
+    challengers: Array.isArray(currentGs.challengers) ? [...currentGs.challengers] : [],
+    zero_hits: { ...(currentGs.zero_hits || {}) }
   };
 
   const nextGs = patchFn(draftGs);
@@ -1759,10 +1761,13 @@ async function autoResolveRound(){
     await refreshRoom();
     await revealAllHandsAndComputeWinner();
 
+    const hitsInfo = Object.entries(room?.game_state?.zero_hits || {})
+      .map(([k, v]) => `لاعب ${k}: صفر (${v} مرة)`).join(" | ");
+
     if(data?.game_over){
-      say(`انتهت اللعبة! الفائز الفريق ${data.winner_team}.`);
+      say(`انتهت اللعبة! الفائز الفريق ${data.winner_team}${hitsInfo ? " • " + hitsInfo : ""}.`);
     } else {
-      say(`تم حسم الجولة — الفائز: اللاعب ${winnerNum}.`);
+      say(`تم حسم الجولة — الفائز: اللاعب ${winnerNum}${hitsInfo ? " • " + hitsInfo : ""}.`);
     }
   } finally {
     resolvingRoundLock = false;
@@ -2063,6 +2068,7 @@ async function startGame(){
     market_holder_num: null,
     passed: [],
     challengers: [],
+    zero_hits: {},
     round_resolved: false,
     round_winner_player: null,
     holder_won_round: false,
@@ -2097,6 +2103,7 @@ async function nextRound(){
   const nextRoundNum = Number(freshAfterRpc?.game_state?.round) || ((Number(room.game_state?.round) || 1) + 1);
 
   await updateGameStatePatch(gs => ({
+    ...gs,
     round: nextRoundNum,
     started: true,
     starter_player: nextStarter,

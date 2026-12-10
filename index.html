@@ -6,22 +6,22 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
-<title>مداقش خالد — طاولة 6 لاعبين</title>
+<title>مداقش خالد — طاولة مربعة</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 *{box-sizing:border-box}
 .hidden{display:none!important}
 body{margin:0;padding:10px;background:#07241a;color:#fff;font-family:Arial,sans-serif}
-h1{text-align:center;color:#f2cc70;margin:4px 0 10px;font-size:22px;text-shadow:0 2px 4px rgba(0,0,0,.6)}
+h1{text-align:center;color:#f2cc70;margin:4px 0 8px;font-size:22px;text-shadow:0 2px 4px rgba(0,0,0,.6)}
 .panel{background:#0e3024;border:1px solid #d9ad53;border-radius:16px;padding:12px;margin:8px 0;box-shadow:0 4px 12px rgba(0,0,0,.35)}
-input,button,select{width:100%;padding:12px;margin:5px 0;border-radius:10px;font-size:15px}
+input,button,select{width:100%;padding:11px;margin:5px 0;border-radius:10px;font-size:15px}
 input,select{background:#fff;color:#111;border:0}
 button{background:#d9ad53;color:#171717;border:0;font-weight:bold;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.3)}
 button.secondary{background:#194737;color:#fff;border:1px solid #d9ad53}
 button:disabled{opacity:.45;cursor:not-allowed}
 
 .top-bar{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
-.mic-box{
+.voice-strip{
   display:flex;
   align-items:center;
   justify-content:space-between;
@@ -31,96 +31,122 @@ button:disabled{opacity:.45;cursor:not-allowed}
   border-radius:12px;
   padding:8px 10px;
   margin:8px 0;
+  flex-wrap:wrap;
 }
-.mic-btn{width:auto;margin:0;padding:9px 14px;font-size:14px;border-radius:10px}
+.voice-actions{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.mini-btn{width:auto;margin:0;padding:8px 12px;font-size:13px;border-radius:10px}
 .mic-live{background:#22c55e;color:#052e16}
 
-/* الطاولة السداسية */
-.hex-stage{
+/* الطاولة المربعة المتكاملة */
+.square-table-wrap{
   position:relative;
   width:100%;
-  max-width:420px;
-  height:450px;
-  margin:14px auto;
-  display:flex;
-  align-items:center;
-  justify-content:center;
+  max-width:430px;
+  margin:10px auto;
+  background:#0a291e;
+  border:2px solid #d9ad53;
+  border-radius:20px;
+  padding:10px;
+  box-shadow:0 10px 26px rgba(0,0,0,.55);
 }
-.hex-wood{
-  position:absolute;
-  width:340px;
-  height:370px;
-  background:linear-gradient(135deg,#6d472c 0%,#4e301b 50%,#3b2211 100%);
-  clip-path:polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
-  box-shadow:0 12px 30px rgba(0,0,0,.65);
+
+.top-seat-zone{
   display:flex;
+  flex-direction:column;
   align-items:center;
-  justify-content:center;
+  gap:6px;
+  margin-bottom:8px;
 }
-.hex-felt{
-  width:296px;
-  height:324px;
+
+.middle-table-row{
+  display:grid;
+  grid-template-columns:108px 1fr 108px;
+  gap:8px;
+  align-items:center;
+}
+
+.side-seats-col{
+  display:flex;
+  flex-direction:column;
+  gap:10px;
+}
+
+.square-felt{
+  background:linear-gradient(145deg,#5d3b22 0%,#3d2413 100%);
+  padding:8px;
+  border-radius:18px;
+  box-shadow:inset 0 2px 8px rgba(0,0,0,.6);
+}
+.square-felt-inner{
   background:radial-gradient(circle at center,#1d694e 0%,#104734 75%,#0a3023 100%);
-  clip-path:polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
+  border-radius:14px;
+  padding:10px 8px;
+  min-height:176px;
   display:flex;
   align-items:center;
   justify-content:center;
-  padding:18px;
 }
 .table-center-board{
   background:rgba(7,28,20,.92);
   border:1.5px solid #d9ad53;
-  border-radius:14px;
-  padding:10px 8px;
+  border-radius:12px;
+  padding:8px 6px;
   text-align:center;
-  width:185px;
-  box-shadow:0 0 15px rgba(0,0,0,.5);
-  z-index:2;
+  width:100%;
+  box-shadow:0 0 12px rgba(0,0,0,.45);
 }
-.table-center-title{color:#f2cc70;font-weight:bold;font-size:15px;margin-bottom:4px}
+.table-center-title{color:#f2cc70;font-weight:bold;font-size:14px;margin-bottom:4px}
 .table-center-status{font-size:11px;color:#e6f5ee;line-height:1.5}
 
-.seat-node{
-  position:absolute;
-  width:122px;
+.bottom-seat-zone{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:6px;
+  margin-top:8px;
+}
+
+.resolve-above-crown-btn{
+  width:auto;
+  margin:0;
+  padding:7px 14px;
+  font-size:13px;
+  border-radius:10px;
+  background:#f2cc70;
+  color:#161616;
+}
+
+.seat-card{
+  position:relative;
+  width:100%;
+  max-width:160px;
   background:#0d2b21;
   border:2px solid #d9ad53;
   border-radius:12px;
   padding:6px 7px;
   text-align:center;
-  z-index:5;
-  box-shadow:0 4px 10px rgba(0,0,0,.55);
+  box-shadow:0 4px 10px rgba(0,0,0,.5);
   transition:all .2s ease;
 }
-.seat-node.team-1{
+.seat-card.team-1{
   background:linear-gradient(180deg,#473614 0%,#261c09 100%);
   border-color:#f2cc70;
 }
-.seat-node.team-2{
+.seat-card.team-2{
   background:linear-gradient(180deg,#123952 0%,#091f2e 100%);
   border-color:#4fc3f7;
 }
-.seat-node.active-turn{
-  box-shadow:0 0 16px #ffe08a, 0 0 6px #fff;
-  transform:scale(1.06);
-  z-index:8;
+.seat-card.active-turn{
+  box-shadow:0 0 15px #ffe08a, 0 0 6px #fff;
+  transform:scale(1.04);
 }
-.seat-node.last-chance{
+.seat-card.last-chance{
   background:linear-gradient(180deg,#5c1414 0%,#2e0808 100%) !important;
   border-color:#ff4d4d !important;
-  box-shadow:0 0 14px rgba(255,77,77,.75);
 }
-.seat-node.eliminated{opacity:.48;filter:grayscale(70%)}
+.seat-card.eliminated{opacity:.48;filter:grayscale(70%)}
 
-.pos-1{top:2px; left:50%; transform:translateX(-50%)}
-.pos-1.active-turn{transform:translateX(-50%) scale(1.06)}
-.pos-2{top:88px; right:2px}
-.pos-3{bottom:88px; right:2px}
-.pos-4{bottom:2px; left:50%; transform:translateX(-50%)}
-.pos-4.active-turn{transform:translateX(-50%) scale(1.06)}
-.pos-5{bottom:88px; left:2px}
-.pos-6{top:88px; left:2px}
-
+.crown-icon{font-size:16px;line-height:1;margin-bottom:2px}
 .seat-badge-top{
   font-size:10px;
   font-weight:bold;
@@ -140,52 +166,77 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .flag-pass{background:#546e7a;color:#fff}
 .flag-warn{background:#ff1744;color:#fff}
 
-/* سوالف وحركة الدخول والخروج */
-.talk-box{background:#092118;border:1px solid #d9ad53;border-radius:12px;padding:10px;margin:10px 0}
-.talk-feed{
-  max-height:140px;
-  overflow-y:auto;
-  background:#061711;
-  border:1px solid #265c49;
-  border-radius:10px;
-  padding:8px;
-  margin-bottom:8px;
-  font-size:12px;
-  line-height:1.6;
+/* لوحة اللاعب السفلية المدمجة */
+.player-dock{
+  background:#0b241b;
+  border:1px solid #398b70;
+  border-radius:14px;
+  padding:10px;
+  margin-top:10px;
 }
-.talk-line{margin:3px 0;padding-bottom:3px;border-bottom:1px dashed rgba(217,173,83,.18)}
-.talk-speaker{color:#f2cc70;font-weight:bold}
-.talk-sys{color:#7dd3fc;font-weight:bold}
-.talk-send-row{display:flex;gap:6px;align-items:center}
-.talk-send-row input{margin:0;padding:10px;font-size:14px;flex:1}
-.talk-send-row button{width:auto;margin:0;padding:10px 14px;font-size:14px}
-
-.winner-banner-box{background:#2b2005;border:2px solid #f2cc70;border-radius:14px;padding:12px;margin:8px 0;text-align:center;color:#ffe08a;font-size:16px;font-weight:bold}
-.turn-banner{background:#164233;border:1px solid #ffe08a;color:#ffe08a;padding:8px;border-radius:10px;text-align:center;font-weight:bold;margin-bottom:8px}
-.box{background:#0b241b;border:1px solid #398b70;border-radius:12px;padding:10px;margin:10px 0}
-.bids-list{font-size:13px;line-height:1.65;color:#e4f3ec;margin-top:6px}
+.turn-banner{
+  background:#164233;
+  border:1px solid #ffe08a;
+  color:#ffe08a;
+  padding:7px;
+  border-radius:10px;
+  text-align:center;
+  font-weight:bold;
+  font-size:13px;
+  margin-bottom:7px;
+}
 .row-btns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.bottom-corner-row{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:8px;
+  margin-top:8px;
+}
+.corner-left-btn{width:auto;margin:0;padding:9px 12px;font-size:13px;background:#194737;color:#ffe08a;border:1px solid #d9ad53}
+.corner-right-btn{width:auto;margin:0;padding:9px 14px;font-size:13px;background:#d9ad53;color:#171717}
+
+.box{background:#0b241b;border:1px solid #398b70;border-radius:12px;padding:10px;margin:8px 0}
 .reveal-card{background:#082017;border:1px solid #398b70;border-radius:10px;padding:8px;margin:5px 0;font-size:13px}
 .reveal-card.top-winner{border:2px solid #ffe08a;background:#183d2e}
 
-.cards-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:8px 0}
+/* بطاقات اللاعب الخاصة مع شكل العشرة بعشر علامات */
+.cards-row{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin:8px 0}
 .card-item{
   background:#f8fafc;
   color:#111827;
   border:2px solid #d9ad53;
-  border-radius:14px;
-  padding:10px 12px;
-  min-height:104px;
+  border-radius:12px;
+  padding:6px 5px;
+  min-height:112px;
   display:flex;
   flex-direction:column;
   justify-content:space-between;
   box-shadow:0 3px 8px rgba(0,0,0,.35);
 }
-.card-head{display:flex;justify-content:space-between;align-items:center;font-weight:bold;font-size:15px}
-.card-mid{text-align:center;font-size:20px;font-weight:bold;margin:4px 0}
-.card-foot{text-align:center;font-size:12px;color:#4b5563;font-weight:bold}
+.card-head{display:flex;justify-content:space-between;align-items:center;font-weight:bold;font-size:11px;line-height:1.1}
+.card-mid{
+  text-align:center;
+  font-size:16px;
+  font-weight:bold;
+  margin:2px 0;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  min-height:54px;
+}
+.card-foot{text-align:center;font-size:11px;color:#111827;font-weight:bold}
 .suit-red{color:#b91c1c}
 .suit-black{color:#111827}
+
+.ten-pips{
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:1px 3px;
+  font-size:9px;
+  line-height:1;
+  padding:1px 2px;
+}
 
 .gift-row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:6px 0;background:#082218;padding:8px;border-radius:8px;border:1px solid #2b6e56}
 .gift-row span{flex:1;font-size:13px}
@@ -217,85 +268,93 @@ button:disabled{opacity:.45;cursor:not-allowed}
   <span>الرمز: <strong id="code" style="color:#f2cc70;font-size:18px"></strong></span>
 </div>
 
-<!-- مايك صوتي مباشر داخل الغرفة بدون تطبيقات -->
-<div class="mic-box">
+<!-- شريط الصوت المباشر فقط (بدون محادثات كتابية) -->
+<div class="voice-strip">
   <div>
-    <div style="font-weight:bold;color:#f2cc70;font-size:13px">🎙️ سوالف المايك المباشر</div>
-    <div id="micStatusText" class="small">المايك مقفول — اضغط تشغيل لتسولف مباشرة</div>
+    <div style="font-weight:bold;color:#f2cc70;font-size:13px">🎙️ الصوت المباشر</div>
+    <div id="micStatusText" class="small">المايك مقفول — اضغط تشغيل للتكلم</div>
   </div>
-  <button id="micToggleBtn" class="secondary mic-btn" onclick="toggleLiveMic()">تشغيل المايك 🎤</button>
+  <div class="voice-actions">
+    <button id="micToggleBtn" class="secondary mini-btn" onclick="toggleLiveMic()">تشغيل المايك 🎤</button>
+    <button class="secondary mini-btn" onclick="reconnectVoiceNow()">إعادة ربط الصوت 🔄</button>
+  </div>
 </div>
 
 <p id="roomStatus" class="small" style="margin:4px 0">بانتظار اللاعبين...</p>
 <div id="winnerBanner" class="winner-banner-box hidden"></div>
 
-<!-- الطاولة السداسية -->
-<div class="hex-stage">
-  <div class="hex-wood">
-    <div class="hex-felt">
-      <div class="table-center-board">
-        <div class="table-center-title">مداقش خالد</div>
-        <div class="table-center-status" id="tableCenterInfo">بانتظار بدء اللعب...</div>
+<!-- الطاولة المربعة المتكاملة -->
+<div class="square-table-wrap">
+  <!-- المقعد العلوي -->
+  <div class="top-seat-zone" id="topSeatZone"></div>
+
+  <!-- الصف الأوسط: يسار الطاولة + وسط الطاولة المربعة + يمين الطاولة -->
+  <div class="middle-table-row">
+    <div class="side-seats-col" id="leftSeatsCol"></div>
+
+    <div class="square-felt">
+      <div class="square-felt-inner">
+        <div class="table-center-board">
+          <div class="table-center-title">وسط الطاولة ♠</div>
+          <div class="table-center-status" id="tableCenterInfo">بانتظار بدء اللعب...</div>
+        </div>
       </div>
     </div>
-  </div>
-  <div id="players"></div>
-</div>
 
-<!-- سوالف وحركة الدخول والخروج -->
-<div class="talk-box">
-  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
-    <strong style="color:#f2cc70;font-size:14px">💬 سجل الدخول والخروج والسوالف</strong>
-    <span class="small">مباشر</span>
+    <div class="side-seats-col" id="rightSeatsCol"></div>
   </div>
-  <div id="talkFeed" class="talk-feed"></div>
-  <div class="talk-send-row">
-    <input id="talkInput" placeholder="اكتب رسالة أو سالفة للستة...">
-    <button onclick="sendPlayerTalk()">أرسل</button>
+
+  <!-- مقعد اللاعب الحالي (اللاعب 1 / أنت) وزر كشف الأوراق فوق التاج -->
+  <div class="bottom-seat-zone" id="bottomSeatZone"></div>
+
+  <!-- أزرار تحكم اللاعب ومالك الغرفة حول الطاولة -->
+  <div class="player-dock" id="playerBidControls">
+    <div id="turnBanner" class="turn-banner">بانتظار بدء اللعب...</div>
+    <input id="myBidInput" type="number" min="1" placeholder="أدخل سومتك (مثال: 100)">
+    <div class="row-btns">
+      <button id="raiseBidBtn" onclick="submitBid()">رفع السوق ⬆️</button>
+      <button id="passBidBtn" class="secondary" onclick="passBid()">انسحاب 🏳️</button>
+    </div>
+    <button id="equalMarketBtn" class="secondary hidden" onclick="takeEqualMarket()">مسك السوق بنفس الرصيد 👑</button>
+    <button id="shortMarketBtn" class="secondary hidden" onclick="enterShortMarket()">دخول بسوقي 💰</button>
+
+    <div id="holderConsultBox" class="box hidden">
+      <b>مشاورة زملاء الفريق للمداقشة:</b>
+      <p class="small" id="consultStatusText">أنت ماسك السوق — اختر هل تشاور زملاءك في فريقك أم لا.</p>
+      <div class="row-btns">
+        <button id="enableConsultBtn" onclick="setConsultTeammates(true)">شاور زملائي ✓</button>
+        <button id="disableConsultBtn" class="secondary" onclick="setConsultTeammates(false)">بدون مشاورة ✕</button>
+      </div>
+    </div>
+
+    <div id="teammateConsultReplyBox" class="box hidden">
+      <b>ماسك السوق يشاورك: تبغى تداقش؟</b>
+      <p class="small" style="color:#ffd54f">الافتراضي «لا أداقش» إلا إذا ضغطت «نعم، أداقش»</p>
+      <div class="row-btns">
+        <button id="replyYesBtn" onclick="replyConsultChallenge(true)">نعم، أداقش 🔥</button>
+        <button id="replyNoBtn" class="secondary" onclick="replyConsultChallenge(false)">لا أداقش ✕</button>
+      </div>
+    </div>
+
+    <button id="toggleChallengeBtn" class="secondary hidden" onclick="toggleChallenge()">إعلان مداقشة 🔥</button>
+
+    <!-- صف الأزرار السفلية: توزيع النقاط يسار تحت + الجولة التالية يمين تحت -->
+    <div class="bottom-corner-row">
+      <button id="giftShortcutBtn" class="corner-left-btn hidden" onclick="focusGiftBox()">توزيع النقاط 🎁</button>
+      <span id="leftSpacer" class="small"></span>
+      <button id="nextRoundBtn" class="corner-right-btn hidden" onclick="nextRound()">الجولة التالية ⏭️</button>
+    </div>
+  </div>
+
+  <!-- أوراق اللاعب الخاصة -->
+  <div style="margin-top:8px">
+    <div class="small" style="color:#f2cc70;font-weight:bold;margin-bottom:4px">أوراقك الخاصة</div>
+    <div id="cards" class="cards-row">بانتظار بدء اللعب</div>
   </div>
 </div>
 
 <button id="addBotBtn" class="secondary hidden" onclick="addBotPlayer()">إضافة لاعب كمبيوتر 🤖</button>
 <button id="startGameBtn" class="hidden" onclick="startGame()">بدء اللعبة ♠️</button>
-
-<div id="playerBidControls" class="box hidden">
-  <div id="turnBanner" class="turn-banner">بانتظار تحديد الدور...</div>
-  <input id="myBidInput" type="number" min="1" placeholder="أدخل سومتك (مثال: 100)">
-  <div class="row-btns">
-    <button id="raiseBidBtn" onclick="submitBid()">رفع السوق ⬆️</button>
-    <button id="passBidBtn" class="secondary" onclick="passBid()">انسحاب 🏳️</button>
-  </div>
-  <button id="equalMarketBtn" class="secondary hidden" onclick="takeEqualMarket()">مسك السوق بنفس الرصيد 👑</button>
-  <button id="shortMarketBtn" class="secondary hidden" onclick="enterShortMarket()">دخول بسوقي 💰</button>
-
-  <div id="holderConsultBox" class="box hidden">
-    <b>مشاورة زملاء الفريق للمداقشة:</b>
-    <p class="small" id="consultStatusText">أنت ماسك السوق — اختر هل تشاور زملاءك في فريقك أم لا.</p>
-    <div class="row-btns">
-      <button id="enableConsultBtn" onclick="setConsultTeammates(true)">شاور زملائي ✓</button>
-      <button id="disableConsultBtn" class="secondary" onclick="setConsultTeammates(false)">بدون مشاورة ✕</button>
-    </div>
-  </div>
-
-  <div id="teammateConsultReplyBox" class="box hidden">
-    <b>ماسك السوق يشاورك: تبغى تداقش؟</b>
-    <p class="small" style="color:#ffd54f">الافتراضي «لا أداقش» إلا إذا ضغطت «نعم، أداقش»</p>
-    <div class="row-btns">
-      <button id="replyYesBtn" onclick="replyConsultChallenge(true)">نعم، أداقش 🔥</button>
-      <button id="replyNoBtn" class="secondary" onclick="replyConsultChallenge(false)">لا أداقش ✕</button>
-    </div>
-  </div>
-
-  <button id="toggleChallengeBtn" class="secondary hidden" onclick="toggleChallenge()">إعلان مداقشة 🔥</button>
-  <div id="bidsSummary" class="bids-list">لا توجد مزايدات مسجلة بعد.</div>
-</div>
-
-<div id="hostRoundControls" class="box hidden">
-  <div class="row-btns">
-    <button onclick="autoResolveRound()">كشف أوراق وحسم الجولة 🃏</button>
-    <button id="nextRoundBtn" class="secondary" onclick="nextRound()">الجولة التالية ⏭️</button>
-  </div>
-</div>
 
 <!-- توزيع النقاط للزملاء الداخلين السوق غير المداقشين -->
 <div id="teammateGiftBox" class="box hidden">
@@ -312,10 +371,6 @@ button:disabled{opacity:.45;cursor:not-allowed}
   <div id="revealedHandsList"></div>
 </div>
 
-<!-- أوراقك الخاصة -->
-<h4 style="margin:10px 0 4px;color:#f2cc70">أوراقك الخاصة</h4>
-<div id="cards" class="cards-row">بانتظار بدء اللعب</div>
-
 <div id="message" style="margin:8px 0;color:#ffe08a;font-size:13px"></div>
 <button class="secondary" onclick="leaveRoom()">مغادرة الطاولة</button>
 </div>
@@ -328,10 +383,8 @@ const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 let user = null, playerName = "", room = null, myPlayer = null, playersCache = [];
 let roomChannel = null, botTimer = null, botThinkingKey = "";
-let knownSeatIds = new Set();
-let seenChatIds = new Set();
 
-/* ==================== مايك صوتي مباشر WebRTC داخل الغرفة ==================== */
+/* ==================== الصوت المباشر WebRTC ==================== */
 let localMicStream = null;
 let micActive = false;
 const peerConnections = new Map();
@@ -351,12 +404,12 @@ function updateMicUI(){
     btn.textContent = "كتم المايك 🔇";
     btn.classList.remove("secondary");
     btn.classList.add("mic-live");
-    txt.textContent = "المايك شغال مباشر — صوتك واصل للغرفة";
+    txt.textContent = `المايك شغال مباشر (${peerConnections.size} اتصال نشط)`;
   } else {
     btn.textContent = "تشغيل المايك 🎤";
     btn.classList.add("secondary");
     btn.classList.remove("mic-live");
-    txt.textContent = localMicStream ? "المايك مكتوم — اضغط لإعادة الفتح" : "المايك مقفول — اضغط تشغيل لتسولف مباشرة";
+    txt.textContent = localMicStream ? "المايك مكتوم — اضغط لإعادة الفتح" : "المايك مقفول — اضغط تشغيل للتكلم";
   }
 }
 
@@ -399,6 +452,7 @@ function getOrCreatePeer(remoteUserId, initiator){
     }
     audioEl.srcObject = stream;
     audioEl.play().catch(() => {});
+    updateMicUI();
   };
 
   pc.onicecandidate = event => {
@@ -436,6 +490,17 @@ async function connectVoicePeers(){
       getOrCreatePeer(peerId, String(user.id) < peerId);
     }
   }
+  updateMicUI();
+}
+
+async function reconnectVoiceNow(){
+  if(!room || !user) return say("ادخل الغرفة أولاً");
+  for(const pc of peerConnections.values()){
+    try { pc.close(); } catch(_) {}
+  }
+  peerConnections.clear();
+  await connectVoicePeers();
+  say("تمت إعادة ربط الصوت المباشر بالغرفة.");
 }
 
 async function toggleLiveMic(){
@@ -459,8 +524,7 @@ async function toggleLiveMic(){
 
     await connectVoicePeers();
     updateMicUI();
-    const who = myPlayer?.player_name || playerName || "لاعب";
-    await postTalk("المايك", micActive ? `${who} فتح المايك ويسولف.` : `${who} كتم المايك.`, true);
+    say(micActive ? "المايك شغال الآن — تكلم مباشرة مع اللاعبين." : "تم كتم المايك.");
   } catch(err){
     micActive = false;
     updateMicUI();
@@ -490,62 +554,9 @@ function show(id){ $(id).classList.remove("hidden"); }
 function hide(id){ $(id).classList.add("hidden"); }
 function say(t){ $("message").textContent = t; }
 
-/* ==================== السوالف وحركة الدخول والخروج ==================== */
-function appendTalkEntry(entry){
-  if(!entry || !entry.id) return;
-  if(seenChatIds.has(entry.id)) return;
-  seenChatIds.add(entry.id);
-
-  const feed = $("talkFeed");
-  if(!feed) return;
-
-  const line = document.createElement("div");
-  line.className = "talk-line";
-  if(entry.isSystem){
-    line.innerHTML = `<span class="talk-sys">${entry.speaker}:</span> ${entry.text}`;
-  } else {
-    line.innerHTML = `<span class="talk-speaker">${entry.speaker}:</span> ${entry.text}`;
-  }
-  feed.appendChild(line);
-  feed.scrollTop = feed.scrollHeight;
-}
-
-async function postTalk(speaker, text, isSystem = false){
-  const cleanText = String(text || "").trim();
-  if(!cleanText) return;
-  const entry = {
-    id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-    speaker: String(speaker || "لاعب"),
-    text: cleanText,
-    isSystem: Boolean(isSystem),
-    ts: Date.now()
-  };
-
-  appendTalkEntry(entry);
-
-  if(room){
-    try {
-      const currentLog = Array.isArray(room.game_state?.talk_log) ? room.game_state.talk_log : [];
-      const nextLog = [...currentLog.slice(-24), entry];
-      room.game_state = { ...(room.game_state || {}), talk_log: nextLog };
-      await db.from("mdk_rooms").update({ game_state: room.game_state }).eq("id", room.id);
-    } catch(_) {}
-  }
-}
-
-async function sendPlayerTalk(){
-  const inp = $("talkInput");
-  const txt = inp ? inp.value.trim() : "";
-  if(!txt) return;
-  inp.value = "";
-  const who = myPlayer?.player_name ? `${myPlayer.player_name} (مقعد ${myPlayer.player_number})` : (playerName || "لاعب");
-  await postTalk(who, txt, false);
-}
-
-function syncTalkFromRoomState(){
-  const log = room?.game_state?.talk_log;
-  if(!Array.isArray(log)) return;
-  log.forEach(item => appendTalkEntry(item));
+function focusGiftBox(){
+  show("teammateGiftBox");
+  $("teammateGiftBox").scrollIntoView({ behavior: "smooth", block: "nearest" });
 }
 
 function getAlternatingTeamBySeat(seatNum){
@@ -663,8 +674,7 @@ async function createRoom(){
       round_resolved: false,
       round_winner_player: null,
       holder_won_round: false,
-      gifts_distributed: false,
-      talk_log: []
+      gifts_distributed: false
     }
   }).select().single();
 
@@ -721,9 +731,7 @@ async function addBotPlayer(){
   if(error) return say("تعذر إضافة لاعب الكمبيوتر: " + error.message);
 
   await refreshRoom();
-  const addedName = data?.player_name || "لاعب كمبيوتر";
-  await postTalk("دخول للطاولة", `${addedName} دخل وجلس على الطاولة.`, true);
-  say(`تمت إضافة ${addedName}.`);
+  say(`تمت إضافة ${data?.player_name || "لاعب كمبيوتر"}.`);
 }
 
 async function openRoom(){
@@ -733,13 +741,8 @@ async function openRoom(){
   $("code").textContent = room.room_code;
   $("cards").innerHTML = "بانتظار بدء اللعب";
   $("revealedHandsList").innerHTML = "";
-  knownSeatIds = new Set();
-  seenChatIds = new Set();
-  $("talkFeed").innerHTML = "";
   updateMicUI();
   await refreshRoom();
-  syncTalkFromRoomState();
-  await postTalk("دخول للطاولة", `${playerName || "لاعب"} دخل الغرفة على الطاولة.`, true);
   if(room.status === "playing" || room.status === "finished") await loadMyCards();
   subscribeRoom();
   await connectVoicePeers();
@@ -882,9 +885,14 @@ function renderTeammateGiftBox(){
   const alreadySent = Boolean(gs.gifts_distributed);
   const targets = getEligibleTeammateGiftTargets(gs);
 
-  const shouldShow = Boolean(isHolder && resolved && holderWon && !alreadySent && targets.length > 0);
-  $("teammateGiftBox").classList.toggle("hidden", !shouldShow);
-  if(!shouldShow) return;
+  const canGift = Boolean(isHolder && resolved && holderWon && !alreadySent && targets.length > 0);
+  $("giftShortcutBtn").classList.toggle("hidden", !canGift);
+  $("leftSpacer").classList.toggle("hidden", canGift);
+
+  if(!canGift){
+    $("teammateGiftBox").classList.add("hidden");
+    return;
+  }
 
   const holderEntryCap = Math.max(0, getHolderMarketEntryAmount(gs, myNum));
   const holderCurrentScore = Math.max(0, Number(myPlayer?.score || 0));
@@ -995,7 +1003,6 @@ async function distributeTeammateGifts(){
     if(totalGift === 0){
       await updateGameStatePatch(state => ({ ...state, gifts_distributed: true }));
       await refreshRoom();
-      await postTalk("توزيع النقاط", `${myPlayer.player_name} اعتمد الجولة بدون تحويل إضافي لزملائه.`, true);
       say("تم اعتماد الجولة بدون تحويل نقاط إضافية للزملاء.");
       return;
     }
@@ -1021,7 +1028,6 @@ async function distributeTeammateGifts(){
     }));
 
     await refreshRoom();
-    await postTalk("توزيع النقاط", `${myPlayer.player_name} أرسل ${totalGift} نقطة لزملائه الداخلين السوق.`, true);
     if(data?.game_over){
       say(`انتهت اللعبة! الفائز الفريق ${data.winner_team}.`);
     } else {
@@ -1100,6 +1106,7 @@ async function revealAllHandsAndComputeWinner(){
   const winner = evaluated[0] || null;
   const container = $("revealedHandsList");
   container.innerHTML = "";
+  show("showdownRevealBox");
 
   if(!evaluated.length){
     container.innerHTML = "<p class='small'>لا توجد أوراق مداقشين في هذه الجولة.</p>";
@@ -1107,9 +1114,7 @@ async function revealAllHandsAndComputeWinner(){
   }
 
   if(winner && winner.hand.length){
-    const winMsg = `الفائز: اللاعب ${winner.playerNum} (${winner.playerName}) — ${winner.patternLabel}`;
-    $("showdownSummary").textContent = winMsg;
-    await postTalk("كشف الأوراق", winMsg, true);
+    $("showdownSummary").textContent = `الفائز: اللاعب ${winner.playerNum} (${winner.playerName}) — ${winner.patternLabel}`;
   }
 
   evaluated.forEach(item => {
@@ -1150,8 +1155,6 @@ function updateTableCenter(gs, top, effectiveChallengers, currentTurn, biddingCl
 
 function renderBidsPanel(){
   const gs = room?.game_state || {};
-  const bids = gs.bids || {};
-  const shortBids = gs.short_bids || {};
   const passed = Array.isArray(gs.passed) ? gs.passed.map(Number) : [];
   const effectiveChallengers = getEffectiveChallengerNums(gs);
   const declined = Array.isArray(gs.consult_declined) ? gs.consult_declined.map(Number) : [];
@@ -1233,42 +1236,7 @@ function renderBidsPanel(){
   const amChallenger = myNum && effectiveChallengers.includes(myNum);
   $("toggleChallengeBtn").textContent = amChallenger ? "إلغاء المداقشة ✓" : "إعلان مداقشة 🔥";
 
-  const showRevealBox = Boolean(biddingClosed && (effectiveChallengers.length > 0 || gs.round_resolved));
-  $("showdownRevealBox").classList.toggle("hidden", !showRevealBox);
-
   renderTeammateGiftBox();
-
-  const lines = [];
-  playersCache.forEach(p => {
-    const pNum = Number(p.player_number);
-    const numStr = String(pNum);
-    const bidVal = bids[numStr];
-    const isShort = Boolean(shortBids[numStr]);
-    const isOut = Boolean(p.is_eliminated);
-    const isQual = isPlayerQualified(p);
-    const isPassed = passed.includes(pNum);
-    const isChallenger = effectiveChallengers.includes(pNum);
-    const isDeclined = declined.includes(pNum);
-    const isHolderTeamMate = Boolean(holderTeam !== null && top && pNum !== top.playerNum && getAlternatingTeamBySeat(pNum) === holderTeam);
-
-    let statusText = "بانتظار دوره";
-    if(isQual) statusText = "متأهل 🏆";
-    else if(isOut) statusText = "خارج 🚫";
-    else if(isPassed) statusText = "منسحب 🏳️";
-    else if(bidVal !== undefined) statusText = isShort ? `سوقه (${bidVal})` : `مزايدة: ${bidVal}`;
-    else if(!biddingClosed && pNum === currentTurn) statusText = "دوره الآن ⏳";
-
-    if(!isOut && !isQual && !isPassed && biddingClosed && top){
-      if(pNum === top.playerNum) statusText += " | 👑 ماسك السوق";
-      else if(isChallenger) statusText += " | 🔥 مداقش";
-      else if(isHolderTeamMate && bidVal !== undefined) statusText += " | 🛡️ زميل";
-      else if(isDeclined) statusText += " | ✕ رفض";
-    }
-    lines.push(`اللاعب ${pNum} (${p.player_name}): ${statusText}`);
-  });
-
-  $("bidsSummary").innerHTML = lines.length ? lines.join("<br>") : "لا توجد مزايدات مسجلة بعد.";
-
   scheduleBotMoveIfNeeded();
 }
 
@@ -1300,7 +1268,6 @@ async function takeEqualMarket(){
   });
 
   $("myBidInput").value = "";
-  await postTalk(myPlayer.player_name, `مسكت السوق بنفس رصيدي ${myScore}!`, false);
   say(`أنت الآن ماسك السوق بنفس الرصيد (${myScore}).`);
 }
 
@@ -1330,7 +1297,6 @@ async function enterShortMarket(){
   });
 
   $("myBidInput").value = "";
-  await postTalk(myPlayer.player_name, `دخلت بسوقي ${myScore}.`, false);
   say(`دخلت بسوقك (${myScore}).`);
 }
 
@@ -1340,8 +1306,6 @@ async function setConsultTeammates(enabled){
     consult_teammates: Boolean(enabled),
     consult_declined: enabled ? [] : (gs.consult_declined || [])
   }));
-  const msg = enabled ? `${myPlayer?.player_name || "ماسك السوق"} يشاور زملاءه على المداقشة.` : `${myPlayer?.player_name || "ماسك السوق"} قرر اللعب بدون مشاورة.`;
-  await postTalk("مشاورة الفريق", msg, true);
   say(enabled ? "تم إرسال المشاورة لزملائك." : "تم إيقاف المشاورة.");
 }
 
@@ -1364,7 +1328,6 @@ async function replyConsultChallenge(wantsChallenge){
       challengers: Array.from(challengersSet)
     };
   });
-  await postTalk(myPlayer.player_name, wantsChallenge ? "أنا معكم، أعلن المداقشة!" : "لا، ما أداقش هالمرة.", false);
   say(wantsChallenge ? "وافقت على المداقشة 🔥." : "رفضت المداقشة ✕.");
 }
 
@@ -1390,8 +1353,7 @@ async function updateGameStatePatch(patchFn){
     short_bids: { ...(currentGs.short_bids || {}) },
     passed: Array.isArray(currentGs.passed) ? [...currentGs.passed] : [],
     challengers: Array.isArray(currentGs.challengers) ? [...currentGs.challengers] : [],
-    zero_hits: { ...(currentGs.zero_hits || {}) },
-    talk_log: Array.isArray(currentGs.talk_log) ? [...currentGs.talk_log] : []
+    zero_hits: { ...(currentGs.zero_hits || {}) }
   });
 
   const { data: rpcData, error: rpcErr } = await db.rpc("mdk_update_game_state", {
@@ -1446,7 +1408,7 @@ function scheduleBotMoveIfNeeded(){
     } finally {
       botThinkingKey = "";
     }
-  }, 1100);
+  }, 1000);
 }
 
 async function executeBotBid(botPlayer){
@@ -1471,7 +1433,6 @@ async function executeBotBid(botPlayer){
       }
       return state;
     });
-    await postTalk(botPlayer.player_name, `دخلت بسوقي ${botScore}.`, false);
     return;
   }
 
@@ -1494,7 +1455,6 @@ async function executeBotBid(botPlayer){
       }
       return state;
     });
-    await postTalk(botPlayer.player_name, "أنسحب من المزايدة.", false);
   } else {
     await updateGameStatePatch(state => {
       state.bids[String(num)] = nextVal;
@@ -1508,7 +1468,6 @@ async function executeBotBid(botPlayer){
       }
       return state;
     });
-    await postTalk(botPlayer.player_name, `رفعت السوق إلى ${nextVal}.`, false);
   }
 }
 
@@ -1552,7 +1511,6 @@ async function submitBid(){
   });
 
   $("myBidInput").value = "";
-  await postTalk(myPlayer.player_name, `رفعت السوق إلى ${val}!`, false);
   say(`رفعت السوق إلى ${val}.`);
 }
 
@@ -1585,7 +1543,6 @@ async function passBid(){
     return state;
   });
 
-  await postTalk(myPlayer.player_name, "أنسحب من هالسومة.", false);
   say("انسحبت من المزايدة.");
 }
 
@@ -1594,18 +1551,14 @@ async function toggleChallenge(){
   if((room?.game_state?.passed || []).map(Number).includes(Number(myPlayer.player_number))) return;
 
   const num = Number(myPlayer.player_number);
-  let adding = false;
   await updateGameStatePatch(state => {
     if(state.challengers.includes(num)){
       state.challengers = state.challengers.filter(n => n !== num);
-      adding = false;
     } else {
       state.challengers.push(num);
-      adding = true;
     }
     return state;
   });
-  await postTalk(myPlayer.player_name, adding ? "أعلن المداقشة!" : "ألغيت المداقشة.", false);
 }
 
 async function autoResolveRound(){
@@ -1648,12 +1601,48 @@ async function autoResolveRound(){
   await revealAllHandsAndComputeWinner();
 
   if(data?.game_over){
-    await postTalk("نتيجة اللعبة", `انتهت اللعبة! الفائز الفريق ${data.winner_team}.`, true);
     say(`انتهت اللعبة! الفائز الفريق ${data.winner_team}.`);
   } else {
-    await postTalk("حسم الجولة", `تم حسم الجولة والفايز اللاعب ${winnerNum}.`, true);
     say(`تم حسم الجولة وتحديث النقاط — الفائز: اللاعب ${winnerNum}.`);
   }
+}
+
+function buildSeatCardHtml(p, isPlaying, starterNum, currentTurnNum, biddingClosed, zeroHitsMap, passedList, top, challengersList, showHostResolveBtn){
+  const pNum = Number(p.player_number);
+  const pTeam = getAlternatingTeamBySeat(pNum);
+  const isOut = Boolean(p.is_eliminated);
+  const isQual = isPlayerQualified(p);
+  const curScore = Math.max(0, Number(p.score || 0));
+  const hits = Number(zeroHitsMap[String(pNum)] || 0);
+  const isTurnPlayer = isPlaying && !isOut && !isQual && !biddingClosed && pNum === currentTurnNum;
+  const isLastChance = curScore === 0 && hits === 1;
+  const isPassed = isPlaying && passedList.includes(pNum);
+  const isMe = myPlayer && Number(myPlayer.player_number) === pNum;
+
+  let flagsHtml = "";
+  if(isLastChance) flagsHtml += `<span class="flag-pill flag-warn">⚠️ فرصة أخيرة</span>`;
+  if(isPlaying && top && Number(top.playerNum) === pNum) flagsHtml += `<span class="flag-pill flag-holder">👑 ماسك السوق</span>`;
+  if(isPlaying && challengersList.includes(pNum)) flagsHtml += `<span class="flag-pill flag-challenge">🔥 مداقش</span>`;
+  if(isPassed) flagsHtml += `<span class="flag-pill flag-pass">🏳️ منسحب</span>`;
+  if(isQual) flagsHtml += `<span class="flag-pill flag-holder">🏆 1000</span>`;
+  if(isOut) flagsHtml += `<span class="flag-pill flag-pass">🚫 خارج</span>`;
+
+  const nodeClass = `seat-card ${pTeam === 1 ? "team-1" : "team-2"}` +
+    (isTurnPlayer ? " active-turn" : "") +
+    (isLastChance ? " last-chance" : "") +
+    (isOut ? " eliminated" : "");
+
+  const crownHtml = pNum === 1 ? `<div class="crown-icon">👑</div>` : "";
+  const resolveBtnHtml = showHostResolveBtn
+    ? `<button class="resolve-above-crown-btn" onclick="autoResolveRound()">🃏 كشف أوراق وحسم الجولة</button>`
+    : "";
+
+  return `${resolveBtnHtml}${crownHtml}<div class="${nodeClass}">` +
+    `<div class="seat-badge-top">الفريق ${pTeam} • مقعد ${pNum}</div>` +
+    `<div class="seat-title">${p.player_name}${isMe ? " (أنت)" : ""}</div>` +
+    `<div class="seat-pts">${curScore} نقطة</div>` +
+    `<div class="seat-flags">${flagsHtml}</div>` +
+    `</div>`;
 }
 
 async function refreshRoom(){
@@ -1669,31 +1658,13 @@ async function refreshRoom(){
 
   if(error){ say("تعذر تحديث الطاولة: " + error.message); return; }
 
-  const playersList = Array.isArray(data) ? data : [];
-
-  const currentIds = new Set(playersList.map(p => String(p.id)));
-  if(knownSeatIds.size > 0){
-    playersList.forEach(p => {
-      const pid = String(p.id);
-      if(!knownSeatIds.has(pid) && String(p.user_id) !== String(user.id)){
-        appendTalkEntry({
-          id: `join-${pid}-${Date.now()}`,
-          speaker: "دخول للطاولة",
-          text: `${p.player_name} دخل وجلس على مقعد ${p.player_number}.`,
-          isSystem: true
-        });
-      }
-    });
-  }
-  knownSeatIds = currentIds;
-
-  playersCache = playersList;
-  myPlayer = playersList.find(p => String(p.user_id) === String(user.id)) || myPlayer;
-  syncTalkFromRoomState();
+  playersCache = Array.isArray(data) ? data : [];
+  myPlayer = playersCache.find(p => String(p.user_id) === String(user.id)) || myPlayer;
   await connectVoicePeers();
 
   const isPlaying = room.status === "playing";
   const isFinished = room.status === "finished";
+  const isHost = String(room.host_id) === String(user.id);
   const starterNum = Number(room.game_state?.starter_player) || 1;
   const currentTurnNum = Number(room.game_state?.current_turn) || starterNum;
   const biddingClosed = Boolean(room.game_state?.bidding_closed);
@@ -1702,43 +1673,32 @@ async function refreshRoom(){
   const top = getHighestBidderFromGs(room.game_state);
   const challengersList = getEffectiveChallengerNums(room.game_state);
 
-  $("players").innerHTML = "";
-  playersList.forEach(p => {
-    const pNum = Number(p.player_number);
-    const pTeam = getAlternatingTeamBySeat(pNum);
-    const isOut = Boolean(p.is_eliminated);
-    const isQual = isPlayerQualified(p);
-    const curScore = Math.max(0, Number(p.score || 0));
-    const hits = Number(zeroHitsMap[String(pNum)] || 0);
-    const isTurnPlayer = isPlaying && !isOut && !isQual && !biddingClosed && pNum === currentTurnNum;
-    const isLastChance = curScore === 0 && hits === 1;
-    const isPassed = isPlaying && passedList.includes(pNum);
+  // توزيع المقاعد حول الطاولة المربعة: اللاعب 1 في الأسفل، اللاعب 4 في الأعلى، 2 و 3 يمين، 6 و 5 يسار
+  const bySeat = new Map(playersCache.map(p => [Number(p.player_number), p]));
+  const p1 = bySeat.get(1);
+  const p4 = bySeat.get(4);
+  const rightSeats = [2, 3].map(n => bySeat.get(n)).filter(Boolean);
+  const leftSeats = [6, 5].map(n => bySeat.get(n)).filter(Boolean);
+  const extraSeats = playersCache.filter(p => ![1, 2, 3, 4, 5, 6].includes(Number(p.player_number)));
 
-    let flagsHtml = "";
-    if(isLastChance) flagsHtml += `<span class="flag-pill flag-warn">⚠️ فرصة أخيرة</span>`;
-    if(isPlaying && top && Number(top.playerNum) === pNum) flagsHtml += `<span class="flag-pill flag-holder">👑 ماسك السوق</span>`;
-    if(isPlaying && challengersList.includes(pNum)) flagsHtml += `<span class="flag-pill flag-challenge">🔥 مداقش</span>`;
-    if(isPassed) flagsHtml += `<span class="flag-pill flag-pass">🏳️ منسحب</span>`;
-    if(isQual) flagsHtml += `<span class="flag-pill flag-holder">🏆 1000</span>`;
-    if(isOut) flagsHtml += `<span class="flag-pill flag-pass">🚫 خارج</span>`;
+  $("topSeatZone").innerHTML = p4
+    ? buildSeatCardHtml(p4, isPlaying, starterNum, currentTurnNum, biddingClosed, zeroHitsMap, passedList, top, challengersList, false)
+    : "";
 
-    const nodeClass = `seat-node pos-${pNum} ${pTeam === 1 ? "team-1" : "team-2"}` +
-      (isTurnPlayer ? " active-turn" : "") +
-      (isLastChance ? " last-chance" : "") +
-      (isOut ? " eliminated" : "");
+  $("leftSeatsCol").innerHTML = [...leftSeats, ...extraSeats]
+    .map(p => buildSeatCardHtml(p, isPlaying, starterNum, currentTurnNum, biddingClosed, zeroHitsMap, passedList, top, challengersList, false))
+    .join("");
 
-    const div = document.createElement("div");
-    div.className = nodeClass;
-    div.innerHTML =
-      `<div class="seat-badge-top">الفريق ${pTeam} • مقعد ${pNum}</div>` +
-      `<div class="seat-title">${p.player_name}</div>` +
-      `<div class="seat-pts">${curScore} نقطة</div>` +
-      `<div class="seat-flags">${flagsHtml}</div>`;
-    $("players").appendChild(div);
-  });
+  $("rightSeatsCol").innerHTML = rightSeats
+    .map(p => buildSeatCardHtml(p, isPlaying, starterNum, currentTurnNum, biddingClosed, zeroHitsMap, passedList, top, challengersList, false))
+    .join("");
+
+  $("bottomSeatZone").innerHTML = p1
+    ? buildSeatCardHtml(p1, isPlaying, starterNum, currentTurnNum, biddingClosed, zeroHitsMap, passedList, top, challengersList, isPlaying && isHost)
+    : (isPlaying && isHost ? `<button class="resolve-above-crown-btn" onclick="autoResolveRound()">🃏 كشف أوراق وحسم الجولة</button>` : "");
 
   const roundNum = room.game_state?.round ?? 1;
-  $("roomStatus").textContent = `${playersList.length}/6 لاعبين • الجولة ${roundNum}`;
+  $("roomStatus").textContent = `${playersCache.length}/6 لاعبين • الجولة ${roundNum}`;
 
   if(isFinished){
     const winnerTeam = room.game_state?.winner_team;
@@ -1748,11 +1708,10 @@ async function refreshRoom(){
     hide("winnerBanner");
   }
 
-  const isHost = String(room.host_id) === String(user.id);
-  $("addBotBtn").classList.toggle("hidden", !(room.status === "waiting" && isHost && playersList.length < 6));
-  $("startGameBtn").classList.toggle("hidden", !(room.status === "waiting" && isHost && playersList.length === 6));
+  $("addBotBtn").classList.toggle("hidden", !(room.status === "waiting" && isHost && playersCache.length < 6));
+  $("startGameBtn").classList.toggle("hidden", !(room.status === "waiting" && isHost && playersCache.length === 6));
   $("playerBidControls").classList.toggle("hidden", !isPlaying);
-  $("hostRoundControls").classList.toggle("hidden", !(isPlaying && isHost));
+  $("nextRoundBtn").classList.toggle("hidden", !(isPlaying && isHost));
 
   if(isPlaying) renderBidsPanel();
   else {
@@ -1768,6 +1727,16 @@ function normalizeCardList(rawCards){
   return String(rawCards).split(/[,،\s]+/).map(c => c.trim()).filter(Boolean);
 }
 
+function buildTenPipsHtml(suitClass){
+  const sym = suitClass === "suit-red" ? "♦" : "♠";
+  return `<div class="ten-pips ${suitClass}">` +
+    `<span>${sym}</span><span>${sym}</span><span>${sym}</span>` +
+    `<span>${sym}</span><span>${sym}</span><span>${sym}</span>` +
+    `<span>${sym}</span><span>${sym}</span><span>${sym}</span>` +
+    `<span>${sym}</span>` +
+    `</div>`;
+}
+
 function renderCardsUI(rawCards){
   const list = normalizeCardList(rawCards);
   if(!list.length){
@@ -1779,37 +1748,37 @@ function renderCardsUI(rawCards){
   list.forEach(cardName => {
     let topCode = "♠";
     let mainTitle = cardName;
-    let midArt = "♠";
+    let midHtml = "♠";
     let suitClass = "suit-black";
 
     if(/شايب|شيبة|باشا|ملك|king/i.test(cardName)){
       topCode = "K";
       mainTitle = "باشا";
-      midArt = "🤴 الشايب K";
+      midHtml = "🤴 K";
       suitClass = "suit-red";
     } else if(/بنت|queen/i.test(cardName)){
       topCode = "Q";
       mainTitle = "بنت";
-      midArt = "👸 البنت Q";
+      midHtml = "👸 Q";
       suitClass = "suit-red";
     } else if(/ولد|جاك|jack/i.test(cardName)){
       topCode = "J";
       mainTitle = "ولد";
-      midArt = "💂 الولد J";
+      midHtml = "💂 J";
       suitClass = "suit-black";
     } else if(/إك|اكة|إكة|آس|ace/i.test(cardName)){
       topCode = "A";
       mainTitle = "إك";
-      midArt = "♠ الآس A";
+      midHtml = "♠ A";
       suitClass = "suit-black";
     } else if(/عشرة|10/i.test(cardName)){
       topCode = "10";
       mainTitle = "عشرة";
-      midArt = "♠";
+      midHtml = buildTenPipsHtml("suit-black");
     } else if(/تسعة|9/i.test(cardName)){
       topCode = "9";
       mainTitle = "تسعة";
-      midArt = "♦";
+      midHtml = "♦";
       suitClass = "suit-red";
     }
 
@@ -1817,8 +1786,8 @@ function renderCardsUI(rawCards){
     el.className = "card-item";
     el.innerHTML =
       `<div class="card-head ${suitClass}"><span>${mainTitle}</span><span>${topCode}</span></div>` +
-      `<div class="card-mid ${suitClass}">${midArt}</div>` +
-      `<div class="card-foot">مداقش ♠</div>`;
+      `<div class="card-mid ${suitClass}">${midHtml}</div>` +
+      `<div class="card-foot">مداقش</div>`;
     $("cards").appendChild(el);
   });
 }
@@ -1953,7 +1922,6 @@ async function startGame(){
   $("revealedHandsList").innerHTML = "";
   await refreshRoom();
   await loadMyCards();
-  await postTalk("بداية اللعب", "بدأت اللعبة، الدور عند اللاعب 1.", true);
   say(`بدأت اللعبة! الدور عند اللاعب 1 وتنتهي عند اللاعب ${endNum}.`);
 }
 
@@ -1995,8 +1963,7 @@ async function nextRound(){
     round_resolved: false,
     round_winner_player: null,
     holder_won_round: false,
-    gifts_distributed: false,
-    talk_log: gs.talk_log || []
+    gifts_distributed: false
   }));
 
   $("myBidInput").value = "";
@@ -2004,7 +1971,6 @@ async function nextRound(){
 
   await refreshRoom();
   await loadMyCards();
-  await postTalk("الجولة الجديدة", `بدأت الجولة ${nextRoundNum}، الدور عند اللاعب ${nextStarter}.`, true);
   say(`بدأت الجولة ${nextRoundNum}! الدور عند اللاعب ${nextStarter}.`);
 }
 
@@ -2023,8 +1989,6 @@ async function leaveRoom(){
   }
   cleanupVoiceConnection();
   if(myPlayer && room && user){
-    const leaverName = myPlayer.player_name || playerName || "لاعب";
-    await postTalk("خروج من الطاولة", `${leaverName} غادر الطاولة.`, true);
     await db.from("mdk_players")
       .update({ is_connected: false })
       .eq("room_id", room.id).eq("user_id", user.id);

@@ -696,7 +696,7 @@ function getAlternatingTeamBySeat(seatNum){
 }
 
 function cardStrengthValue(cardStr){
-  const t = String(cardStr || "").toLowerCase();
+  const t = String(cardStr || "").toLowerCase().trim();
   if(/(إك|اكة|إكة|آس|ace)/i.test(t)) return 13;
   if(/(شيبة|شايب|باشا|ملك|king)/i.test(t)) return 12;
   if(/(بنت|queen)/i.test(t)) return 11;
@@ -745,22 +745,35 @@ function evaluateHandPattern(hand){
 
   if(quadR > 0){
     const qCard = hand.find(c => cardStrengthValue(c) === quadR) || bestCard;
-    return { score: 4 * 100000000 + quadR * 10000 + kickerRank * 100, label: `أربع متشابهات (${qCard})`, bestCard: qCard };
+    return {
+      score: 4 * 100000000 + quadR * 10000 + kickerRank * 100,
+      label: `أربع متشابهات (${qCard})`,
+      bestCard: qCard
+    };
   }
   if(tripR > 0){
     const tCard = hand.find(c => cardStrengthValue(c) === tripR) || bestCard;
-    return { score: 3 * 100000000 + tripR * 10000 + pair1R * 400 + kickerRank * 20, label: `ثلاث متشابهات (${tCard})`, bestCard: tCard };
+    return {
+      score: 3 * 100000000 + tripR * 10000 + pair1R * 400 + kickerRank * 20,
+      label: `ثلاث متشابهات (${tCard})`,
+      bestCard: tCard
+    };
   }
   if(pair1R > 0 && pair2R > 0){
     const p1Card = hand.find(c => cardStrengthValue(c) === pair1R) || bestCard;
     const p2Card = hand.find(c => cardStrengthValue(c) === pair2R) || bestCard;
-    return { score: 2 * 100000000 + pair1R * 10000 + pair2R * 400 + kickerRank * 20, label: `ثنتين ثنتين (${p1Card} + ${p2Card})`, bestCard: p1Card };
+    return {
+      score: 2 * 100000000 + pair1R * 10000 + pair2R * 400 + kickerRank * 20,
+      label: `ثنتين ثنتين (${p1Card} + ${p2Card})`,
+      bestCard: p1Card
+    };
   }
 
+  const pairCard = pair1R > 0 ? (hand.find(c => cardStrengthValue(c) === pair1R) || bestCard) : bestCard;
   return {
     score: 1 * 100000000 + pair1R * 10000 + kickerRank * 400,
-    label: pair1R > 0 ? `زوج واحد (${bestCard})` : `أعلى ورقة (${bestCard})`,
-    bestCard
+    label: pair1R > 0 ? `زوج واحد (${pairCard})` : `أعلى ورقة (${bestCard})`,
+    bestCard: pair1R > 0 ? pairCard : bestCard
   };
 }
 
@@ -961,6 +974,7 @@ function hasEnteredMarket(gs, pNum){
   return Object.prototype.hasOwnProperty.call(bids, String(pNum)) && Number(bids[String(pNum)]) > 0;
 }
 
+/* لا يُعتبر الزميل مداقشاً إلا إذا كان في قائمة challengers الصريحة (موافقته على المشاورة) */
 function getEffectiveChallengerNums(gs = room?.game_state){
   const state = gs || {};
   const passed = Array.isArray(state.passed) ? state.passed.map(Number) : [];
@@ -980,7 +994,9 @@ function getEffectiveChallengerNums(gs = room?.game_state){
     const pTeam = getAlternatingTeamBySeat(pNum);
     const isOpposingTeam = pTeam !== holderTeam;
 
-    if((isOpposingTeam && entered) || manualChallengers.includes(pNum)){
+    if(isOpposingTeam && entered){
+      set.add(pNum);
+    } else if(!isOpposingTeam && manualChallengers.includes(pNum)){
       set.add(pNum);
     }
   });
@@ -1174,69 +1190,59 @@ async function distributeTeammateGifts(){
   }
 }
 
-async function revealAllHandsAndComputeWinner(){
-  if(!room) return;
-  const gs = room.game_state || {};
-  const challengers = getEffectiveChallengerNums(gs);
-  const top = getHighestBidderFromGs(gs);
+/* جلب وتقييم أوراق ماسك السوق والمداقشين فقط وتحديد الفائز بدقة */
+async function evaluateShowdownPlayers(gs = room?.game_state){
+  const state = gs || {};
+  const challengers = getEffectiveChallengerNums(state);
+  const top = getHighestBidderFromGs(state);
   const holderNum = top ? Number(top.playerNum) : 1;
   const myNum = Number(myPlayer?.player_number);
   const myTeam = myNum ? getAlternatingTeamBySeat(myNum) : null;
 
-  let rows = [];
-  const { data: rpcRows, error: rpcErr } = await db.rpc("mdk_reveal_round_cards", {
-    p_room_id: room.id,
-    p_holder_num: holderNum,
-    p_challenger_nums: challengers
+  // نجمع المشاركين في الكشف: ماسك السوق والمداقشون فقط (ولا نضم الزميل غير المداقش ضد ماسك السوق)
+  const contenders = playersCache.filter(p => {
+    const pNum = Number(p.player_number);
+    if(Boolean(p.is_eliminated) || isPlayerQualified(p)) return false;
+    return pNum === holderNum || challengers.includes(pNum);
   });
 
-  if(!rpcErr && Array.isArray(rpcRows) && rpcRows.length){
-    rows = rpcRows;
-  } else {
-    const { data: cardsRows } = await db
-      .from("mdk_private_cards")
-      .select("player_id,cards")
-      .eq("room_id", room.id);
+  const { data: cardsRows } = await db
+    .from("mdk_private_cards")
+    .select("player_id,cards")
+    .eq("room_id", room.id);
 
-    const directMap = new Map((cardsRows || []).map(r => [String(r.player_id), r.cards]));
-    rows = playersCache
-      .filter(p => {
-        const pNum = Number(p.player_number);
-        return !Boolean(p.is_eliminated) && !isPlayerQualified(p) && (pNum === holderNum || challengers.includes(pNum));
-      })
-      .map(p => ({
-        player_number: Number(p.player_number),
-        player_name: p.player_name,
-        team_number: getAlternatingTeamBySeat(Number(p.player_number)),
-        cards: directMap.get(String(p.id)) || [],
-        is_holder: Number(p.player_number) === holderNum,
-        is_challenger: challengers.includes(Number(p.player_number))
-      }));
-  }
+  const directMap = new Map((cardsRows || []).map(r => [String(r.player_id), r.cards]));
 
-  const evaluated = rows.map(r => {
-    const pNum = Number(r.player_number);
+  const evaluated = contenders.map(p => {
+    const pNum = Number(p.player_number);
     const pTeam = getAlternatingTeamBySeat(pNum);
-    const hand = normalizeCardList(r.cards);
+    const hand = normalizeCardList(directMap.get(String(p.id)) || []);
     const evalRes = evaluateHandPattern(hand);
     const isTeammate = myTeam !== null && pTeam === myTeam && pNum !== myNum;
     const relationLabel = pNum === myNum ? "أنت" : isTeammate ? "زميلك" : "خصم";
 
     return {
       playerNum: pNum,
-      playerName: r.player_name,
+      playerName: p.player_name,
       teamNum: pTeam,
       relationLabel,
       hand,
       maxRank: evalRes.score,
       patternLabel: evalRes.label,
-      isChallenger: Boolean(r.is_challenger) || challengers.includes(pNum),
-      isHolder: Boolean(r.is_holder) || pNum === holderNum
+      isChallenger: challengers.includes(pNum),
+      isHolder: pNum === holderNum
     };
   });
 
   evaluated.sort((a, b) => b.maxRank - a.maxRank || a.playerNum - b.playerNum);
   const winner = evaluated[0] || null;
+  return { evaluated, winner, holderNum, challengers };
+}
+
+async function revealAllHandsAndComputeWinner(){
+  if(!room) return;
+  const gs = room.game_state || {};
+  const { evaluated, winner } = await evaluateShowdownPlayers(gs);
   const container = $("revealedHandsList");
   container.innerHTML = "";
 
@@ -1757,7 +1763,6 @@ async function enforceEliminationAfterRound(gs){
         p.is_eliminated = true;
         p.score = 0;
       } else {
-        // أول مرة صفر (nextHits === 1): فرصة أخيرة، لا يخرج من اللعبة
         if(Boolean(p.is_eliminated)){
           await db.from("mdk_players")
             .update({ is_eliminated: false, score: 0 })
@@ -1790,6 +1795,10 @@ async function autoResolveRound(){
   const marketHolderNum = Number(top.playerNum);
   const challengerNums = getEffectiveChallengerNums(room?.game_state);
 
+  // تحديد الفائز بدقة من الأوراق قبل استدعاء الحسم
+  const { winner } = await evaluateShowdownPlayers(room?.game_state);
+  const computedWinnerNum = winner && winner.hand.length ? Number(winner.playerNum) : marketHolderNum;
+
   const { data, error } = await window.mdkResolveRound(
     room.id,
     bidAmount,
@@ -1800,10 +1809,11 @@ async function autoResolveRound(){
 
   if(error) return say("تعذر حسم الجولة: " + error.message);
 
-  const winnerNum = Number(data?.best_player_num ?? marketHolderNum);
-  const holderWon = data?.holder_won_round !== undefined
-    ? Boolean(data.holder_won_round)
-    : winnerNum === marketHolderNum;
+  const winnerNum = winner && winner.hand.length
+    ? computedWinnerNum
+    : Number(data?.best_player_num ?? marketHolderNum);
+
+  const holderWon = winnerNum === marketHolderNum;
 
   const { data: updatedPlayers } = await db.from("mdk_players")
     .select("id,player_number,player_name,team_number,score,is_connected,is_eliminated,is_bot,user_id")
@@ -1829,7 +1839,7 @@ async function autoResolveRound(){
   if(data?.game_over){
     say(`انتهت اللعبة! الفائز الفريق ${data.winner_team}.`);
   } else {
-    say(`تم حسم الجولة وتحديث النقاط — الفائز: اللاعب ${winnerNum}.`);
+    say(`تم حسم الجولة — الفائز: اللاعب ${winnerNum}.`);
   }
 }
 

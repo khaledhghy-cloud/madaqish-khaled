@@ -1,3 +1,26 @@
+IF v_cur_hits >= 2 THEN
+  UPDATE public.mdk_players
+  SET is_eliminated = true,
+      is_connected = false
+  WHERE room_id = p_room_id AND player_number = v_rec.player_number;
+END IF;
+```[span_2](start_span)[span_2](end_span)[span_3](start_span)[span_3](end_span)
+
+الدالة في قاعدة البيانات أصلاً فيها `IF v_cur_hits >= 2 THEN` وتضع `is_eliminated = true` فقط عند الوصول الثاني للصفر[span_4](start_span)[span_4](end_span)[span_5](start_span)[span_5](end_span)!
+
+### إذن ليش بعض المقاعد كانت تخرج مباشرة؟
+
+السبب في **كود `index.html` نفسه** لما يحدّث `zero_hits` أو يستدعي `enforceEliminationAfterRound` أو يقرأ `p.is_eliminated` من الجدول بعد حسم الجولة، أو لما يكون اللاعب دخل السوق/خسر في جولات سابقة والـ `zero_hits` في `game_state` لم يُضبط بنفس الشكل عند بداية/نهاية الجولة (مثلاً في `autoResolveRound` أو `refreshRoom`).
+
+### الحل الجذري المباشر في `index.html`
+
+نعتمد **100%** على منطق `zero_hits` الموحّد في `index.html` بحيث:
+1. في `enforceEliminationAfterRound`: لا نعدل `is_eliminated` في جدول `mdk_players` إلا إذا وصل اللاعب فعلاً إلى `count >= 2` (أي المرة الثانية للصفر)، وإذا كان `count === 1` نضمن بقاء `is_eliminated = false` لكي يحصل على **«فرصة أخيرة»** كاملة بدون أي تعارض[span_6](start_span)[span_6](end_span).
+2. في `refreshRoom`: نعتمد على `hits` (`hits >= 2` = خارج، و `curScore === 0 && hits === 1` = فرصة أخيرة) لجميع المقاعد من 1 إلى 6 بنفس القاعدة تماماً دون استثناء أي مقعد[span_7](start_span)[span_7](end_span).
+
+إليك كود `index.html` الكامل المحدّث بهذا التعديل الجذري:
+
+```html
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -364,29 +387,11 @@ const pendingIce = new Map();
 
 const rtcConfig = {
   iceServers: [
-    {
-      urls: "stun:stun.relay.metered.ca:80"
-    },
-    {
-      urls: "turn:standard.relay.metered.ca:80",
-      username: "38aaf33d894355d405bf30fd",
-      credential: "lHc4JVxg8cBRDjp4"
-    },
-    {
-      urls: "turn:standard.relay.metered.ca:80?transport=tcp",
-      username: "38aaf33d894355d405bf30fd",
-      credential: "lHc4JVxg8cBRDjp4"
-    },
-    {
-      urls: "turn:standard.relay.metered.ca:443",
-      username: "38aaf33d894355d405bf30fd",
-      credential: "lHc4JVxg8cBRDjp4"
-    },
-    {
-      urls: "turns:standard.relay.metered.ca:443?transport=tcp",
-      username: "38aaf33d894355d405bf30fd",
-      credential: "lHc4JVxg8cBRDjp4"
-    }
+    { urls: "stun:stun.relay.metered.ca:80" },
+    { urls: "turn:standard.relay.metered.ca:80", username: "38aaf33d894355d405bf30fd", credential: "lHc4JVxg8cBRDjp4" },
+    { urls: "turn:standard.relay.metered.ca:80?transport=tcp", username: "38aaf33d894355d405bf30fd", credential: "lHc4JVxg8cBRDjp4" },
+    { urls: "turn:standard.relay.metered.ca:443", username: "38aaf33d894355d405bf30fd", credential: "lHc4JVxg8cBRDjp4" },
+    { urls: "turns:standard.relay.metered.ca:443?transport=tcp", username: "38aaf33d894355d405bf30fd", credential: "lHc4JVxg8cBRDjp4" }
   ]
 };
 
@@ -567,7 +572,7 @@ async function connectVoicePeers(){
       try {
         const offer = await pc.createOffer({ offerToReceiveAudio: true });
         await pc.setLocalDescription(offer);
-        roomChannel.send({
+        roomChannel?.send({
           type: "broadcast",
           event: "webrtc-offer",
           payload: { from: user.id, to: peerId, offer }
@@ -746,28 +751,16 @@ function evaluateHandPattern(hand){
 
   if(quadR > 0){
     const qCard = hand.find(c => cardStrengthValue(c) === quadR) || bestCard;
-    return {
-      score: 4 * 100000000 + quadR * 10000 + kickerRank * 100,
-      label: `أربع متشابهات (${qCard})`,
-      bestCard: qCard
-    };
+    return { score: 4 * 100000000 + quadR * 10000 + kickerRank * 100, label: `أربع متشابهات (${qCard})`, bestCard: qCard };
   }
   if(tripR > 0){
     const tCard = hand.find(c => cardStrengthValue(c) === tripR) || bestCard;
-    return {
-      score: 3 * 100000000 + tripR * 10000 + pair1R * 400 + kickerRank * 20,
-      label: `ثلاث متشابهات (${tCard})`,
-      bestCard: tCard
-    };
+    return { score: 3 * 100000000 + tripR * 10000 + pair1R * 400 + kickerRank * 20, label: `ثلاث متشابهات (${tCard})`, bestCard: tCard };
   }
   if(pair1R > 0 && pair2R > 0){
     const p1Card = hand.find(c => cardStrengthValue(c) === pair1R) || bestCard;
     const p2Card = hand.find(c => cardStrengthValue(c) === pair2R) || bestCard;
-    return {
-      score: 2 * 100000000 + pair1R * 10000 + pair2R * 400 + kickerRank * 20,
-      label: `ثنتين ثنتين (${p1Card} + ${p2Card})`,
-      bestCard: p1Card
-    };
+    return { score: 2 * 100000000 + pair1R * 10000 + pair2R * 400 + kickerRank * 20, label: `ثنتين ثنتين (${p1Card} + ${p2Card})`, bestCard: p1Card };
   }
 
   const pairCard = pair1R > 0 ? (hand.find(c => cardStrengthValue(c) === pair1R) || bestCard) : bestCard;
@@ -896,16 +889,26 @@ async function openRoom(){
   await connectVoicePeers();
 }
 
-function isPlayerQualified(p){
-  return !Boolean(p?.is_eliminated) && Number(p?.score || 0) >= 1000;
+function getSeatZeroHits(pNum, gs = room?.game_state){
+  const map = normalizeZeroHitsIntegerMap(gs?.zero_hits);
+  return Number(map[String(pNum)] || 0);
 }
 
-function isPlayerInactive(p){
-  return Boolean(p?.is_eliminated) || isPlayerQualified(p);
+function isSeatEliminatedByRule(p, gs = room?.game_state){
+  const pNum = Number(p?.player_number);
+  return getSeatZeroHits(pNum, gs) >= 2;
 }
 
-function getInactiveNumbers(){
-  return playersCache.filter(p => isPlayerInactive(p)).map(p => Number(p.player_number));
+function isPlayerQualified(p, gs = room?.game_state){
+  return !isSeatEliminatedByRule(p, gs) && Number(p?.score || 0) >= 1000;
+}
+
+function isPlayerInactive(p, gs = room?.game_state){
+  return isSeatEliminatedByRule(p, gs) || isPlayerQualified(p, gs);
+}
+
+function getInactiveNumbers(gs = room?.game_state){
+  return playersCache.filter(p => isPlayerInactive(p, gs)).map(p => Number(p.player_number));
 }
 
 function getLastBidderInCycle(starterNum, inactiveList = []){
@@ -987,7 +990,7 @@ function getEffectiveChallengerNums(gs = room?.game_state){
   const set = new Set();
   playersCache.forEach(p => {
     const pNum = Number(p.player_number);
-    if(Boolean(p.is_eliminated) || isPlayerQualified(p)) return;
+    if(isSeatEliminatedByRule(p, state) || isPlayerQualified(p, state)) return;
     if(passed.includes(pNum)) return;
     if(pNum === holderNum) return;
 
@@ -1017,7 +1020,7 @@ function getEligibleTeammateGiftTargets(gs = room?.game_state){
   return playersCache.filter(p => {
     const pNum = Number(p.player_number);
     if(pNum === holderNum) return false;
-    if(Boolean(p.is_eliminated) || isPlayerQualified(p)) return false;
+    if(isSeatEliminatedByRule(p, state) || isPlayerQualified(p, state)) return false;
     if(passed.includes(pNum)) return false;
     if(getAlternatingTeamBySeat(pNum) !== holderTeam) return false;
     if(challengers.includes(pNum)) return false;
@@ -1201,7 +1204,7 @@ async function evaluateShowdownPlayers(gs = room?.game_state){
 
   const contenders = playersCache.filter(p => {
     const pNum = Number(p.player_number);
-    if(Boolean(p.is_eliminated) || isPlayerQualified(p)) return false;
+    if(isSeatEliminatedByRule(p, state) || isPlayerQualified(p, state)) return false;
     return pNum === holderNum || challengers.includes(pNum);
   });
 
@@ -1295,7 +1298,7 @@ function renderBidsPanel(){
   const passed = Array.isArray(gs.passed) ? gs.passed.map(Number) : [];
   const effectiveChallengers = getEffectiveChallengerNums(gs);
   const declined = Array.isArray(gs.consult_declined) ? gs.consult_declined.map(Number) : [];
-  const inactive = getInactiveNumbers();
+  const inactive = getInactiveNumbers(gs);
   const starter = Number(gs.starter_player) || 1;
   const currentTurn = Number(gs.current_turn) || starter;
   const activeTotal = 6 - inactive.length;
@@ -1307,8 +1310,8 @@ function renderBidsPanel(){
 
   const myNum = Number(myPlayer?.player_number);
   const myScore = Math.max(0, Number(myPlayer?.score || 0));
-  const amEliminated = Boolean(myPlayer?.is_eliminated);
-  const amQualified = isPlayerQualified(myPlayer);
+  const amEliminated = isSeatEliminatedByRule(myPlayer, gs);
+  const amQualified = isPlayerQualified(myPlayer, gs);
   const amPassed = passed.includes(myNum);
   const amInactive = amEliminated || amQualified || inactive.includes(myNum);
   const isMyTurn = !amInactive && !biddingClosed && myNum === currentTurn && !amPassed;
@@ -1490,7 +1493,7 @@ async function updateGameStatePatch(patchFn){
 
   const currentGs = freshRoom?.game_state || room?.game_state || {};
   const starter = Number(currentGs.starter_player) || 1;
-  const inactiveNow = getInactiveNumbers();
+  const inactiveNow = getInactiveNumbers(currentGs);
   const endPlayer = Number(currentGs.end_player) || getLastBidderInCycle(starter, inactiveNow);
   const draftGs = {
     ...currentGs,
@@ -1542,7 +1545,7 @@ function scheduleBotMoveIfNeeded(){
 
   const gs = room.game_state || {};
   const passed = Array.isArray(gs.passed) ? gs.passed : [];
-  const inactive = getInactiveNumbers();
+  const inactive = getInactiveNumbers(gs);
   const currentTurn = Number(gs.current_turn) || Number(gs.starter_player) || 1;
   const activeTotal = 6 - inactive.length;
   const activePassed = passed.filter(n => !inactive.includes(n)).length;
@@ -1551,7 +1554,7 @@ function scheduleBotMoveIfNeeded(){
   if(biddingClosed || inactive.includes(currentTurn) || passed.includes(currentTurn)) return;
 
   const turnPlayer = playersCache.find(p => Number(p.player_number) === currentTurn);
-  if(!turnPlayer || !isBotPlayer(turnPlayer) || isPlayerInactive(turnPlayer)) return;
+  if(!turnPlayer || !isBotPlayer(turnPlayer) || isPlayerInactive(turnPlayer, gs)) return;
 
   const stateKey = `${room.id}:${gs.round || 1}:${currentTurn}:${Object.keys(gs.bids || {}).length}:${passed.length}`;
   if(botThinkingKey === stateKey) return;
@@ -1664,7 +1667,7 @@ async function executeBotBid(botPlayer){
 
 async function submitBid(){
   if(!myPlayer?.player_number) return say("لم يتم تحديد رقم لاعبك بعد");
-  if(myPlayer.is_eliminated) return say("لقد خرجت من اللعبة");
+  if(isSeatEliminatedByRule(myPlayer)) return say("لقد خرجت من اللعبة");
   if(isPlayerQualified(myPlayer)) return say("وصلت إلى 1000 نقطة");
 
   const num = Number(myPlayer.player_number);
@@ -1752,10 +1755,9 @@ async function toggleChallenge(){
   });
 }
 
-/* الحل الجذري لقاعدة الفرصة الأخيرة:
-   - أول وصول للصفر (hits === 1) = فرصة أخيرة فقط و is_eliminated = false
-   - ثاني وصول للصفر في جولة لاحقة (hits >= 2) = خارج و is_eliminated = true
-   - يُمنع احتساب نفس الجولة أكثر من مرة مهما تكرر التحديث */
+/* حساب مرات الوصول للصفر لكل مقعد بشكل موحد:
+   - أول وصول للصفر (count === 1): فرصة أخيرة فقط و is_eliminated = false
+   - ثاني وصول للصفر في جولة لاحقة (count >= 2): خارج و is_eliminated = true */
 async function enforceEliminationAfterRound(gs){
   const updatedZeroHits = normalizeZeroHitsIntegerMap(gs.zero_hits);
   const updatedZeroHitRounds = { ...(gs.zero_hit_rounds || {}) };
@@ -1888,28 +1890,26 @@ async function refreshRoom(){
   myPlayer = playersCache.find(p => String(p.user_id) === String(user.id)) || myPlayer;
   await connectVoicePeers();
 
+  const gs = room.game_state || {};
   const isPlaying = room.status === "playing";
   const isFinished = room.status === "finished";
-  const starterNum = Number(room.game_state?.starter_player) || 1;
-  const currentTurnNum = Number(room.game_state?.current_turn) || starterNum;
-  const biddingClosed = Boolean(room.game_state?.bidding_closed);
-  const zeroHitsMap = normalizeZeroHitsIntegerMap(room.game_state?.zero_hits);
-  const passedList = Array.isArray(room.game_state?.passed) ? room.game_state.passed.map(Number) : [];
-  const bidsMap = room.game_state?.bids || {};
-  const top = getHighestBidderFromGs(room.game_state);
-  const challengersList = getEffectiveChallengerNums(room.game_state);
+  const starterNum = Number(gs.starter_player) || 1;
+  const currentTurnNum = Number(gs.current_turn) || starterNum;
+  const biddingClosed = Boolean(gs.bidding_closed);
+  const passedList = Array.isArray(gs.passed) ? gs.passed.map(Number) : [];
+  const bidsMap = gs.bids || {};
+  const top = getHighestBidderFromGs(gs);
+  const challengersList = getEffectiveChallengerNums(gs);
 
   $("players").innerHTML = "";
   playersCache.forEach(p => {
     const pNum = Number(p.player_number);
     const pTeam = getAlternatingTeamBySeat(pNum);
     const curScore = Math.max(0, Number(p.score || 0));
-    const hits = Number(zeroHitsMap[String(pNum)] || 0);
-    // يخرج اللاعب فقط إذا وصل للصفر مرتين أو أكثر (hits >= 2)
+    const hits = getSeatZeroHits(pNum, gs);
     const isOut = hits >= 2;
-    const isQual = isPlayerQualified(p);
+    const isQual = isPlayerQualified(p, gs);
     const isTurnPlayer = isPlaying && !isOut && !isQual && !biddingClosed && pNum === currentTurnNum;
-    // فرصة أخيرة فقط إذا كان الرصيد 0 ولم يستهلك فرصته الثانية بعد
     const isLastChance = !isOut && curScore === 0 && hits === 1;
     const isPassed = isPlaying && !isOut && passedList.includes(pNum);
     const isHolder = isPlaying && !isOut && top && Number(top.playerNum) === pNum;
@@ -1945,11 +1945,11 @@ async function refreshRoom(){
     $("players").appendChild(div);
   });
 
-  const roundNum = room.game_state?.round ?? 1;
+  const roundNum = gs.round ?? 1;
   $("roomStatus").textContent = `${playersCache.length}/6 لاعبين • الجولة ${roundNum}`;
 
   if(isFinished){
-    const winnerTeam = room.game_state?.winner_team;
+    const winnerTeam = gs.winner_team;
     $("winnerBanner").textContent = winnerTeam ? `🏆 انتهت اللعبة! الفائز الفريق ${winnerTeam}` : "🏆 انتهت اللعبة!";
     show("winnerBanner");
   } else {

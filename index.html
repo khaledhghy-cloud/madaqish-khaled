@@ -1182,12 +1182,29 @@ async function evaluateShowdownPlayers(gs = room?.game_state){
     return pNum === holderNum || challengers.includes(pNum);
   });
 
+  const directMap = new Map();
+
+  if(state.round_resolved || room?.status === "finished"){
+    const { data: rpcCards } = await db.rpc("mdk_get_round_showdown_cards", {
+      p_room_id: room.id
+    });
+    if(Array.isArray(rpcCards)){
+      rpcCards.forEach(r => {
+        if(r?.player_id) directMap.set(String(r.player_id), r.cards);
+      });
+    }
+  }
+
   const { data: cardsRows } = await db
     .from("mdk_private_cards")
     .select("player_id,cards")
     .eq("room_id", room.id);
 
-  const directMap = new Map((cardsRows || []).map(r => [String(r.player_id), r.cards]));
+  (cardsRows || []).forEach(r => {
+    if(!directMap.has(String(r.player_id))){
+      directMap.set(String(r.player_id), r.cards);
+    }
+  });
 
   const evaluated = contenders.map(p => {
     const pNum = Number(p.player_number);

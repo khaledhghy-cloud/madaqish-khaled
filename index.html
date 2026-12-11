@@ -946,7 +946,11 @@ function getHolderMarketEntryAmount(gs, holderNum){
 
 function hasEnteredMarket(gs, pNum){
   const bids = gs?.bids || {};
-  return Object.prototype.hasOwnProperty.call(bids, String(pNum)) && Number(bids[String(pNum)]) > 0;
+  const shortBids = gs?.short_bids || {};
+  const key = String(pNum);
+  const hasBidKey = Object.prototype.hasOwnProperty.call(bids, key) && bids[key] !== null && bids[key] !== undefined && Number(bids[key]) >= 0;
+  const hasShortKey = Boolean(shortBids[key]);
+  return hasBidKey || hasShortKey;
 }
 
 function getEffectiveChallengerNums(gs = room?.game_state){
@@ -1856,7 +1860,7 @@ async function refreshRoom(){
       (isOut ? " eliminated" : "");
 
     const crownHtml = isHolder ? `<div class="crown-badge">👑</div>` : "";
-    const bidPill = (!isOut && isPlaying && pBid !== undefined && Number(pBid) > 0)
+    const bidPill = (!isOut && isPlaying && pBid !== undefined && Number(pBid) >= 0 && hasEnteredMarket(gs, pNum))
       ? `<div class="seat-bid ${isHolder ? "holder-pill" : ""}">${isHolder ? `👑 ماسك السوق: ${pBid}` : `سومته: ${pBid}`}</div>`
       : "";
 

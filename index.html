@@ -997,6 +997,7 @@ function getEffectiveChallengerNums(gs = room?.game_state){
   return Array.from(set).sort((a, b) => a - b);
 }
 
+// الشرط الأصلي للتوزيع: زميل في نفس الفريق، دخل السوق، غير مداقش، غير منسحب، وغير مقصي/مستبعد
 function getEligibleTeammateGiftTargets(gs = room?.game_state){
   const state = gs || {};
   const top = getHighestBidderFromGs(state);

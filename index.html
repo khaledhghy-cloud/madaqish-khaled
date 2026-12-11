@@ -696,24 +696,22 @@ function cardStrengthValue(cardStr){
   return 1;
 }
 
+/* تقييم اليد بغض النظر عن ترتيب الورق في اليد */
 function evaluateHandPattern(hand){
   if(!Array.isArray(hand) || !hand.length){
-    return { score: 0, label: "لا توجد أوراق", bestCard: "لا توجد أوراق" };
+    return { score: 0, orderKey: "", label: "لا توجد أوراق", bestCard: "لا توجد أوراق" };
   }
 
-  const counts = new Array(14).fill(0);
-  let kickerRank = 0;
-  let bestCard = hand[0];
-  let bestSingleRank = 0;
+  const ranksSortedDesc = hand
+    .map(c => cardStrengthValue(c))
+    .sort((a, b) => b - a);
 
+  const orderKey = ranksSortedDesc.map(r => String(r).padStart(2, "0")).join("-");
+
+  const counts = new Array(14).fill(0);
   hand.forEach(c => {
     const r = cardStrengthValue(c);
     counts[r] = (counts[r] || 0) + 1;
-    if(r > kickerRank) kickerRank = r;
-    if(r > bestSingleRank){
-      bestSingleRank = r;
-      bestCard = c;
-    }
   });
 
   let quadR = 0, tripR = 0, pair1R = 0, pair2R = 0;
@@ -726,26 +724,50 @@ function evaluateHandPattern(hand){
     }
   }
 
+  const topCard = hand.find(c => cardStrengthValue(c) === ranksSortedDesc[0]) || hand[0];
+
   if(quadR > 0){
-    const qCard = hand.find(c => cardStrengthValue(c) === quadR) || bestCard;
-    return { score: 4 * 100000000 + quadR * 10000 + kickerRank * 100, label: `أربع متشابهات (${qCard})`, bestCard: qCard };
+    const qCard = hand.find(c => cardStrengthValue(c) === quadR) || topCard;
+    return {
+      score: 4 * 100000000 + quadR * 10000,
+      orderKey,
+      label: `أربع متشابهات (${qCard})`,
+      bestCard: qCard
+    };
   }
   if(tripR > 0){
-    const tCard = hand.find(c => cardStrengthValue(c) === tripR) || bestCard;
-    return { score: 3 * 100000000 + tripR * 10000 + pair1R * 400 + kickerRank * 20, label: `ثلاث متشابهات (${tCard})`, bestCard: tCard };
+    const tCard = hand.find(c => cardStrengthValue(c) === tripR) || topCard;
+    return {
+      score: 3 * 100000000 + tripR * 10000 + pair1R * 400,
+      orderKey,
+      label: `ثلاث متشابهات (${tCard})`,
+      bestCard: tCard
+    };
   }
   if(pair1R > 0 && pair2R > 0){
-    const p1Card = hand.find(c => cardStrengthValue(c) === pair1R) || bestCard;
-    const p2Card = hand.find(c => cardStrengthValue(c) === pair2R) || bestCard;
-    return { score: 2 * 100000000 + pair1R * 10000 + pair2R * 400 + kickerRank * 20, label: `ثنتين ثنتين (${p1Card} + ${p2Card})`, bestCard: p1Card };
+    const p1Card = hand.find(c => cardStrengthValue(c) === pair1R) || topCard;
+    const p2Card = hand.find(c => cardStrengthValue(c) === pair2R) || topCard;
+    return {
+      score: 2 * 100000000 + pair1R * 10000 + pair2R * 400,
+      orderKey,
+      label: `ثنتين ثنتين (${p1Card} + ${p2Card})`,
+      bestCard: p1Card
+    };
   }
 
-  const pairCard = pair1R > 0 ? (hand.find(c => cardStrengthValue(c) === pair1R) || bestCard) : bestCard;
+  const pairCard = pair1R > 0 ? (hand.find(c => cardStrengthValue(c) === pair1R) || topCard) : topCard;
   return {
-    score: 1 * 100000000 + pair1R * 10000 + kickerRank * 400,
-    label: pair1R > 0 ? `زوج واحد (${pairCard})` : `أعلى ورقة (${bestCard})`,
-    bestCard: pair1R > 0 ? pairCard : bestCard
+    score: 1 * 100000000 + pair1R * 10000,
+    orderKey,
+    label: pair1R > 0 ? `زوج واحد (${pairCard})` : `أعلى ورقة (${topCard})`,
+    bestCard: pair1R > 0 ? pairCard : topCard
   };
+}
+
+function compareHandsOrderAgnostic(a, b){
+  if(a.maxRank !== b.maxRank) return b.maxRank - a.maxRank;
+  if(a.orderKey !== b.orderKey) return b.orderKey.localeCompare(a.orderKey);
+  return 0;
 }
 
 window.loginGame = async function(){
@@ -1222,21 +1244,37 @@ async function evaluateShowdownPlayers(gs = room?.game_state){
       relationLabel,
       hand,
       maxRank: evalRes.score,
+      orderKey: evalRes.orderKey,
       patternLabel: evalRes.label,
       isChallenger: challengers.includes(pNum),
       isHolder: pNum === holderNum
     };
   });
 
-  evaluated.sort((a, b) => b.maxRank - a.maxRank || a.playerNum - b.playerNum);
-  const winner = evaluated[0] || null;
-  return { evaluated, winner, holderNum, challengers };
+  evaluated.sort(compareHandsOrderAgnostic);
+
+  const validHands = evaluated.filter(item => item.hand.length > 0);
+  let tiedTopPlayers = [];
+  let winner = null;
+  let isTie = false;
+
+  if(validHands.length > 0){
+    const topItem = validHands[0];
+    tiedTopPlayers = validHands.filter(item => compareHandsOrderAgnostic(item, topItem) === 0);
+    if(tiedTopPlayers.length > 1){
+      isTie = true;
+    } else {
+      winner = topItem;
+    }
+  }
+
+  return { evaluated, winner, isTie, tiedTopPlayers, holderNum, challengers };
 }
 
 async function revealAllHandsAndComputeWinner(){
   if(!room) return;
   const gs = room.game_state || {};
-  const { evaluated, winner } = await evaluateShowdownPlayers(gs);
+  const { evaluated, winner, isTie, tiedTopPlayers } = await evaluateShowdownPlayers(gs);
   const container = $("revealedHandsList");
   container.innerHTML = "";
 
@@ -1245,19 +1283,26 @@ async function revealAllHandsAndComputeWinner(){
     return;
   }
 
-  if(winner && winner.hand.length){
+  if(isTie){
+    const tiedNames = tiedTopPlayers.map(t => `اللاعب ${t.playerNum} (${t.playerName})`).join(" و ");
+    $("showdownSummary").textContent = `تعادل في الأوراق (بغض النظر عن الترتيب) بين ${tiedNames} — كل طرف يأخذ اللي دخل فيه بدون خصم.`;
+  } else if(winner && winner.hand.length){
     $("showdownSummary").textContent = `الفائز: اللاعب ${winner.playerNum} (${winner.playerName}) — ${winner.patternLabel}`;
   }
 
+  const tiedNums = new Set(tiedTopPlayers.map(t => t.playerNum));
+
   evaluated.forEach(item => {
-    const isTop = winner && winner.hand.length && winner.playerNum === item.playerNum;
+    const isTiedTop = isTie && tiedNums.has(item.playerNum);
+    const isTop = !isTie && winner && winner.hand.length && winner.playerNum === item.playerNum;
     const cardBox = document.createElement("div");
-    cardBox.className = "reveal-card" + (isTop ? " top-winner" : "");
+    cardBox.className = "reveal-card" + ((isTop || isTiedTop) ? " top-winner" : "");
     const badges = [
       item.relationLabel,
       `الفريق ${item.teamNum}`,
       item.isHolder ? "ماسك السوق" : "",
       item.isChallenger ? "🔥 مداقش" : "",
+      isTiedTop ? "🤝 متعادل" : "",
       isTop ? "🏆 الفائز" : ""
     ].filter(Boolean).join(" | ");
 
@@ -1761,7 +1806,24 @@ async function autoResolveRound(){
     const marketHolderNum = Number(top.playerNum);
     const challengerNums = getEffectiveChallengerNums(room?.game_state);
 
-    const { winner } = await evaluateShowdownPlayers(room?.game_state);
+    const { winner, isTie } = await evaluateShowdownPlayers(room?.game_state);
+
+    if(isTie){
+      await updateGameStatePatch(gs => ({
+        ...gs,
+        bidding_closed: true,
+        challengers: challengerNums,
+        round_resolved: true,
+        round_winner_player: null,
+        holder_won_round: false,
+        gifts_distributed: false
+      }));
+      await refreshRoom();
+      await revealAllHandsAndComputeWinner();
+      say("تعادل في الأوراق (بغض النظر عن الترتيب) — كل طرف يأخذ اللي دخل فيه بدون خصم.");
+      return;
+    }
+
     const computedWinnerNum = winner && winner.hand.length ? Number(winner.playerNum) : marketHolderNum;
 
     const { data, error } = await window.mdkResolveRound(
@@ -1826,7 +1888,6 @@ async function refreshRoom(){
 
   let gs = room.game_state || {};
 
-  // تسجيل كل لاعب نزل رصيده للصفر ليبقى التحذير عليه حتى لو ارتفع رصيده لاحقاً
   const zeroSet = new Set(Array.isArray(gs.was_zero_players) ? gs.was_zero_players.map(Number) : []);
   let zeroListChanged = false;
   playersCache.forEach(p => {

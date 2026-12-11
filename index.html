@@ -280,7 +280,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
 
 <div id="playerBidControls" class="box hidden">
   <div id="turnBanner" class="turn-banner">بانتظار تحديد الدور...</div>
-  <input id="myBidInput" type="number" min="1" placeholder="أدخل سومتك (مثال: 100)">
+  <input id="myBidInput" type="number" min="5" step="5" placeholder="أدخل سومتك (مثال: 100)">
   <div class="row-btns">
     <button id="raiseBidBtn" onclick="submitBid()">رفع السوق ⬆️</button>
     <button id="passBidBtn" class="secondary" onclick="passBid()">انسحاب 🏳️</button>
@@ -997,7 +997,6 @@ function getEffectiveChallengerNums(gs = room?.game_state){
   return Array.from(set).sort((a, b) => a - b);
 }
 
-// الشرط الأصلي للتوزيع: زميل في نفس الفريق، دخل السوق، غير مداقش، غير منسحب، وغير مقصي/مستبعد
 function getEligibleTeammateGiftTargets(gs = room?.game_state){
   const state = gs || {};
   const top = getHighestBidderFromGs(state);
@@ -1377,7 +1376,7 @@ function renderBidsPanel(){
   $("myBidInput").disabled = !isMyTurn || amInactive;
   $("raiseBidBtn").disabled = !isMyTurn || amInactive;
   $("passBidBtn").disabled = !isMyTurn || amInactive;
-  $("myBidInput").placeholder = top ? `أدخل سومة أعلى من ${top.amount}` : "أدخل سومتك (مثال: 100)";
+  $("myBidInput").placeholder = top ? `أدخل سومة من مضاعفات 5 أعلى من ${top.amount}` : "أدخل سومة من مضاعفات 5 (مثال: 100)";
 
   const canTakeEqual = Boolean(isMyTurn && !amInactive && top && myScore > 0 && myScore === Number(top.amount) && myNum !== top.playerNum);
   $("equalMarketBtn").classList.toggle("hidden", !canTakeEqual);
@@ -1663,12 +1662,15 @@ async function executeBotBid(botPlayer){
     ? Math.floor(botScore * 0.25)
     : Math.floor(botScore * 0.55);
 
-  const stepIncrement = currentTop >= 100 ? 20 : 10;
+  const snappedComfort = Math.floor(maxComfortBid / 5) * 5;
+  const snappedFirst = Math.max(5, Math.floor((botScore * 0.2) / 5) * 5);
+  const stepIncrement = currentTop >= 100 ? 10 : 5;
+  const nextStepBid = (Math.floor(currentTop / 5) * 5) + stepIncrement;
   const targetBid = currentTop === 0
-    ? Math.max(10, Math.min(maxComfortBid, Math.round((botScore * 0.2) / 10) * 10 || 10))
-    : currentTop + stepIncrement;
+    ? Math.min(snappedComfort, snappedFirst)
+    : nextStepBid;
 
-  const canRaise = targetBid > currentTop && targetBid <= maxComfortBid && targetBid <= botScore;
+  const canRaise = targetBid > currentTop && targetBid % 5 === 0 && targetBid <= snappedComfort && targetBid <= botScore;
 
   if(!canRaise){
     await updateGameStatePatch(state => {
@@ -1720,6 +1722,7 @@ async function submitBid(){
 
   const val = Number($("myBidInput").value);
   if(!Number.isFinite(val) || val <= 0) return say("أدخل رقماً أكبر من 0");
+  if(val % 5 !== 0) return say("السومات يجب أن تكون من مضاعفات 5 (مثال: 5، 10، 15، 170، 175)");
   if(val > myScore) return say(`لا يمكنك المزايدة بأعلى من رصيدك (${myScore})`);
 
   const top = getHighestBidder();

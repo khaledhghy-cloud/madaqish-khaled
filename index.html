@@ -787,6 +787,7 @@ async function createRoom(){
       passed: [],
       challengers: [],
       zero_hits: {},
+      was_zero_players: [],
       round_resolved: false,
       round_winner_player: null,
       holder_won_round: false,
@@ -1497,7 +1498,8 @@ async function updateGameStatePatch(patchFn){
     short_bids: { ...(currentGs.short_bids || {}) },
     passed: Array.isArray(currentGs.passed) ? [...currentGs.passed] : [],
     challengers: Array.isArray(currentGs.challengers) ? [...currentGs.challengers] : [],
-    zero_hits: { ...(currentGs.zero_hits || {}) }
+    zero_hits: { ...(currentGs.zero_hits || {}) },
+    was_zero_players: Array.isArray(currentGs.was_zero_players) ? [...currentGs.was_zero_players] : []
   };
 
   const nextGs = patchFn(draftGs);
@@ -1822,7 +1824,23 @@ async function refreshRoom(){
   myPlayer = playersCache.find(p => String(p.user_id) === String(user.id)) || myPlayer;
   await connectVoicePeers();
 
-  const gs = room.game_state || {};
+  let gs = room.game_state || {};
+
+  // تسجيل كل لاعب نزل رصيده للصفر ليبقى التحذير عليه حتى لو ارتفع رصيده لاحقاً
+  const zeroSet = new Set(Array.isArray(gs.was_zero_players) ? gs.was_zero_players.map(Number) : []);
+  let zeroListChanged = false;
+  playersCache.forEach(p => {
+    const pNum = Number(p.player_number);
+    if(!isPlayerEliminated(p) && Number(p.score || 0) === 0 && !zeroSet.has(pNum)){
+      zeroSet.add(pNum);
+      zeroListChanged = true;
+    }
+  });
+  if(zeroListChanged && String(room.host_id) === String(user.id)){
+    const nextZeroArr = Array.from(zeroSet);
+    gs = { ...gs, was_zero_players: nextZeroArr };
+    db.from("mdk_rooms").update({ game_state: gs }).eq("id", room.id).then(() => {});
+  }
 
   const team1Players = playersCache.filter(p => getAlternatingTeamBySeat(p.player_number) === 1);
   const team2Players = playersCache.filter(p => getAlternatingTeamBySeat(p.player_number) === 2);
@@ -1858,14 +1876,14 @@ async function refreshRoom(){
     const isOut = isPlayerEliminated(p);
     const isQual = isPlayerQualified(p);
     const isTurnPlayer = isPlaying && !isOut && !isQual && !biddingClosed && pNum === currentTurnNum;
-    const isLastChance = !isOut && curScore === 0;
+    const hasWarned = !isOut && !isQual && (curScore === 0 || zeroSet.has(pNum));
     const isPassed = isPlaying && !isOut && passedList.includes(pNum);
     const isHolder = isPlaying && !isOut && top && Number(top.playerNum) === pNum;
     const pBid = bidsMap[String(pNum)];
 
     let flagsHtml = "";
     if(isOut) flagsHtml += `<span class="flag-pill flag-pass">🚫 خارج</span>`;
-    else if(isLastChance) flagsHtml += `<span class="flag-pill flag-warn">⚠️ فرصة أخيرة</span>`;
+    else if(hasWarned) flagsHtml += `<span class="flag-pill flag-warn">⚠️ إنذار أخير</span>`;
     if(isPlaying && !isOut && challengersList.includes(pNum)) flagsHtml += `<span class="flag-pill flag-challenge">🔥 مداقش</span>`;
     if(isPassed) flagsHtml += `<span class="flag-pill flag-pass">🏳️ منسحب</span>`;
     if(isQual) flagsHtml += `<span class="flag-pill flag-pass">🏆 1000</span>`;
@@ -1873,7 +1891,7 @@ async function refreshRoom(){
     const nodeClass = `seat-node pos-${pNum} ${pTeam === 1 ? "team-1" : "team-2"}` +
       (isHolder ? " holder-glow" : "") +
       (isTurnPlayer ? " active-turn" : "") +
-      (isLastChance ? " last-chance" : "") +
+      (hasWarned ? " last-chance" : "") +
       (isOut ? " eliminated" : "");
 
     const crownHtml = isHolder ? `<div class="crown-badge">👑</div>` : "";
@@ -2115,6 +2133,7 @@ async function startGame(){
     passed: [],
     challengers: [],
     zero_hits: {},
+    was_zero_players: [],
     round_resolved: false,
     round_winner_player: null,
     holder_won_round: false,

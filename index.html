@@ -43,34 +43,34 @@ h1{text-align:center;color:#f2cc70;margin:4px 0 8px;font-size:20px;text-shadow:0
   max-width:420px;
   box-shadow:0 4px 12px rgba(0,0,0,.35);
 }
-input,button,select{width:100%;padding:9px;margin:4px 0;border-radius:9px;font-size:13px}
+input,button,select{width:100%;padding:8px;margin:3px 0;border-radius:8px;font-size:12px}
 input,select{background:#fff;color:#111;border:0}
 button{background:#d9ad53;color:#171717;border:0;font-weight:bold;cursor:pointer;box-shadow:0 2px 5px rgba(0,0,0,.3)}
 button.secondary{background:#194737;color:#fff;border:1px solid #d9ad53}
 button:disabled{opacity:.45;cursor:not-allowed}
 
-/* التخطيط الرئيسي بعرض الجوال: التحكم يمين (~30%) والطاولة والأوراق يسار (~70%) */
+/* التخطيط الرئيسي: التحكم يمين (~28%) والطاولة + الشريط السفلي يسار (~72%) */
 .game-shell{
   width:100%;
   height:100dvh;
   display:grid;
-  grid-template-columns:minmax(225px, 30%) 1fr;
-  gap:8px;
-  padding:6px 8px;
+  grid-template-columns:minmax(195px, 27%) 1fr;
+  gap:6px;
+  padding:5px 6px;
   overflow:hidden;
 }
 
-/* عمود التحكم (اليمين في RTL) */
+/* عمود التحكم (اليمين في RTL) — ثابت بدون تمرير */
 .control-col{
   background:#0b241b;
-  border:1px solid #d9ad53;
-  border-radius:14px;
-  padding:7px;
+  border:1.5px solid #d9ad53;
+  border-radius:12px;
+  padding:6px;
   display:flex;
   flex-direction:column;
-  gap:5px;
+  gap:4px;
   height:100%;
-  overflow-y:auto;
+  overflow:hidden;
 }
 .top-bar{
   display:flex;
@@ -78,77 +78,48 @@ button:disabled{opacity:.45;cursor:not-allowed}
   align-items:center;
   gap:4px;
   border-bottom:1px solid rgba(217,173,83,.35);
-  padding-bottom:4px;
+  padding-bottom:3px;
 }
 .top-bar h3{margin:0;font-size:13px;color:#f2cc70;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .room-code-pill{
-  font-size:11px;
+  font-size:10px;
   background:#164233;
   border:1px solid #d9ad53;
   padding:2px 6px;
-  border-radius:8px;
+  border-radius:7px;
   white-space:nowrap;
 }
-.voice-bar{
-  background:#092118;
-  border:1px solid #d9ad53;
-  border-radius:10px;
-  padding:5px;
-  display:flex;
-  flex-direction:column;
-  gap:4px;
-}
-.voice-btns{display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px}
-.mini-btn{margin:0;padding:6px 4px;font-size:10px;border-radius:7px}
-.mic-live{background:#22c55e;color:#052e16}
+.voice-group{display:flex;flex-direction:column;gap:3px}
+.btn-voice-mic{background:#16a34a;color:#fff;margin:0;padding:6px 5px;font-size:11px;border:0}
+.btn-voice-mic.mic-live{background:#22c55e;color:#052e16}
+.btn-voice-spk{background:#14532d;color:#fff;margin:0;padding:6px 5px;font-size:11px;border:1px solid #22c55e}
+.btn-voice-retry{background:#334155;color:#fff;margin:0;padding:5px 5px;font-size:10px;border:1px solid #64748b}
 
-.host-tools-grid{display:grid;grid-template-columns:1fr 1fr;gap:4px}
-.host-tools-grid button{margin:0;padding:7px 5px;font-size:11px}
+.host-group{display:flex;flex-direction:column;gap:3px}
+.btn-gold{background:#facc15;color:#171717;margin:0;padding:6px 5px;font-size:11px}
+.btn-teal{background:#0f766e;color:#fff;margin:0;padding:6px 5px;font-size:11px;border:1px solid #2dd4bf}
+.btn-amber{background:#d97706;color:#fff;margin:0;padding:6px 5px;font-size:11px}
+.btn-consult{background:#3f3f26;color:#fde68a;margin:0;padding:6px 5px;font-size:11px;border:1px solid #d9ad53}
+.btn-leave{background:#991b1b;color:#fff;margin:0;padding:6px 5px;font-size:11px;border:1px solid #f87171}
 
-.box{
-  background:#092118;
-  border:1px solid #398b70;
-  border-radius:10px;
-  padding:6px;
-  margin:0;
-}
-.turn-banner{
-  background:#164233;
-  border:1px solid #ffe08a;
-  color:#ffe08a;
-  padding:5px 6px;
-  border-radius:8px;
-  text-align:center;
-  font-weight:bold;
-  font-size:11px;
-  margin-bottom:4px;
-}
-.row-btns{display:grid;grid-template-columns:1fr 1fr;gap:4px}
-.row-btns button{margin:2px 0;padding:7px 4px;font-size:11px}
-.consult-trigger-btn{margin:2px 0;padding:7px;font-size:11px;background:#194737;color:#ffe08a;border:1px solid #d9ad53}
-.corner-actions-row{display:flex;justify-content:space-between;align-items:center;gap:4px;margin-top:4px}
-.corner-left-btn,.corner-right-btn{width:auto;flex:1;margin:0;padding:7px 5px;font-size:11px}
-.corner-left-btn{background:#194737;color:#ffe08a;border:1px solid #d9ad53}
-.corner-right-btn{background:#d9ad53;color:#171717}
-.resolve-btn{background:#f2cc70;color:#171717;font-size:11px;padding:7px 5px;margin:2px 0}
 .winner-banner-box{
   background:#2b2005;
   border:1.5px solid #f2cc70;
-  border-radius:9px;
-  padding:5px 6px;
+  border-radius:8px;
+  padding:4px 5px;
   text-align:center;
   color:#ffe08a;
-  font-size:11px;
+  font-size:10px;
   font-weight:bold;
 }
-.small{font-size:10px;color:#b9d4c8;margin:0}
-#message{font-size:11px;color:#ffe08a;line-height:1.3;min-height:14px}
+.small{font-size:9.5px;color:#b9d4c8;margin:0}
+#message{font-size:10px;color:#ffe08a;line-height:1.25;min-height:13px;overflow:hidden;text-overflow:ellipsis}
 
-/* عمود الطاولة والأوراق (اليسار في RTL) */
+/* عمود الطاولة + الشريط السفلي (اليسار في RTL) */
 .board-col{
   display:grid;
   grid-template-rows:1fr auto;
-  gap:6px;
+  gap:5px;
   height:100%;
   overflow:hidden;
   position:relative;
@@ -165,11 +136,11 @@ button:disabled{opacity:.45;cursor:not-allowed}
 }
 .hex-wood{
   position:relative;
-  width:min(82%, 440px);
-  height:min(88%, 275px);
+  width:74%;
+  height:78%;
   background:linear-gradient(135deg,#6d472c 0%,#4e301b 50%,#3b2211 100%);
-  clip-path:polygon(16% 0%, 84% 0%, 100% 50%, 84% 100%, 16% 100%, 0% 50%);
-  box-shadow:0 10px 24px rgba(0,0,0,.6);
+  clip-path:polygon(14% 0%, 86% 0%, 100% 50%, 86% 100%, 14% 100%, 0% 50%);
+  box-shadow:0 8px 20px rgba(0,0,0,.6);
   display:flex;
   align-items:center;
   justify-content:center;
@@ -178,90 +149,65 @@ button:disabled{opacity:.45;cursor:not-allowed}
   width:92%;
   height:86%;
   background:radial-gradient(circle at center,#1d694e 0%,#104734 75%,#0a3023 100%);
-  clip-path:polygon(16% 0%, 84% 0%, 100% 50%, 84% 100%, 16% 100%, 0% 50%);
+  clip-path:polygon(14% 0%, 86% 0%, 100% 50%, 86% 100%, 14% 100%, 0% 50%);
   display:flex;
   align-items:center;
   justify-content:center;
-  padding:8px;
+  padding:6px;
 }
 .table-center-board{
-  background:rgba(7,28,20,.92);
+  background:rgba(7,28,20,.94);
   border:1.5px solid #d9ad53;
-  border-radius:12px;
-  padding:6px 10px;
+  border-radius:10px;
+  padding:5px 8px;
   text-align:center;
-  width:min(68%, 210px);
-  box-shadow:0 0 12px rgba(0,0,0,.5);
+  width:min(76%, 200px);
+  box-shadow:0 0 10px rgba(0,0,0,.5);
   z-index:2;
 }
-.table-center-title{color:#f2cc70;font-weight:bold;font-size:12px;margin-bottom:2px}
-.table-center-status{font-size:10px;color:#e6f5ee;line-height:1.4}
+.table-center-title{color:#f2cc70;font-weight:bold;font-size:11px;margin-bottom:2px}
+.table-center-status{font-size:9.5px;color:#e6f5ee;line-height:1.35}
 
+/* بطاقات اللاعبين مدمجة وموزعة بدون أي تداخل */
 .seat-node{
   position:absolute;
-  width:116px;
+  width:108px;
   background:#0d2b21;
-  border:2px solid #d9ad53;
-  border-radius:10px;
-  padding:4px 5px;
+  border:1.5px solid #d9ad53;
+  border-radius:9px;
+  padding:3px 4px;
   text-align:center;
   z-index:5;
   box-shadow:0 3px 8px rgba(0,0,0,.55);
   transition:all .2s ease;
 }
-.seat-node.team-1{
-  background:linear-gradient(180deg,#473614 0%,#261c09 100%);
-  border-color:#f2cc70;
-}
-.seat-node.team-2{
-  background:linear-gradient(180deg,#123952 0%,#091f2e 100%);
-  border-color:#4fc3f7;
-}
-.seat-node.holder-glow{
-  border-color:#ffe08a !important;
-  box-shadow:0 0 12px rgba(242,204,112,.85);
-}
-.seat-node.active-turn{
-  box-shadow:0 0 14px #ffe08a, 0 0 5px #fff;
-  transform:scale(1.04);
-  z-index:8;
-}
-.seat-node.last-chance{
-  background:linear-gradient(180deg,#5c1414 0%,#2e0808 100%) !important;
-  border-color:#ff4d4d !important;
-  box-shadow:0 0 12px rgba(255,77,77,.75);
-}
+.seat-node.team-1{background:linear-gradient(180deg,#473614 0%,#261c09 100%);border-color:#f2cc70}
+.seat-node.team-2{background:linear-gradient(180deg,#123952 0%,#091f2e 100%);border-color:#4fc3f7}
+.seat-node.holder-glow{border-color:#ffe08a!important;box-shadow:0 0 10px rgba(242,204,112,.85)}
+.seat-node.active-turn{box-shadow:0 0 12px #ffe08a,0 0 4px #fff;z-index:8}
+.seat-node.last-chance{background:linear-gradient(180deg,#5c1414 0%,#2e0808 100%)!important;border-color:#ff4d4d!important}
 .seat-node.eliminated{opacity:.45;filter:grayscale(85%)}
 
-/* توزيع المقاعد الـ 6 بالوضع الأفقي */
-.pos-1{top:2px; left:50%; transform:translateX(-50%)}
-.pos-1.active-turn{transform:translateX(-50%) scale(1.04)}
-.pos-2{top:18%; right:2px}
-.pos-3{bottom:18%; right:2px}
-.pos-4{bottom:2px; left:50%; transform:translateX(-50%)}
-.pos-4.active-turn{transform:translateX(-50%) scale(1.04)}
-.pos-5{bottom:18%; left:2px}
-.pos-6{top:18%; left:2px}
+/* توزيع دقيق يترك مسافة واضحة بين كل مقعد والآخر وبين وسط الطاولة */
+.pos-1{top:0; left:50%; transform:translateX(-50%)}
+.pos-2{top:10%; right:2px}
+.pos-3{bottom:10%; right:2px}
+.pos-4{bottom:0; left:50%; transform:translateX(-50%)}
+.pos-5{bottom:10%; left:2px}
+.pos-6{top:10%; left:2px}
 
-.crown-badge{font-size:12px;line-height:1}
-.seat-badge-top{
-  font-size:8.5px;
-  font-weight:bold;
-  padding:1px 5px;
-  border-radius:999px;
-  display:inline-block;
-  margin-bottom:1px;
-}
+.crown-badge{font-size:10px;line-height:1;display:inline;margin-left:2px}
+.seat-badge-top{font-size:7.5px;font-weight:bold;padding:1px 4px;border-radius:999px;display:inline-block;margin-bottom:1px}
 .team-1 .seat-badge-top{background:#f2cc70;color:#1a1304}
 .team-2 .seat-badge-top{background:#4fc3f7;color:#041824}
-.seat-title{font-size:10.5px;font-weight:bold;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.seat-pts{font-size:9.5px;color:#ffe08a;font-weight:bold}
+.seat-title{font-size:9.5px;font-weight:bold;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.seat-pts{font-size:8.5px;color:#ffe08a;font-weight:bold}
 .seat-bid{
   display:inline-block;
-  margin-top:2px;
-  padding:1px 5px;
+  margin-top:1px;
+  padding:1px 4px;
   border-radius:999px;
-  font-size:8.5px;
+  font-size:7.5px;
   font-weight:bold;
   background:rgba(16,185,129,.22);
   color:#a7f3d0;
@@ -269,92 +215,92 @@ button:disabled{opacity:.45;cursor:not-allowed}
 }
 .seat-bid.holder-pill{background:#f2cc70;color:#171717;border-color:#ffe08a}
 .seat-flags{margin-top:1px;display:flex;justify-content:center;gap:2px;flex-wrap:wrap}
-.flag-pill{font-size:8px;font-weight:bold;padding:1px 4px;border-radius:3px}
+.flag-pill{font-size:7px;font-weight:bold;padding:1px 4px;border-radius:3px}
 .flag-challenge{background:#e53935;color:#fff}
 .flag-pass{background:#546e7a;color:#fff}
 .flag-warn{background:#ff1744;color:#fff}
 
-/* شريط الأوراق الأربعة أسفل الطاولة */
-.cards-tray{
+/* الشريط السفلي: الأوراق مصغّرة أقصى اليسار + المزايدة جنبها باتجاه اليمين */
+.bottom-strip{
   background:#092118;
-  border:1px solid #d9ad53;
-  border-radius:12px;
-  padding:5px 8px;
-}
-.cards-tray-title{
-  display:flex;
-  justify-content:space-between;
+  border:1.5px solid #d9ad53;
+  border-radius:10px;
+  padding:4px 6px;
+  display:grid;
+  grid-template-columns:1fr auto;
+  gap:8px;
   align-items:center;
-  font-size:11px;
-  color:#f2cc70;
-  margin-bottom:3px;
 }
-.cards-row{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:0}
+.bid-controls-inline{
+  display:flex;
+  flex-direction:column;
+  gap:3px;
+  min-width:215px;
+}
+.turn-banner-mini{
+  background:#164233;
+  border:1px solid #ffe08a;
+  color:#ffe08a;
+  padding:2px 5px;
+  border-radius:6px;
+  text-align:center;
+  font-weight:bold;
+  font-size:9.5px;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+.bid-row{display:flex;gap:4px;align-items:center}
+.bid-row input{flex:1;margin:0;padding:6px;font-size:11px;min-width:85px}
+.btn-raise{background:#facc15;color:#171717;margin:0;padding:6px 8px;font-size:11px;width:auto;white-space:nowrap}
+.btn-pass{background:#dc2626;color:#fff;margin:0;padding:6px 8px;font-size:11px;width:auto;white-space:nowrap}
+.btn-short{background:#0f766e;color:#fff;margin:0;padding:6px 8px;font-size:10.5px;width:auto;white-space:nowrap;border:1px solid #2dd4bf}
+.btn-equal{background:#ca8a04;color:#fff;margin:0;padding:6px 8px;font-size:10px;width:auto;white-space:nowrap}
+
+.cards-row{display:grid;grid-template-columns:repeat(4,46px);gap:4px;margin:0;justify-content:end}
 .card-item{
   background:#f8fafc;
   color:#111827;
-  border:2px solid #d9ad53;
-  border-radius:9px;
-  padding:4px 5px;
-  min-height:70px;
+  border:1.5px solid #d9ad53;
+  border-radius:7px;
+  padding:2px 3px;
+  height:60px;
   display:flex;
   flex-direction:column;
   justify-content:space-between;
-  box-shadow:0 2px 6px rgba(0,0,0,.35);
+  box-shadow:0 2px 4px rgba(0,0,0,.35);
 }
-.card-head{display:flex;justify-content:space-between;align-items:center;font-weight:bold;font-size:10px}
-.card-mid{
-  text-align:center;
-  font-size:14px;
-  font-weight:bold;
-  display:flex;
-  align-items:center;
-  justify-content:center;
-  min-height:30px;
-}
-.card-foot{text-align:center;font-size:8.5px;color:#4b5563;font-weight:bold}
+.card-head{display:flex;justify-content:space-between;align-items:center;font-weight:bold;font-size:8px}
+.card-mid{text-align:center;font-size:12px;font-weight:bold;display:flex;align-items:center;justify-content:center}
+.card-foot{text-align:center;font-size:6.5px;color:#4b5563;font-weight:bold}
 .suit-red{color:#b91c1c}
 .suit-black{color:#111827}
-.ten-pips{display:grid;grid-template-columns:repeat(3,1fr);gap:0 2px;font-size:7.5px;line-height:1}
+.ten-pips{display:grid;grid-template-columns:repeat(3,1fr);gap:0 1px;font-size:6px;line-height:1}
 
-/* نوافذ عائمة فوق الطاولة حتى لا تتمدد الصفحة */
+/* نوافذ عائمة فوق الطاولة */
 .overlay-box{
   position:absolute;
   top:50%;
   left:50%;
   transform:translate(-50%,-50%);
-  width:min(92%, 390px);
+  width:min(90%, 380px);
   max-height:86%;
   overflow-y:auto;
   background:rgba(9,33,24,.97);
   border:2px solid #f2cc70;
-  border-radius:14px;
-  padding:10px;
+  border-radius:12px;
+  padding:9px;
   z-index:30;
   box-shadow:0 12px 32px rgba(0,0,0,.78);
 }
-.overlay-head{
-  display:flex;
-  justify-content:space-between;
-  align-items:center;
-  gap:8px;
-  margin-bottom:6px;
-}
-.overlay-head h4{margin:0;color:#f2cc70;font-size:13px}
-.close-overlay-btn{width:auto;margin:0;padding:4px 9px;font-size:11px}
-
-.reveal-card{background:#082017;border:1px solid #398b70;border-radius:8px;padding:6px;margin:4px 0;font-size:11.5px}
+.overlay-head{display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:5px}
+.overlay-head h4{margin:0;color:#f2cc70;font-size:12px}
+.close-overlay-btn{width:auto;margin:0;padding:3px 8px;font-size:10px}
+.reveal-card{background:#082017;border:1px solid #398b70;border-radius:7px;padding:5px;margin:3px 0;font-size:11px}
 .reveal-card.top-winner{border:2px solid #ffe08a;background:#183d2e}
-.gift-row{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:5px 0;background:#082218;padding:6px;border-radius:8px;border:1px solid #2b6e56}
-.gift-row span{flex:1;font-size:11.5px}
-.gift-row input{width:90px;margin:0;padding:6px;font-size:12px}
-
-/* شاشات العرض الضيقة جداً (الوضع الطولي احتياطاً) */
-@media (max-width:600px){
-  .game-shell{grid-template-columns:1fr;grid-template-rows:auto 1fr;overflow-y:auto;height:100dvh}
-  .control-col{height:auto;overflow:visible}
-  .board-col{height:auto;min-height:460px}
-}
+.gift-row{display:flex;align-items:center;justify-content:space-between;gap:5px;margin:4px 0;background:#082218;padding:5px;border-radius:7px;border:1px solid #2b6e56}
+.gift-row span{flex:1;font-size:11px}
+.gift-row input{width:80px;margin:0;padding:5px;font-size:11px}
 </style>
 </head>
 <body>
@@ -379,75 +325,39 @@ button:disabled{opacity:.45;cursor:not-allowed}
 </div>
 
 <div class="game-shell hidden" id="gamePanel">
-  <!-- عمود التحكم والمزايدة وأدوات المضيف (اليمين) -->
+  <!-- عمود التحكم (اليمين) — ثابت وملوّن بدون أي تمرير -->
   <div class="control-col">
     <div class="top-bar">
-      <h3 id="roomTitle">الغرفة</h3>
+      <h3 id="roomTitle">مداقش خالد</h3>
       <span class="room-code-pill">الرمز: <strong id="code" style="color:#f2cc70"></strong></span>
     </div>
 
-    <div class="voice-bar">
+    <div class="voice-group">
       <div class="small" id="micStatusText">🎙️ بانتظار تشغيل الصوت</div>
-      <div class="voice-btns">
-        <button id="micToggleBtn" class="secondary mini-btn" onclick="toggleLiveMic()">تشغيل المايك 🎤</button>
-        <button class="secondary mini-btn" onclick="enableSpeakerPlayback()">السماع 🔊</button>
-        <button class="secondary mini-btn" onclick="reconnectVoiceNow()">إعادة الربط 🔄</button>
-      </div>
+      <button id="micToggleBtn" class="btn-voice-mic" onclick="toggleLiveMic()">تشغيل المايك 🎤</button>
+      <button class="btn-voice-spk" onclick="enableSpeakerPlayback()">السماع 🔊</button>
+      <button class="btn-voice-retry" onclick="reconnectVoiceNow()">إعادة الربط 🔄</button>
     </div>
 
-    <p id="roomStatus" class="small">بانتظار اللاعبين...</p>
-    <div id="winnerBanner" class="winner-banner-box hidden"></div>
-
-    <div class="host-tools-grid">
-      <button id="addBotBtn" class="secondary hidden" onclick="addBotPlayer()">إضافة كمبيوتر 🤖</button>
-      <button id="startGameBtn" class="hidden" onclick="startGame()">بدء اللعبة ♠️</button>
-      <button id="resolveRoundBtn" class="resolve-btn hidden" onclick="autoResolveRound()">🃏 كشف وحسم الجولة</button>
-      <button id="nextRoundBtn" class="corner-right-btn hidden" onclick="nextRound()">الجولة التالية ⏭️</button>
+    <div class="host-group">
+      <p id="roomStatus" class="small">بانتظار اللاعبين...</p>
+      <div id="winnerBanner" class="winner-banner-box hidden"></div>
+      <button id="resolveRoundBtn" class="btn-gold hidden" onclick="autoResolveRound()">🃏 كشف وحسم الجولة</button>
+      <button id="nextRoundBtn" class="btn-gold hidden" onclick="nextRound()">الجولة التالية ⏭️</button>
+      <button id="addBotBtn" class="btn-teal hidden" onclick="addBotPlayer()">إضافة بوت 🤖</button>
+      <button id="startGameBtn" class="btn-gold hidden" onclick="startGame()">بدء اللعبة ♠️</button>
     </div>
 
-    <div id="playerBidControls" class="box hidden">
-      <div id="turnBanner" class="turn-banner">بانتظار تحديد الدور...</div>
-      <input id="myBidInput" type="number" min="5" step="5" placeholder="سومة من مضاعفات 5">
-      <div class="row-btns">
-        <button id="raiseBidBtn" onclick="submitBid()">رفع السوق ⬆️</button>
-        <button id="passBidBtn" class="secondary" onclick="passBid()">انسحاب 🏳️</button>
-      </div>
-      <button id="equalMarketBtn" class="secondary hidden" onclick="takeEqualMarket()">مسك السوق بنفس الرصيد 👑</button>
-      <button id="shortMarketBtn" class="secondary hidden" onclick="enterShortMarket()">دخول بسوقي 💰</button>
-
-      <button id="openConsultBtn" class="consult-trigger-btn hidden" onclick="toggleConsultPanel()">مشاورة الزملاء 🤝</button>
-
-      <div id="holderConsultBox" class="box hidden" style="margin-top:4px">
-        <b style="font-size:11px">مشاورة زملاء الفريق للمداقشة:</b>
-        <p class="small" id="consultStatusText">أنت ماسك السوق — اختر هل تشاور زملاءك في فريقك أم لا.</p>
-        <div class="row-btns">
-          <button id="enableConsultBtn" onclick="setConsultTeammates(true)">شاور زملائي ✓</button>
-          <button id="disableConsultBtn" class="secondary" onclick="setConsultTeammates(false)">بدون مشاورة ✕</button>
-        </div>
-      </div>
-
-      <div id="teammateConsultReplyBox" class="box hidden" style="margin-top:4px">
-        <b style="font-size:11px">ماسك السوق يشاورك: تبغى تداقش؟</b>
-        <p class="small" style="color:#ffd54f">الافتراضي «لا أداقش» إلا إذا ضغطت «نعم، أداقش»</p>
-        <div class="row-btns">
-          <button id="replyYesBtn" onclick="replyConsultChallenge(true)">نعم، أداقش 🔥</button>
-          <button id="replyNoBtn" class="secondary" onclick="replyConsultChallenge(false)">لا أداقش ✕</button>
-        </div>
-      </div>
-
-      <button id="toggleChallengeBtn" class="secondary hidden" onclick="toggleChallenge()">إعلان مداقشة 🔥</button>
-
-      <div class="corner-actions-row">
-        <button id="giftShortcutBtn" class="corner-left-btn hidden" onclick="focusGiftBox()">توزيع النقاط 🎁</button>
-        <span id="leftCornerSpacer"></span>
-      </div>
+    <div class="host-group" style="margin-top:auto">
+      <button id="giftShortcutBtn" class="btn-amber hidden" onclick="focusGiftBox()">توزيع النقاط 🎁</button>
+      <button id="openConsultBtn" class="btn-consult hidden" onclick="toggleConsultPanel()">مشاورة الزملاء 🤝</button>
+      <button id="toggleChallengeBtn" class="btn-pass hidden" onclick="toggleChallenge()">إعلان مداقشة 🔥</button>
+      <div id="message"></div>
+      <button class="btn-leave" onclick="leaveRoom()">مغادرة الطاولة 🚪</button>
     </div>
-
-    <div id="message"></div>
-    <button class="secondary" style="margin-top:auto;padding:7px;font-size:11px" onclick="leaveRoom()">مغادرة الطاولة</button>
   </div>
 
-  <!-- عمود الطاولة السداسية والأوراق الأربعة (اليسار) -->
+  <!-- عمود الطاولة والأوراق + المزايدة (اليسار) -->
   <div class="board-col">
     <div class="hex-stage">
       <div class="hex-wood">
@@ -460,6 +370,31 @@ button:disabled{opacity:.45;cursor:not-allowed}
       </div>
       <div id="players"></div>
 
+      <!-- نافذة عائمة لمشاورة الزملاء -->
+      <div id="holderConsultBox" class="overlay-box hidden">
+        <div class="overlay-head">
+          <h4>مشاورة زملاء الفريق للمداقشة</h4>
+          <button class="secondary close-overlay-btn" onclick="hide('holderConsultBox')">إغلاق ✕</button>
+        </div>
+        <p class="small" id="consultStatusText" style="margin-bottom:6px">أنت ماسك السوق — اختر هل تشاور زملاءك في فريقك أم لا.</p>
+        <div class="bid-row">
+          <button id="enableConsultBtn" class="btn-gold" style="flex:1" onclick="setConsultTeammates(true)">شاور زملائي ✓</button>
+          <button id="disableConsultBtn" class="btn-pass" style="flex:1" onclick="setConsultTeammates(false)">بدون مشاورة ✕</button>
+        </div>
+      </div>
+
+      <!-- نافذة عائمة لرد الزميل على المشاورة -->
+      <div id="teammateConsultReplyBox" class="overlay-box hidden">
+        <div class="overlay-head">
+          <h4>ماسك السوق يشاورك: تبغى تداقش؟</h4>
+        </div>
+        <p class="small" style="color:#ffd54f;margin-bottom:6px">الافتراضي «لا أداقش» إلا إذا ضغطت «نعم، أداقش»</p>
+        <div class="bid-row">
+          <button id="replyYesBtn" class="btn-gold" style="flex:1" onclick="replyConsultChallenge(true)">نعم، أداقش 🔥</button>
+          <button id="replyNoBtn" class="btn-pass" style="flex:1" onclick="replyConsultChallenge(false)">لا أداقش ✕</button>
+        </div>
+      </div>
+
       <!-- نافذة عائمة لتوزيع النقاط -->
       <div id="teammateGiftBox" class="overlay-box hidden">
         <div class="overlay-head">
@@ -468,27 +403,36 @@ button:disabled{opacity:.45;cursor:not-allowed}
         </div>
         <p class="small" id="giftPoolInfo" style="margin-bottom:6px">أنت ماسك السوق وفزت بالجولة — وزّع نقاطك على زملائك الداخلين السوق غير المداقشين.</p>
         <div id="giftTargetsContainer"></div>
-        <button id="sendGiftsBtn" onclick="distributeTeammateGifts()">إرسال التوزيع واعتماد النقاط 🎁</button>
+        <button id="sendGiftsBtn" class="btn-amber" onclick="distributeTeammateGifts()">إرسال التوزيع واعتماد النقاط 🎁</button>
       </div>
 
-      <!-- نافذة عائمة لكشف أوراق المداقشين وحساب الفائز -->
+      <!-- نافذة عائمة لكشف أوراق المداقشين -->
       <div id="showdownRevealBox" class="overlay-box hidden">
         <div class="overlay-head">
           <h4>كشف أوراق المداقشين وحساب الفائز</h4>
           <button class="secondary close-overlay-btn" onclick="hide('showdownRevealBox')">إغلاق ✕</button>
         </div>
         <p class="small" id="showdownSummary" style="margin-bottom:6px">تُكشف أوراق ماسك السوق والمداقشين فقط لمعرفة الفائز.</p>
-        <button onclick="revealAllHandsAndComputeWinner()">كشف الأوراق وحساب الفائز 🃏</button>
+        <button class="btn-gold" onclick="revealAllHandsAndComputeWinner()">كشف الأوراق وحساب الفائز 🃏</button>
         <div id="revealedHandsList"></div>
       </div>
     </div>
 
-    <div class="cards-tray">
-      <div class="cards-tray-title">
-        <span>أوراقك الخاصة</span>
-        <span class="small">مداقش خالد</span>
+    <!-- الشريط السفلي: المزايدة جهة اليمين والأوراق مصغّرة أقصى اليسار -->
+    <div class="bottom-strip">
+      <div id="playerBidControls" class="bid-controls-inline hidden">
+        <div id="turnBanner" class="turn-banner-mini">بانتظار تحديد الدور...</div>
+        <div class="bid-row">
+          <button id="raiseBidBtn" class="btn-raise" onclick="submitBid()">رفع السوق ⬆️</button>
+          <input id="myBidInput" type="number" min="5" step="5" placeholder="مضاعفات 5">
+        </div>
+        <div class="bid-row">
+          <button id="passBidBtn" class="btn-pass" onclick="passBid()">انسحاب 🏳️</button>
+          <button id="shortMarketBtn" class="btn-short hidden" onclick="enterShortMarket()">دخول بسوقي 💰</button>
+          <button id="equalMarketBtn" class="btn-equal hidden" onclick="takeEqualMarket()">مسك السوق 👑</button>
+        </div>
       </div>
-      <div id="cards" class="cards-row">بانتظار بدء اللعب</div>
+      <div id="cards" class="cards-row">بانتظار اللعب</div>
     </div>
   </div>
 </div>
@@ -528,18 +472,16 @@ function updateMicUI(){
   if(!btn || !txt) return;
   if(micActive){
     btn.textContent = "كتم المايك 🔇";
-    btn.classList.remove("secondary");
     btn.classList.add("mic-live");
   } else {
     btn.textContent = "تشغيل المايك 🎤";
-    btn.classList.add("secondary");
     btn.classList.remove("mic-live");
   }
   const connectedCount = Array.from(peerConnections.values()).filter(
     pc => pc.connectionState === "connected" || pc.iceConnectionState === "connected"
   ).length;
   const audioCount = remoteAudios.size;
-  txt.textContent = `${voiceStatusLabel} • متصل: ${connectedCount} • صوت قادم: ${audioCount}`;
+  txt.textContent = `${voiceStatusLabel} • متصل: ${connectedCount} • صوت: ${audioCount}`;
 }
 
 async function enableSpeakerPlayback(){
@@ -554,14 +496,14 @@ async function enableSpeakerPlayback(){
     } catch(_) {}
   }
   await connectVoicePeers();
-  voiceStatusLabel = played > 0 ? "السماع مفعّل ومشغّل" : "السماع مفعّل بانتظار صوت اللاعبين";
+  voiceStatusLabel = played > 0 ? "السماع مفعّل" : "السماع بانتظار صوت";
   updateMicUI();
-  say(played > 0 ? `تم تفعيل وتشغيل السماع (${played} مسار صوتي).` : "تم تفعيل السماع — تأكد أن الطرف الآخر فتح المايك.");
+  say(played > 0 ? `تم تفعيل السماع (${played}).` : "تم تفعيل السماع — تأكد أن الطرف الآخر فتح المايك.");
 }
 
 async function ensureLocalMic(){
   if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
-    say("المتصفح على هذا الجهاز لا يدعم تشغيل الميكروفون مباشرة");
+    say("المتصفح لا يدعم تشغيل الميكروفون مباشرة");
     return false;
   }
   if(!localMicStream){
@@ -578,11 +520,7 @@ async function ensureLocalMic(){
       try {
         const offer = await pc.createOffer();
         await pc.setLocalDescription(offer);
-        roomChannel?.send({
-          type: "broadcast",
-          event: "webrtc-offer",
-          payload: { from: user.id, to: peerId, offer }
-        });
+        roomChannel?.send({ type: "broadcast", event: "webrtc-offer", payload: { from: user.id, to: peerId, offer } });
       } catch(_) {}
     }
   }
@@ -595,15 +533,15 @@ function getOrCreatePeer(remoteUserId, initiator){
 
   const pc = new RTCPeerConnection(rtcConfig);
   peerConnections.set(remoteUserId, pc);
-  voiceStatusLabel = "جاري ربط القناة الصوتية";
+  voiceStatusLabel = "جاري ربط الصوت";
 
   if(localMicStream){
     localMicStream.getTracks().forEach(track => pc.addTrack(track, localMicStream));
   }
 
   pc.onconnectionstatechange = () => {
-    if(pc.connectionState === "connected") voiceStatusLabel = "الصوت متصل ومباشر";
-    else if(pc.connectionState === "failed") voiceStatusLabel = "تعذر الاتصال — اضغط إعادة الربط";
+    if(pc.connectionState === "connected") voiceStatusLabel = "الصوت متصل";
+    else if(pc.connectionState === "failed") voiceStatusLabel = "تعذر الاتصال";
     updateMicUI();
   };
 
@@ -623,17 +561,13 @@ function getOrCreatePeer(remoteUserId, initiator){
     audioEl.muted = false;
     audioEl.volume = 1.0;
     audioEl.play().catch(() => {});
-    voiceStatusLabel = "تم استقبال الصوت بنجاح";
+    voiceStatusLabel = "تم استقبال الصوت";
     updateMicUI();
   };
 
   pc.onicecandidate = event => {
     if(event.candidate && roomChannel){
-      roomChannel.send({
-        type: "broadcast",
-        event: "webrtc-ice",
-        payload: { from: user.id, to: remoteUserId, candidate: event.candidate }
-      });
+      roomChannel.send({ type: "broadcast", event: "webrtc-ice", payload: { from: user.id, to: remoteUserId, candidate: event.candidate } });
     }
   };
 
@@ -642,15 +576,10 @@ function getOrCreatePeer(remoteUserId, initiator){
       try {
         const offer = await pc.createOffer();
         await pc.setLocalDescription(offer);
-        roomChannel?.send({
-          type: "broadcast",
-          event: "webrtc-offer",
-          payload: { from: user.id, to: remoteUserId, offer }
-        });
+        roomChannel?.send({ type: "broadcast", event: "webrtc-offer", payload: { from: user.id, to: remoteUserId, offer } });
       } catch(_) {}
     };
   }
-
   return pc;
 }
 
@@ -671,11 +600,7 @@ async function handleIncomingOffer(fromId, offer){
     await flushPendingIce(fromId, pc);
     const answer = await pc.createAnswer();
     await pc.setLocalDescription(answer);
-    roomChannel?.send({
-      type: "broadcast",
-      event: "webrtc-answer",
-      payload: { from: user.id, to: fromId, answer }
-    });
+    roomChannel?.send({ type: "broadcast", event: "webrtc-answer", payload: { from: user.id, to: fromId, answer } });
   } catch(_) {
     pendingOffers.set(fromId, offer);
   }
@@ -687,7 +612,7 @@ async function connectVoicePeers(){
     p => String(p.user_id || "") && String(p.user_id) !== String(user.id) && !isBotPlayer(p)
   );
   if(!humanPeers.length){
-    voiceStatusLabel = "بانتظار دخول لاعب ثاني للغرفة";
+    voiceStatusLabel = "بانتظار لاعب ثاني";
     updateMicUI();
     return;
   }
@@ -699,11 +624,7 @@ async function connectVoicePeers(){
       try {
         const offer = await pc.createOffer({ offerToReceiveAudio: true });
         await pc.setLocalDescription(offer);
-        roomChannel?.send({
-          type: "broadcast",
-          event: "webrtc-offer",
-          payload: { from: user.id, to: peerId, offer }
-        });
+        roomChannel?.send({ type: "broadcast", event: "webrtc-offer", payload: { from: user.id, to: peerId, offer } });
       } catch(_) {}
     }
     if(pendingOffers.has(peerId)){
@@ -716,95 +637,60 @@ async function connectVoicePeers(){
 }
 
 function startVoiceRetryLoop(){
-  if(voiceRetryTimer){
-    clearInterval(voiceRetryTimer);
-    voiceRetryTimer = null;
-  }
+  if(voiceRetryTimer){ clearInterval(voiceRetryTimer); voiceRetryTimer = null; }
   voiceRetryTimer = setInterval(async () => {
     if(!room || !user || !roomChannel) return;
     const hasUnconnected = Array.from(peerConnections.values()).some(
       pc => pc.connectionState !== "connected" && pc.iceConnectionState !== "connected"
     );
-    if(hasUnconnected || peerConnections.size === 0){
-      await connectVoicePeers();
-    }
+    if(hasUnconnected || peerConnections.size === 0) await connectVoicePeers();
   }, 3000);
 }
 
 async function reconnectVoiceNow(){
   if(!room || !user) return say("ادخل الغرفة أولاً");
-  for(const pc of peerConnections.values()){
-    try { pc.close(); } catch(_) {}
-  }
-  peerConnections.clear();
-  pendingOffers.clear();
-  pendingIce.clear();
+  for(const pc of peerConnections.values()){ try { pc.close(); } catch(_) {} }
+  peerConnections.clear(); pendingOffers.clear(); pendingIce.clear();
   voiceStatusLabel = "جاري إعادة الربط";
   await connectVoicePeers();
-  roomChannel?.send({
-    type: "broadcast",
-    event: "webrtc-hello",
-    payload: { from: user.id }
-  });
-  say("تمت إعادة ربط الصوت المباشر.");
+  roomChannel?.send({ type: "broadcast", event: "webrtc-hello", payload: { from: user.id } });
+  say("تمت إعادة ربط الصوت.");
 }
 
 async function toggleLiveMic(){
-  if(!room || !user) return say("ادخل الغرفة أولاً لتشغيل المايك");
+  if(!room || !user) return say("ادخل الغرفة أولاً");
   try {
     speakerEnabled = true;
     const ok = await ensureLocalMic();
     if(!ok) return;
-
     micActive = !micActive;
-    localMicStream.getAudioTracks().forEach(track => {
-      track.enabled = micActive;
-    });
-
+    localMicStream.getAudioTracks().forEach(track => { track.enabled = micActive; });
     for(const pc of peerConnections.values()){
       pc.getSenders().forEach(sender => {
-        if(sender.track && sender.track.kind === "audio"){
-          sender.track.enabled = micActive;
-        }
+        if(sender.track && sender.track.kind === "audio") sender.track.enabled = micActive;
       });
     }
-
     await connectVoicePeers();
     for(const audioEl of remoteAudios.values()){
-      audioEl.muted = false;
-      audioEl.volume = 1.0;
-      audioEl.play().catch(() => {});
+      audioEl.muted = false; audioEl.volume = 1.0; audioEl.play().catch(() => {});
     }
-    voiceStatusLabel = micActive ? "المايك شغال الآن" : "المايك مكتوم";
+    voiceStatusLabel = micActive ? "المايك شغال" : "المايك مكتوم";
     updateMicUI();
-    say(micActive ? "المايك شغال الآن — تكلم مباشرة مع اللاعبين." : "تم كتم المايك.");
   } catch(err){
     micActive = false;
-    voiceStatusLabel = "تعذر الوصول للميكروفون";
+    voiceStatusLabel = "تعذر المايك";
     updateMicUI();
-    say("تعذر تشغيل المايك: تأكد من السماح بالمايكروفون من إعدادات المتصفح.");
+    say("تأكد من السماح بالمايكروفون من المتصفح.");
   }
 }
 
 function cleanupVoiceConnection(){
-  if(voiceRetryTimer){
-    clearInterval(voiceRetryTimer);
-    voiceRetryTimer = null;
-  }
+  if(voiceRetryTimer){ clearInterval(voiceRetryTimer); voiceRetryTimer = null; }
   micActive = false;
-  if(localMicStream){
-    localMicStream.getTracks().forEach(t => t.stop());
-    localMicStream = null;
-  }
-  for(const pc of peerConnections.values()){
-    try { pc.close(); } catch(_) {}
-  }
-  peerConnections.clear();
-  pendingOffers.clear();
-  pendingIce.clear();
-  for(const audioEl of remoteAudios.values()){
-    try { audioEl.remove(); } catch(_) {}
-  }
+  if(localMicStream){ localMicStream.getTracks().forEach(t => t.stop()); localMicStream = null; }
+  for(const pc of peerConnections.values()){ try { pc.close(); } catch(_) {} }
+  peerConnections.clear(); pendingOffers.clear(); pendingIce.clear();
+  for(const audioEl of remoteAudios.values()){ try { audioEl.remove(); } catch(_) {} }
   remoteAudios.clear();
   voiceStatusLabel = "بانتظار تشغيل الصوت";
   updateMicUI();
@@ -814,20 +700,12 @@ const $ = id => document.getElementById(id);
 function show(id){ $(id).classList.remove("hidden"); }
 function hide(id){ $(id).classList.add("hidden"); }
 function say(t){ $("message").textContent = t; }
-
-function toggleConsultPanel(){
-  $("holderConsultBox").classList.toggle("hidden");
-}
-
+function toggleConsultPanel(){ $("holderConsultBox").classList.toggle("hidden"); }
 function focusGiftBox(){
   if($("giftShortcutBtn").classList.contains("hidden")) return;
-  hide("showdownRevealBox");
-  show("teammateGiftBox");
+  hide("showdownRevealBox"); show("teammateGiftBox");
 }
-
-function getAlternatingTeamBySeat(seatNum){
-  return (Number(seatNum) % 2 === 1) ? 1 : 2;
-}
+function getAlternatingTeamBySeat(seatNum){ return (Number(seatNum) % 2 === 1) ? 1 : 2; }
 
 function cardStrengthValue(cardStr){
   const t = String(cardStr || "").toLowerCase().trim();
@@ -848,70 +726,23 @@ function cardStrengthValue(cardStr){
 }
 
 function evaluateHandPattern(hand){
-  if(!Array.isArray(hand) || !hand.length){
-    return { score: 0, orderKey: "", label: "لا توجد أوراق", bestCard: "لا توجد أوراق" };
-  }
-
-  const ranksSortedDesc = hand
-    .map(c => cardStrengthValue(c))
-    .sort((a, b) => b - a);
-
+  if(!Array.isArray(hand) || !hand.length) return { score: 0, orderKey: "", label: "لا توجد أوراق", bestCard: "لا توجد أوراق" };
+  const ranksSortedDesc = hand.map(c => cardStrengthValue(c)).sort((a, b) => b - a);
   const orderKey = ranksSortedDesc.map(r => String(r).padStart(2, "0")).join("-");
-
   const counts = new Array(14).fill(0);
-  hand.forEach(c => {
-    const r = cardStrengthValue(c);
-    counts[r] = (counts[r] || 0) + 1;
-  });
-
+  hand.forEach(c => { const r = cardStrengthValue(c); counts[r] = (counts[r] || 0) + 1; });
   let quadR = 0, tripR = 0, pair1R = 0, pair2R = 0;
   for(let r = 13; r >= 1; r--){
     if(counts[r] >= 4 && quadR === 0) quadR = r;
     else if(counts[r] >= 3 && tripR === 0) tripR = r;
-    else if(counts[r] >= 2){
-      if(pair1R === 0) pair1R = r;
-      else if(pair2R === 0) pair2R = r;
-    }
+    else if(counts[r] >= 2){ if(pair1R === 0) pair1R = r; else if(pair2R === 0) pair2R = r; }
   }
-
   const topCard = hand.find(c => cardStrengthValue(c) === ranksSortedDesc[0]) || hand[0];
-
-  if(quadR > 0){
-    const qCard = hand.find(c => cardStrengthValue(c) === quadR) || topCard;
-    return {
-      score: 4 * 100000000 + quadR * 10000,
-      orderKey,
-      label: `أربع متشابهات (${qCard})`,
-      bestCard: qCard
-    };
-  }
-  if(tripR > 0){
-    const tCard = hand.find(c => cardStrengthValue(c) === tripR) || topCard;
-    return {
-      score: 3 * 100000000 + tripR * 10000 + pair1R * 400,
-      orderKey,
-      label: `ثلاث متشابهات (${tCard})`,
-      bestCard: tCard
-    };
-  }
-  if(pair1R > 0 && pair2R > 0){
-    const p1Card = hand.find(c => cardStrengthValue(c) === pair1R) || topCard;
-    const p2Card = hand.find(c => cardStrengthValue(c) === pair2R) || topCard;
-    return {
-      score: 2 * 100000000 + pair1R * 10000 + pair2R * 400,
-      orderKey,
-      label: `ثنتين ثنتين (${p1Card} + ${p2Card})`,
-      bestCard: p1Card
-    };
-  }
-
+  if(quadR > 0){ const qCard = hand.find(c => cardStrengthValue(c) === quadR) || topCard; return { score: 400000000 + quadR * 10000, orderKey, label: `أربع متشابهات (${qCard})`, bestCard: qCard }; }
+  if(tripR > 0){ const tCard = hand.find(c => cardStrengthValue(c) === tripR) || topCard; return { score: 300000000 + tripR * 10000 + pair1R * 400, orderKey, label: `ثلاث متشابهات (${tCard})`, bestCard: tCard }; }
+  if(pair1R > 0 && pair2R > 0){ const p1Card = hand.find(c => cardStrengthValue(c) === pair1R) || topCard; const p2Card = hand.find(c => cardStrengthValue(c) === pair2R) || topCard; return { score: 200000000 + pair1R * 10000 + pair2R * 400, orderKey, label: `ثنتين ثنتين (${p1Card} + ${p2Card})`, bestCard: p1Card }; }
   const pairCard = pair1R > 0 ? (hand.find(c => cardStrengthValue(c) === pair1R) || topCard) : topCard;
-  return {
-    score: 1 * 100000000 + pair1R * 10000,
-    orderKey,
-    label: pair1R > 0 ? `زوج واحد (${pairCard})` : `أعلى ورقة (${topCard})`,
-    bestCard: pair1R > 0 ? pairCard : topCard
-  };
+  return { score: 100000000 + pair1R * 10000, orderKey, label: pair1R > 0 ? `زوج واحد (${pairCard})` : `أعلى ورقة (${topCard})`, bestCard: pair1R > 0 ? pairCard : topCard };
 }
 
 function compareHandsOrderAgnostic(a, b){
@@ -927,14 +758,10 @@ window.loginGame = async function(){
   const { data, error } = await db.auth.signInAnonymously();
   if(error){ say("تعذر الدخول: " + error.message); return; }
   user = data.user;
-  hide("loginPanel");
-  show("homePanel");
-  say("");
+  hide("loginPanel"); show("homePanel"); say("");
 };
 
-function makeCode(){
-  return Math.random().toString(36).substring(2, 7).toUpperCase();
-}
+function makeCode(){ return Math.random().toString(36).substring(2, 7).toUpperCase(); }
 
 async function createRoom(){
   if(!user) return;
@@ -945,114 +772,65 @@ async function createRoom(){
     host_id: user.id,
     status: "waiting",
     game_state: {
-      round: 1,
-      started: false,
-      starter_player: 1,
-      end_player: 6,
-      current_turn: 1,
-      bidding_closed: false,
-      consult_teammates: false,
-      consult_declined: [],
-      bids: {},
-      short_bids: {},
-      market_holder_num: null,
-      passed: [],
-      challengers: [],
-      zero_hits: {},
-      was_zero_players: [],
-      round_resolved: false,
-      round_winner_player: null,
-      holder_won_round: false,
-      gifts_distributed: false
+      round: 1, started: false, starter_player: 1, end_player: 6, current_turn: 1,
+      bidding_closed: false, consult_teammates: false, consult_declined: [],
+      bids: {}, short_bids: {}, market_holder_num: null, passed: [], challengers: [],
+      zero_hits: {}, was_zero_players: [], round_resolved: false,
+      round_winner_player: null, holder_won_round: false, gifts_distributed: false
     }
   }).select().single();
-
   if(error){ say("تعذر إنشاء الغرفة: " + error.message); return; }
   room = data;
-  const joined = await addPlayer();
-  if(joined) await openRoom();
+  if(await addPlayer()) await openRoom();
 }
 
 async function joinRoom(){
   if(!user){ say("المستخدم غير مسجل الدخول"); return; }
   const code = $("roomCode").value.trim().toUpperCase();
   if(!code) return say("اكتب رمز الغرفة");
-
-  const { data, error } = await db.from("mdk_rooms")
-    .select("*").eq("room_code", code).maybeSingle();
-
+  const { data, error } = await db.from("mdk_rooms").select("*").eq("room_code", code).maybeSingle();
   if(error || !data){ say("الغرفة غير موجودة"); return; }
   if(data.status !== "waiting"){ say("اللعبة بدأت أو الغرفة مغلقة"); return; }
-
   room = data;
-  const joined = await addPlayer();
-  if(joined) await openRoom();
+  if(await addPlayer()) await openRoom();
 }
 
 async function addPlayer(){
   const { data: { user: authUser }, error: authError } = await db.auth.getUser();
-  if(authError || !authUser || authUser.id !== user?.id){
-    say("تعذر التحقق من هوية المستخدم");
-    return false;
-  }
-
-  const { data, error } = await db.rpc("mdk_join_room", {
-    p_room_id: room.id,
-    p_player_name: playerName
-  });
-
+  if(authError || !authUser || authUser.id !== user?.id){ say("تعذر التحقق من الهوية"); return false; }
+  const { data, error } = await db.rpc("mdk_join_room", { p_room_id: room.id, p_player_name: playerName });
   if(error){ say("تعذر الانضمام: " + error.message); return false; }
-  myPlayer = data;
-  return true;
+  myPlayer = data; return true;
 }
 
-function isBotPlayer(p){
-  return Boolean(p?.is_bot) || String(p?.player_name || "").startsWith("كمبيوتر");
-}
+function isBotPlayer(p){ return Boolean(p?.is_bot) || String(p?.player_name || "").startsWith("كمبيوتر"); }
 
 async function addBotPlayer(){
   if(!room || !user) return;
-  if(String(room.host_id) !== String(user.id)) return say("مالك الغرفة فقط يستطيع إضافة لاعب كمبيوتر");
-  if(room.status !== "waiting") return say("يمكن إضافة الكمبيوتر قبل بدء اللعبة فقط");
-  if(playersCache.length >= 6) return say("الغرفة مكتملة (6 لاعبين)");
-
+  if(String(room.host_id) !== String(user.id)) return say("مالك الغرفة فقط");
+  if(room.status !== "waiting" || playersCache.length >= 6) return;
   const { data, error } = await db.rpc("mdk_add_bot_player", { p_room_id: room.id });
-  if(error) return say("تعذر إضافة لاعب الكمبيوتر: " + error.message);
-
+  if(error) return say("تعذر الإضافة: " + error.message);
   await refreshRoom();
-  say(`تمت إضافة ${data?.player_name || "لاعب كمبيوتر"}.`);
+  say(`تمت إضافة ${data?.player_name || "بوت"}.`);
 }
 
 async function openRoom(){
-  hide("authWrap");
-  show("gamePanel");
+  hide("authWrap"); show("gamePanel");
   $("roomTitle").textContent = room.room_name;
   $("code").textContent = room.room_code;
-  $("cards").innerHTML = "بانتظار بدء اللعب";
+  $("cards").innerHTML = "بانتظار اللعب";
   $("revealedHandsList").innerHTML = "";
   updateMicUI();
   await refreshRoom();
   if(room.status === "playing" || room.status === "finished") await loadMyCards();
-  subscribeRoom();
-  startVoiceRetryLoop();
-  await connectVoicePeers();
+  subscribeRoom(); startVoiceRetryLoop(); await connectVoicePeers();
 }
 
-function isPlayerEliminated(p){
-  return Boolean(p?.is_eliminated);
-}
-
-function isPlayerQualified(p){
-  return !isPlayerEliminated(p) && Number(p?.score || 0) >= 1000;
-}
-
-function isPlayerInactive(p){
-  return isPlayerEliminated(p) || isPlayerQualified(p);
-}
-
-function getInactiveNumbers(){
-  return playersCache.filter(p => isPlayerInactive(p)).map(p => Number(p.player_number));
-}
+function isPlayerEliminated(p){ return Boolean(p?.is_eliminated); }
+function isPlayerQualified(p){ return !isPlayerEliminated(p) && Number(p?.score || 0) >= 1000; }
+function isPlayerInactive(p){ return isPlayerEliminated(p) || isPlayerQualified(p); }
+function getInactiveNumbers(){ return playersCache.filter(p => isPlayerInactive(p)).map(p => Number(p.player_number)); }
 
 function getLastBidderInCycle(starterNum, inactiveList = []){
   for(let step = 5; step >= 0; step--){
@@ -1076,54 +854,34 @@ function getNextTurnWithinCycle(fromNum, endNum, passedList, inactiveList = []){
 function getHighestBidderFromGs(gs){
   const bids = gs?.bids || {};
   let maxMarket = 0;
-
   Object.entries(bids).forEach(([numStr, val]) => {
-    const num = Number(numStr);
-    const amount = Number(val);
-    if(Number.isInteger(num) && Number.isFinite(amount) && amount > maxMarket){
-      maxMarket = amount;
-    }
+    const num = Number(numStr), amount = Number(val);
+    if(Number.isInteger(num) && Number.isFinite(amount) && amount > maxMarket) maxMarket = amount;
   });
-
   if(maxMarket <= 0) return null;
-
   const explicitHolder = Number(gs?.market_holder_num || 0);
-  if(explicitHolder > 0 && Number(bids[String(explicitHolder)] || 0) >= maxMarket){
-    return { playerNum: explicitHolder, amount: maxMarket };
-  }
-
+  if(explicitHolder > 0 && Number(bids[String(explicitHolder)] || 0) >= maxMarket) return { playerNum: explicitHolder, amount: maxMarket };
   let fallbackNum = null;
   Object.entries(bids).forEach(([numStr, val]) => {
-    const num = Number(numStr);
-    const amount = Number(val);
+    const num = Number(numStr), amount = Number(val);
     if(Number.isInteger(num) && amount === maxMarket) fallbackNum = num;
   });
-
   return fallbackNum ? { playerNum: fallbackNum, amount: maxMarket } : null;
 }
-
-function getHighestBidder(){
-  return getHighestBidderFromGs(room?.game_state);
-}
+function getHighestBidder(){ return getHighestBidderFromGs(room?.game_state); }
 
 function getHolderMarketEntryAmount(gs, holderNum){
-  const bids = gs?.bids || {};
-  const directBid = Number(bids[String(holderNum)] || 0);
+  const directBid = Number((gs?.bids || {})[String(holderNum)] || 0);
   if(directBid > 0) return directBid;
   const top = getHighestBidderFromGs(gs);
-  if(top && Number(top.playerNum) === Number(holderNum) && Number(top.amount) > 0){
-    return Number(top.amount);
-  }
+  if(top && Number(top.playerNum) === Number(holderNum) && Number(top.amount) > 0) return Number(top.amount);
   return 0;
 }
 
 function hasEnteredMarket(gs, pNum){
-  const bids = gs?.bids || {};
-  const shortBids = gs?.short_bids || {};
   const key = String(pNum);
-  const hasBidKey = Object.prototype.hasOwnProperty.call(bids, key) && bids[key] !== null && bids[key] !== undefined && Number(bids[key]) >= 0;
-  const hasShortKey = Boolean(shortBids[key]);
-  return hasBidKey || hasShortKey;
+  const bids = gs?.bids || {}, shortBids = gs?.short_bids || {};
+  return (Object.prototype.hasOwnProperty.call(bids, key) && bids[key] !== null && bids[key] !== undefined && Number(bids[key]) >= 0) || Boolean(shortBids[key]);
 }
 
 function getEffectiveChallengerNums(gs = room?.game_state){
@@ -1133,25 +891,15 @@ function getEffectiveChallengerNums(gs = room?.game_state){
   const top = getHighestBidderFromGs(state);
   const holderNum = top ? Number(top.playerNum) : 1;
   const holderTeam = getAlternatingTeamBySeat(holderNum);
-
   const set = new Set();
   playersCache.forEach(p => {
     const pNum = Number(p.player_number);
-    if(isPlayerInactive(p)) return;
-    if(passed.includes(pNum)) return;
-    if(pNum === holderNum) return;
-
+    if(isPlayerInactive(p) || passed.includes(pNum) || pNum === holderNum) return;
     const entered = hasEnteredMarket(state, pNum);
-    const pTeam = getAlternatingTeamBySeat(pNum);
-    const isOpposingTeam = pTeam !== holderTeam;
-
-    if(isOpposingTeam && entered){
-      set.add(pNum);
-    } else if(!isOpposingTeam && manualChallengers.includes(pNum)){
-      set.add(pNum);
-    }
+    const isOpposingTeam = getAlternatingTeamBySeat(pNum) !== holderTeam;
+    if(isOpposingTeam && entered) set.add(pNum);
+    else if(!isOpposingTeam && manualChallengers.includes(pNum)) set.add(pNum);
   });
-
   return Array.from(set).sort((a, b) => a - b);
 }
 
@@ -1163,26 +911,17 @@ function getEligibleTeammateGiftTargets(gs = room?.game_state){
   const holderTeam = getAlternatingTeamBySeat(holderNum);
   const passed = Array.isArray(state.passed) ? state.passed.map(Number) : [];
   const challengers = getEffectiveChallengerNums(state);
-
   return playersCache.filter(p => {
     const pNum = Number(p.player_number);
-    if(pNum === holderNum) return false;
-    if(isPlayerInactive(p)) return false;
-    if(passed.includes(pNum)) return false;
-    if(getAlternatingTeamBySeat(pNum) !== holderTeam) return false;
-    if(challengers.includes(pNum)) return false;
-    return hasEnteredMarket(state, pNum);
+    return pNum !== holderNum && !isPlayerInactive(p) && !passed.includes(pNum) && getAlternatingTeamBySeat(pNum) === holderTeam && !challengers.includes(pNum) && hasEnteredMarket(state, pNum);
   });
 }
 
 function isHolderWinnerInState(gs){
-  if(!gs || !gs.round_resolved) return false;
-  if(gs.is_tie_round) return false;
+  if(!gs || !gs.round_resolved || gs.is_tie_round) return false;
   const top = getHighestBidderFromGs(gs);
   if(!top) return false;
-  if(gs.round_winner_player !== undefined && gs.round_winner_player !== null){
-    return Number(gs.round_winner_player) === Number(top.playerNum);
-  }
+  if(gs.round_winner_player !== undefined && gs.round_winner_player !== null) return Number(gs.round_winner_player) === Number(top.playerNum);
   return Boolean(gs.holder_won_round);
 }
 
@@ -1190,166 +929,70 @@ function renderTeammateGiftBox(){
   const gs = room?.game_state || {};
   const top = getHighestBidderFromGs(gs);
   const myNum = Number(myPlayer?.player_number);
-  const isHolder = Boolean(top && myNum && Number(top.playerNum) === myNum);
-  const resolved = Boolean(gs.round_resolved);
-  const holderWon = isHolderWinnerInState(gs);
-  const alreadySent = Boolean(gs.gifts_distributed);
   const targets = getEligibleTeammateGiftTargets(gs);
-
-  const canGift = Boolean(isHolder && resolved && holderWon && !alreadySent && targets.length > 0);
+  const canGift = Boolean(top && myNum && Number(top.playerNum) === myNum && gs.round_resolved && isHolderWinnerInState(gs) && !gs.gifts_distributed && targets.length > 0);
   $("giftShortcutBtn").classList.toggle("hidden", !canGift);
-  $("leftCornerSpacer").classList.toggle("hidden", canGift);
-
-  if(!canGift){
-    $("teammateGiftBox").classList.add("hidden");
-    return;
-  }
-
+  if(!canGift){ $("teammateGiftBox").classList.add("hidden"); return; }
   const holderEntryCap = Math.max(0, getHolderMarketEntryAmount(gs, myNum));
   const holderCurrentScore = Math.max(0, Number(myPlayer?.score || 0));
   const allowedMax = Math.min(holderEntryCap, holderCurrentScore);
-
-  $("giftPoolInfo").textContent =
-    `فزت بماسك السوق! دخولك للسوق: ${holderEntryCap} نقطة (أقصى إرسال متاح لك: ${allowedMax}) | رصيدك الحالي: ${holderCurrentScore}`;
-
-  const container = $("giftTargetsContainer");
-  container.innerHTML = "";
-
+  $("giftPoolInfo").textContent = `دخولك: ${holderEntryCap} (أقصى إرسال: ${allowedMax}) | رصيدك: ${holderCurrentScore}`;
+  const container = $("giftTargetsContainer"); container.innerHTML = "";
   targets.forEach(t => {
     const tNum = Number(t.player_number);
     const tBid = Number((gs.bids || {})[String(tNum)] || 0);
-    const row = document.createElement("div");
-    row.className = "gift-row";
-    row.innerHTML =
-      `<span><b>اللاعب ${tNum} (${t.player_name})</b><br><span class="small">رصيده: ${t.score} | سومتُه: ${tBid}</span></span>` +
-      `<input type="number" min="0" max="${allowedMax}" step="5" data-gift-player="${tNum}" value="0" placeholder="الحد ${allowedMax}">`;
+    const row = document.createElement("div"); row.className = "gift-row";
+    row.innerHTML = `<span><b>اللاعب ${tNum} (${t.player_name})</b><br><span class="small">رصيده: ${t.score} | سومتُه: ${tBid}</span></span><input type="number" min="0" max="${allowedMax}" step="5" data-gift-player="${tNum}" value="0">`;
     container.appendChild(row);
   });
 }
 
 async function applyGiftFallbackDirect(holderPlayer, allocations, totalGift){
-  const holderBefore = Math.max(0, Number(holderPlayer?.score || 0));
-  const nextHolderScore = Math.max(0, holderBefore - totalGift);
-
-  const { error: holderErr } = await db
-    .from("mdk_players")
-    .update({ score: nextHolderScore })
-    .eq("id", holderPlayer.id)
-    .eq("room_id", room.id);
-
+  const nextHolderScore = Math.max(0, Math.max(0, Number(holderPlayer?.score || 0)) - totalGift);
+  const { error: holderErr } = await db.from("mdk_players").update({ score: nextHolderScore }).eq("id", holderPlayer.id).eq("room_id", room.id);
   if(holderErr) return { ok: false, message: holderErr.message };
-
   for(const [numStr, giftVal] of Object.entries(allocations)){
     const targetPlayer = playersCache.find(p => Number(p.player_number) === Number(numStr));
     if(!targetPlayer) continue;
-    const nextTargetScore = Math.max(0, Number(targetPlayer.score || 0)) + Number(giftVal);
-    const { error: targetErr } = await db
-      .from("mdk_players")
-      .update({ score: nextTargetScore })
-      .eq("id", targetPlayer.id)
-      .eq("room_id", room.id);
+    const { error: targetErr } = await db.from("mdk_players").update({ score: Math.max(0, Number(targetPlayer.score || 0)) + Number(giftVal) }).eq("id", targetPlayer.id).eq("room_id", room.id);
     if(targetErr) return { ok: false, message: targetErr.message };
   }
-
   return { ok: true };
 }
 
 async function distributeTeammateGifts(){
-  if(!room || !user || !myPlayer) return say("تعذر التحقق من بيانات اللاعب أو الغرفة");
+  if(!room || !user || !myPlayer) return;
   const gs = room.game_state || {};
   const top = getHighestBidderFromGs(gs);
   const myNum = Number(myPlayer.player_number);
-
-  if(!top || Number(top.playerNum) !== myNum || !isHolderWinnerInState(gs)){
-    $("teammateGiftBox").classList.add("hidden");
-    return say("توزيع النقاط متاح فقط لماسك السوق الفائز بالجولة");
-  }
-  if(!gs.round_resolved){
-    return say("التوزيع متاح بعد حسم الجولة");
-  }
-  if(gs.gifts_distributed){
-    return say("تم توزيع النقاط لهذه الجولة مسبقاً");
-  }
-
-  const holderEntryCap = Math.max(0, getHolderMarketEntryAmount(gs, myNum));
-  const holderScore = Math.max(0, Number(myPlayer.score || 0));
-  const maxAllowedByMarket = Math.min(holderEntryCap, holderScore);
-
+  if(!top || Number(top.playerNum) !== myNum || !isHolderWinnerInState(gs) || !gs.round_resolved || gs.gifts_distributed) return;
+  const maxAllowedByMarket = Math.min(Math.max(0, getHolderMarketEntryAmount(gs, myNum)), Math.max(0, Number(myPlayer.score || 0)));
   const targets = getEligibleTeammateGiftTargets(gs);
-  const inputs = Array.from(document.querySelectorAll("input[data-gift-player]"));
-  const allocations = {};
-  let totalGift = 0;
-
-  for(const inp of inputs){
+  const allocations = {}; let totalGift = 0;
+  for(const inp of Array.from(document.querySelectorAll("input[data-gift-player]"))){
     const targetNum = Number(inp.getAttribute("data-gift-player"));
-    const isValidTarget = targets.some(t => Number(t.player_number) === targetNum);
-    if(!isValidTarget) continue;
-
+    if(!targets.some(t => Number(t.player_number) === targetNum)) continue;
     const amount = Number(inp.value || 0);
-    if(!Number.isFinite(amount) || amount < 0 || !Number.isInteger(amount)){
-      return say("أدخل أرقاماً صحيحة غير سالبة للتوزيع");
-    }
-    if(amount > maxAllowedByMarket){
-      return say(`ممنوع إرسال (${amount}) — الحد الأقصى المتاح لك الآن هو (${maxAllowedByMarket})`);
-    }
-    if(amount > 0){
-      allocations[String(targetNum)] = amount;
-      totalGift += amount;
-    }
+    if(!Number.isFinite(amount) || amount < 0 || !Number.isInteger(amount)) return say("أدخل أرقاماً صحيحة");
+    if(amount > maxAllowedByMarket) return say(`الحد الأقصى هو ${maxAllowedByMarket}`);
+    if(amount > 0){ allocations[String(targetNum)] = amount; totalGift += amount; }
   }
-
-  if(totalGift > maxAllowedByMarket){
-    return say(`إجمالي التوزيع (${totalGift}) يتجاوز الحد الأقصى المتاح لك (${maxAllowedByMarket})`);
-  }
-
-  const sendBtn = $("sendGiftsBtn");
-  if(sendBtn){
-    sendBtn.disabled = true;
-    sendBtn.textContent = "جاري الإرسال...";
-  }
-
+  if(totalGift > maxAllowedByMarket) return say(`الإجمالي يتجاوز ${maxAllowedByMarket}`);
+  const sendBtn = $("sendGiftsBtn"); if(sendBtn){ sendBtn.disabled = true; sendBtn.textContent = "جاري الإرسال..."; }
   try {
     if(totalGift === 0){
       await updateGameStatePatch(state => ({ ...state, gifts_distributed: true }));
-      $("teammateGiftBox").classList.add("hidden");
-      await refreshRoom();
-      say("تم اعتماد الجولة بدون تحويل نقاط إضافية للزملاء.");
-      return;
+      hide("teammateGiftBox"); await refreshRoom(); say("تم اعتماد الجولة."); return;
     }
-
-    const { data, error } = await db.rpc("mdk_distribute_teammate_gifts", {
-      p_room_id: room.id,
-      p_holder_player_num: myNum,
-      p_allocations: allocations
-    });
-
+    const { data, error } = await db.rpc("mdk_distribute_teammate_gifts", { p_room_id: room.id, p_holder_player_num: myNum, p_allocations: allocations });
     if(error){
       const fallback = await applyGiftFallbackDirect(myPlayer, allocations, totalGift);
-      if(!fallback.ok){
-        say("تعذر إرسال التوزيع: " + (fallback.message || error.message));
-        return;
-      }
+      if(!fallback.ok) return say("تعذر التوزيع: " + fallback.message);
     }
-
-    await updateGameStatePatch(state => ({
-      ...state,
-      gifts_distributed: true,
-      last_gift_allocations: allocations
-    }));
-
-    $("teammateGiftBox").classList.add("hidden");
-    await refreshRoom();
-    if(data?.game_over){
-      say(`انتهت اللعبة! الفائز الفريق ${data.winner_team}.`);
-    } else {
-      say(`تم إرسال ${totalGift} نقطة لزملائك.`);
-    }
-  } finally {
-    if(sendBtn){
-      sendBtn.disabled = false;
-      sendBtn.textContent = "إرسال التوزيع واعتماد النقاط 🎁";
-    }
-  }
+    await updateGameStatePatch(state => ({ ...state, gifts_distributed: true, last_gift_allocations: allocations }));
+    hide("teammateGiftBox"); await refreshRoom();
+    say(data?.game_over ? `انتهت اللعبة! الفائز الفريق ${data.winner_team}.` : `تم إرسال ${totalGift} نقطة.`);
+  } finally { if(sendBtn){ sendBtn.disabled = false; sendBtn.textContent = "إرسال التوزيع واعتماد النقاط 🎁"; } }
 }
 
 async function evaluateShowdownPlayers(gs = room?.game_state){
@@ -1359,136 +1002,60 @@ async function evaluateShowdownPlayers(gs = room?.game_state){
   const holderNum = top ? Number(top.playerNum) : 1;
   const myNum = Number(myPlayer?.player_number);
   const myTeam = myNum ? getAlternatingTeamBySeat(myNum) : null;
-
-  const contenders = playersCache.filter(p => {
-    const pNum = Number(p.player_number);
-    if(isPlayerInactive(p)) return false;
-    return pNum === holderNum || challengers.includes(pNum);
-  });
-
+  const contenders = playersCache.filter(p => !isPlayerInactive(p) && (Number(p.player_number) === holderNum || challengers.includes(Number(p.player_number))));
   const directMap = new Map();
-
   if(state.round_resolved || room?.status === "finished"){
-    const { data: rpcCards } = await db.rpc("mdk_get_round_showdown_cards", {
-      p_room_id: room.id
-    });
-    if(Array.isArray(rpcCards)){
-      rpcCards.forEach(r => {
-        if(r?.player_id) directMap.set(String(r.player_id), r.cards);
-      });
-    }
+    const { data: rpcCards } = await db.rpc("mdk_get_round_showdown_cards", { p_room_id: room.id });
+    if(Array.isArray(rpcCards)) rpcCards.forEach(r => { if(r?.player_id) directMap.set(String(r.player_id), r.cards); });
   }
-
-  const { data: cardsRows } = await db
-    .from("mdk_private_cards")
-    .select("player_id,cards")
-    .eq("room_id", room.id);
-
-  (cardsRows || []).forEach(r => {
-    if(!directMap.has(String(r.player_id))){
-      directMap.set(String(r.player_id), r.cards);
-    }
-  });
-
+  const { data: cardsRows } = await db.from("mdk_private_cards").select("player_id,cards").eq("room_id", room.id);
+  (cardsRows || []).forEach(r => { if(!directMap.has(String(r.player_id))) directMap.set(String(r.player_id), r.cards); });
   const evaluated = contenders.map(p => {
-    const pNum = Number(p.player_number);
-    const pTeam = getAlternatingTeamBySeat(pNum);
+    const pNum = Number(p.player_number), pTeam = getAlternatingTeamBySeat(pNum);
     const hand = normalizeCardList(directMap.get(String(p.id)) || []);
     const evalRes = evaluateHandPattern(hand);
-    const isTeammate = myTeam !== null && pTeam === myTeam && pNum !== myNum;
-    const relationLabel = pNum === myNum ? "أنت" : isTeammate ? "زميلك" : "خصم";
-
     return {
-      playerNum: pNum,
-      playerName: p.player_name,
-      teamNum: pTeam,
-      relationLabel,
-      hand,
-      maxRank: evalRes.score,
-      orderKey: evalRes.orderKey,
-      patternLabel: evalRes.label,
-      isChallenger: challengers.includes(pNum),
-      isHolder: pNum === holderNum
+      playerNum: pNum, playerName: p.player_name, teamNum: pTeam,
+      relationLabel: pNum === myNum ? "أنت" : (myTeam !== null && pTeam === myTeam ? "زميلك" : "خصم"),
+      hand, maxRank: evalRes.score, orderKey: evalRes.orderKey, patternLabel: evalRes.label,
+      isChallenger: challengers.includes(pNum), isHolder: pNum === holderNum
     };
   });
-
   evaluated.sort(compareHandsOrderAgnostic);
-
   const validHands = evaluated.filter(item => item.hand.length > 0);
-  let tiedTopPlayers = [];
-  let winner = null;
-  let isTie = false;
-
+  let tiedTopPlayers = [], winner = null, isTie = false;
   if(validHands.length > 0){
     const topItem = validHands[0];
     tiedTopPlayers = validHands.filter(item => compareHandsOrderAgnostic(item, topItem) === 0);
-    if(tiedTopPlayers.length > 1){
-      isTie = true;
-    } else {
-      winner = topItem;
-    }
+    if(tiedTopPlayers.length > 1) isTie = true; else winner = topItem;
   }
-
   return { evaluated, winner, isTie, tiedTopPlayers, holderNum, challengers };
 }
 
 async function revealAllHandsAndComputeWinner(){
   if(!room) return;
-  const gs = room.game_state || {};
-  const { evaluated, winner, isTie, tiedTopPlayers } = await evaluateShowdownPlayers(gs);
-  const container = $("revealedHandsList");
-  container.innerHTML = "";
-
-  if(!evaluated.length){
-    container.innerHTML = "<p class='small'>لا توجد أوراق مداقشين في هذه الجولة.</p>";
-    return;
-  }
-
-  if(isTie){
-    const tiedNames = tiedTopPlayers.map(t => `اللاعب ${t.playerNum} (${t.playerName})`).join(" و ");
-    $("showdownSummary").textContent = `تعادل في الأوراق (بغض النظر عن الترتيب) بين ${tiedNames} — كل طرف يأخذ اللي دخل فيه.`;
-  } else if(winner && winner.hand.length){
-    $("showdownSummary").textContent = `الفائز: اللاعب ${winner.playerNum} (${winner.playerName}) — ${winner.patternLabel}`;
-  }
-
+  const { evaluated, winner, isTie, tiedTopPlayers } = await evaluateShowdownPlayers(room.game_state || {});
+  const container = $("revealedHandsList"); container.innerHTML = "";
+  if(!evaluated.length){ container.innerHTML = "<p class='small'>لا توجد أوراق مداقشين.</p>"; return; }
+  if(isTie) $("showdownSummary").textContent = `تعادل بين ${tiedTopPlayers.map(t => `اللاعب ${t.playerNum}`).join(" و ")}.`;
+  else if(winner && winner.hand.length) $("showdownSummary").textContent = `الفائز: اللاعب ${winner.playerNum} (${winner.playerName}) — ${winner.patternLabel}`;
   const tiedNums = new Set(tiedTopPlayers.map(t => t.playerNum));
-
   evaluated.forEach(item => {
-    const isTiedTop = isTie && tiedNums.has(item.playerNum);
-    const isTop = !isTie && winner && winner.hand.length && winner.playerNum === item.playerNum;
-    const cardBox = document.createElement("div");
-    cardBox.className = "reveal-card" + ((isTop || isTiedTop) ? " top-winner" : "");
-    const badges = [
-      item.relationLabel,
-      `الفريق ${item.teamNum}`,
-      item.isHolder ? "ماسك السوق" : "",
-      item.isChallenger ? "🔥 مداقش" : "",
-      isTiedTop ? "🤝 متعادل" : "",
-      isTop ? "🏆 الفائز" : ""
-    ].filter(Boolean).join(" | ");
-
-    const cardsLine = item.hand.length
-      ? `أوراقه: <b>${item.hand.join(" ، ")}</b><br>التصنيف: <b>${item.patternLabel}</b>`
-      : `أوراقه: غير متاحة`;
-
-    cardBox.innerHTML =
-      `<b>اللاعب ${item.playerNum} (${item.playerName})</b> <span class="small">(${badges})</span><br>` +
-      `<span class="small">${cardsLine}</span>`;
+    const isTop = (!isTie && winner && winner.hand.length && winner.playerNum === item.playerNum) || (isTie && tiedNums.has(item.playerNum));
+    const cardBox = document.createElement("div"); cardBox.className = "reveal-card" + (isTop ? " top-winner" : "");
+    const badges = [item.relationLabel, `الفريق ${item.teamNum}`, item.isHolder ? "ماسك السوق" : "", item.isChallenger ? "🔥 مداقش" : "", isTop ? "🏆" : ""].filter(Boolean).join(" | ");
+    cardBox.innerHTML = `<b>اللاعب ${item.playerNum} (${item.playerName})</b> <span class="small">(${badges})</span><br><span class="small">${item.hand.length ? `أوراقه: <b>${item.hand.join(" ، ")}</b> — ${item.patternLabel}` : "أوراقه غير متاحة"}</span>`;
     container.appendChild(cardBox);
   });
 }
 
 function updateTableCenter(gs, top, effectiveChallengers, currentTurn, biddingClosed){
   const roundNum = gs?.round ?? 1;
-  const marketText = top ? `${top.amount}` : "لا يوجد";
-  const challengersText = effectiveChallengers.length ? effectiveChallengers.map(n => `اللاعب ${n}`).join("، ") : "لا يوجد";
-  const turnText = biddingClosed ? "المزايدة مغلقة" : `اللاعب ${currentTurn}`;
-
   $("tableCenterInfo").innerHTML =
-    `الجولة: <b>${roundNum}</b> • السوق: <b>${marketText}</b><br>` +
+    `الجولة: <b>${roundNum}</b> • السوق: <b>${top ? top.amount : "-"}</b><br>` +
     `ماسك السوق: <b>${top ? "اللاعب " + top.playerNum : "-"}</b><br>` +
-    `المداقشون: <b>${challengersText}</b><br>` +
-    `الدور: <b>${turnText}</b>`;
+    `المداقشون: <b>${effectiveChallengers.length ? effectiveChallengers.map(n => `ل${n}`).join("، ") : "لا يوجد"}</b><br>` +
+    `الدور: <b>${biddingClosed ? "مغلق" : "اللاعب " + currentTurn}</b>`;
 }
 
 function renderBidsPanel(){
@@ -1503,7 +1070,6 @@ function renderBidsPanel(){
   const activePassed = passed.filter(n => !inactive.includes(n)).length;
   const biddingClosed = Boolean(gs.bidding_closed) || activePassed >= Math.max(1, activeTotal - 1);
   const top = getHighestBidderFromGs(gs);
-
   updateTableCenter(gs, top, effectiveChallengers, currentTurn, biddingClosed);
 
   const myNum = Number(myPlayer?.player_number);
@@ -1514,75 +1080,40 @@ function renderBidsPanel(){
   const amInactive = amEliminated || amQualified || inactive.includes(myNum);
   const isMyTurn = !amInactive && !biddingClosed && myNum === currentTurn && !amPassed;
 
-  if(amEliminated){
-    $("turnBanner").textContent = "لقد خرجت من اللعبة 🚫";
-  } else if(amQualified){
-    $("turnBanner").textContent = "وصلت إلى 1000 نقطة 🏆 — بانتظار فوز زميلك";
-  } else if(biddingClosed){
-    const holderText = top
-      ? `اكتملت المزايدة — ماسك السوق: اللاعب ${top.playerNum} (${top.amount})`
-      : `اكتملت المزايدة — البادئ: اللاعب ${starter}`;
-    $("turnBanner").textContent = holderText;
-  } else {
-    const turnPlayer = playersCache.find(p => Number(p.player_number) === currentTurn);
-    const turnName = turnPlayer ? ` (${turnPlayer.player_name})` : "";
-    $("turnBanner").textContent = isMyTurn
-      ? `دورك الآن في المزايدة! (رصيدك: ${myScore})`
-      : `الدور الآن عند: اللاعب ${currentTurn}${turnName}`;
+  if(amEliminated) $("turnBanner").textContent = "خارج اللعبة 🚫";
+  else if(amQualified) $("turnBanner").textContent = "وصلت 1000 نقطة 🏆";
+  else if(biddingClosed) $("turnBanner").textContent = top ? `ماسك السوق: اللاعب ${top.playerNum} (${top.amount})` : `اكتملت المزايدة`;
+  else {
+    const tp = playersCache.find(p => Number(p.player_number) === currentTurn);
+    $("turnBanner").textContent = isMyTurn ? `دورك الآن! (رصيدك: ${myScore})` : `الدور: اللاعب ${currentTurn}${tp ? " (" + tp.player_name + ")" : ""}`;
   }
 
   $("myBidInput").disabled = !isMyTurn || amInactive;
   $("raiseBidBtn").disabled = !isMyTurn || amInactive;
   $("passBidBtn").disabled = !isMyTurn || amInactive;
-  $("myBidInput").placeholder = top ? `مضاعفات 5 أعلى من ${top.amount}` : "سومة من مضاعفات 5 (مثال: 100)";
+  $("myBidInput").placeholder = top ? `أعلى من ${top.amount}` : "مضاعفات 5";
 
   const canTakeEqual = Boolean(isMyTurn && !amInactive && top && myScore > 0 && myScore === Number(top.amount) && myNum !== top.playerNum);
   $("equalMarketBtn").classList.toggle("hidden", !canTakeEqual);
-  if(canTakeEqual) $("equalMarketBtn").textContent = `مسك السوق بنفس الرصيد (${myScore}) 👑`;
-
-  const canEnterShort = Boolean(
-    isMyTurn && !amInactive && (
-      (top && Number(top.amount) > 0 && myScore < Number(top.amount)) ||
-      (!top && myScore === 0)
-    )
-  );
+  const canEnterShort = Boolean(isMyTurn && !amInactive && ((top && Number(top.amount) > 0 && myScore < Number(top.amount)) || (!top && myScore === 0)));
   $("shortMarketBtn").classList.toggle("hidden", !canEnterShort);
-  if(canEnterShort) $("shortMarketBtn").textContent = `دخول بسوقي (${myScore}) 💰`;
 
   const isMarketHolder = Boolean(!amInactive && top && myNum && myNum === top.playerNum);
   const consultTeammates = Boolean(gs.consult_teammates);
-
   $("openConsultBtn").classList.toggle("hidden", !isMarketHolder);
-  if(!isMarketHolder) $("holderConsultBox").classList.add("hidden");
-  if(isMarketHolder){
-    $("consultStatusText").textContent = consultTeammates
-      ? "المشاورة مفعّلة لزملائك فقط."
-      : "المشاورة متوقفة (الزملاء لا يداقشون تلقائياً).";
-  }
+  if(!isMarketHolder) hide("holderConsultBox");
+  if(isMarketHolder) $("consultStatusText").textContent = consultTeammates ? "المشاورة مفعّلة لزملائك فقط." : "المشاورة متوقفة.";
 
   const holderTeam = top ? getAlternatingTeamBySeat(Number(top.playerNum)) : null;
   const sameTeamAsHolder = Boolean(holderTeam !== null && myNum && getAlternatingTeamBySeat(myNum) === holderTeam);
-
-  const showTeammateConsultReply =
-    !amInactive && !amPassed && biddingClosed && top && myNum &&
-    myNum !== top.playerNum && sameTeamAsHolder && consultTeammates &&
-    hasEnteredMarket(gs, myNum) &&
-    !effectiveChallengers.includes(myNum) && !declined.includes(myNum);
-
+  const showTeammateConsultReply = !amInactive && !amPassed && biddingClosed && top && myNum && myNum !== top.playerNum && sameTeamAsHolder && consultTeammates && hasEnteredMarket(gs, myNum) && !effectiveChallengers.includes(myNum) && !declined.includes(myNum);
   $("teammateConsultReplyBox").classList.toggle("hidden", !showTeammateConsultReply);
 
-  const canToggleOwnChallenge =
-    !amInactive && !amPassed && biddingClosed && top && myNum &&
-    myNum !== top.playerNum && sameTeamAsHolder && consultTeammates &&
-    hasEnteredMarket(gs, myNum) && !declined.includes(myNum);
-
+  const canToggleOwnChallenge = !amInactive && !amPassed && biddingClosed && top && myNum && myNum !== top.playerNum && sameTeamAsHolder && consultTeammates && hasEnteredMarket(gs, myNum) && !declined.includes(myNum);
   $("toggleChallengeBtn").classList.toggle("hidden", !canToggleOwnChallenge);
-  const amChallenger = myNum && effectiveChallengers.includes(myNum);
-  $("toggleChallengeBtn").textContent = amChallenger ? "إلغاء المداقشة ✓" : "إعلان مداقشة 🔥";
+  $("toggleChallengeBtn").textContent = (myNum && effectiveChallengers.includes(myNum)) ? "إلغاء المداقشة ✓" : "إعلان مداقشة 🔥";
 
-  const showRevealBox = Boolean(biddingClosed && (effectiveChallengers.length > 0 || gs.round_resolved));
-  $("showdownRevealBox").classList.toggle("hidden", !showRevealBox);
-
+  $("showdownRevealBox").classList.toggle("hidden", !(biddingClosed && (effectiveChallengers.length > 0 || gs.round_resolved)));
   renderTeammateGiftBox();
   scheduleBotMoveIfNeeded();
 }
@@ -1590,74 +1121,41 @@ function renderBidsPanel(){
 async function takeEqualMarket(){
   if(!myPlayer?.player_number || isPlayerInactive(myPlayer)) return;
   const top = getHighestBidderFromGs(room?.game_state);
-  if(!top) return;
   const myScore = Math.max(0, Number(myPlayer?.score || 0));
-  if(myScore !== Number(top.amount)) return say("أخذ السوق بنفس الرصيد متاح فقط إذا كان رصيدك مساوياً للسوق");
-
-  const num = Number(myPlayer.player_number);
-  const inactive = getInactiveNumbers();
-
+  if(!top || myScore !== Number(top.amount)) return;
+  const num = Number(myPlayer.player_number), inactive = getInactiveNumbers();
   await updateGameStatePatch(state => {
-    state.bids[String(num)] = myScore;
-    state.market_holder_num = num;
-    const nextShort = { ...(state.short_bids || {}) };
-    delete nextShort[String(num)];
-    state.short_bids = nextShort;
-
+    state.bids[String(num)] = myScore; state.market_holder_num = num;
+    const nextShort = { ...(state.short_bids || {}) }; delete nextShort[String(num)]; state.short_bids = nextShort;
     const endNum = Number(state.end_player) || getLastBidderInCycle(Number(state.starter_player) || 1, inactive);
     if(num === endNum) state.bidding_closed = true;
-    else {
-      const nextTurn = getNextTurnWithinCycle(num, endNum, state.passed, inactive);
-      if(!nextTurn) state.bidding_closed = true;
-      else state.current_turn = nextTurn;
-    }
+    else { const nextTurn = getNextTurnWithinCycle(num, endNum, state.passed, inactive); if(!nextTurn) state.bidding_closed = true; else state.current_turn = nextTurn; }
     return state;
   });
-
-  $("myBidInput").value = "";
-  say(`أنت الآن ماسك السوق بنفس الرصيد (${myScore}).`);
+  $("myBidInput").value = ""; say(`مسكت السوق بنفس الرصيد (${myScore}).`);
 }
 
 async function enterShortMarket(){
   if(!myPlayer?.player_number || isPlayerInactive(myPlayer)) return;
   const top = getHighestBidderFromGs(room?.game_state);
   const myScore = Math.max(0, Number(myPlayer?.score || 0));
-  if(top && myScore >= Number(top.amount)) return say("رصيدك ليس أقل من السوق الحالي");
-  if(!top && myScore > 0) return say("أدخل سومتك لرفع السوق");
-
-  const num = Number(myPlayer.player_number);
-  const inactive = getInactiveNumbers();
-
+  if(top && myScore >= Number(top.amount)) return;
+  if(!top && myScore > 0) return;
+  const num = Number(myPlayer.player_number), inactive = getInactiveNumbers();
   await updateGameStatePatch(state => {
-    state.bids[String(num)] = myScore;
-    state.short_bids = { ...(state.short_bids || {}), [String(num)]: true };
-    if(top){
-      state.market_holder_num = top.playerNum;
-    } else if(!state.market_holder_num){
-      state.market_holder_num = num;
-    }
-
+    state.bids[String(num)] = myScore; state.short_bids = { ...(state.short_bids || {}), [String(num)]: true };
+    if(top) state.market_holder_num = top.playerNum; else if(!state.market_holder_num) state.market_holder_num = num;
     const endNum = Number(state.end_player) || getLastBidderInCycle(Number(state.starter_player) || 1, inactive);
     if(num === endNum) state.bidding_closed = true;
-    else {
-      const nextTurn = getNextTurnWithinCycle(num, endNum, state.passed, inactive);
-      if(!nextTurn) state.bidding_closed = true;
-      else state.current_turn = nextTurn;
-    }
+    else { const nextTurn = getNextTurnWithinCycle(num, endNum, state.passed, inactive); if(!nextTurn) state.bidding_closed = true; else state.current_turn = nextTurn; }
     return state;
   });
-
-  $("myBidInput").value = "";
-  say(`دخلت بسوقك (${myScore}).`);
+  $("myBidInput").value = ""; say(`دخلت بسوقك (${myScore}).`);
 }
 
 async function setConsultTeammates(enabled){
-  await updateGameStatePatch(gs => ({
-    ...gs,
-    consult_teammates: Boolean(enabled),
-    consult_declined: enabled ? [] : (gs.consult_declined || [])
-  }));
-  say(enabled ? "تم إرسال المشاورة لزملائك." : "تم إيقاف المشاورة.");
+  await updateGameStatePatch(gs => ({ ...gs, consult_teammates: Boolean(enabled), consult_declined: enabled ? [] : (gs.consult_declined || []) }));
+  hide("holderConsultBox"); say(enabled ? "تم إرسال المشاورة لزملائك." : "تم إيقاف المشاورة.");
 }
 
 async function replyConsultChallenge(wantsChallenge){
@@ -1666,486 +1164,216 @@ async function replyConsultChallenge(wantsChallenge){
   await updateGameStatePatch(gs => {
     const declinedSet = new Set((gs.consult_declined || []).map(Number));
     const challengersSet = new Set((gs.challengers || []).map(Number));
-    if(wantsChallenge){
-      declinedSet.delete(num);
-      challengersSet.add(num);
-    } else {
-      challengersSet.delete(num);
-      declinedSet.add(num);
-    }
-    return {
-      ...gs,
-      consult_declined: Array.from(declinedSet),
-      challengers: Array.from(challengersSet)
-    };
+    if(wantsChallenge){ declinedSet.delete(num); challengersSet.add(num); } else { challengersSet.delete(num); declinedSet.add(num); }
+    return { ...gs, consult_declined: Array.from(declinedSet), challengers: Array.from(challengersSet) };
   });
   say(wantsChallenge ? "وافقت على المداقشة 🔥." : "رفضت المداقشة ✕.");
 }
 
 async function updateGameStatePatch(patchFn){
   if(!room || !user) return;
-  const { data: freshRoom, error: fetchErr } = await db.from("mdk_rooms")
-    .select("game_state").eq("id", room.id).maybeSingle();
-  if(fetchErr) return say("تعذر قراءة حالة الجولة: " + fetchErr.message);
-
+  const { data: freshRoom, error: fetchErr } = await db.from("mdk_rooms").select("game_state").eq("id", room.id).maybeSingle();
+  if(fetchErr) return say("تعذر القراءة: " + fetchErr.message);
   const currentGs = freshRoom?.game_state || room?.game_state || {};
   const starter = Number(currentGs.starter_player) || 1;
   const inactiveNow = getInactiveNumbers();
-  const endPlayer = Number(currentGs.end_player) || getLastBidderInCycle(starter, inactiveNow);
   const draftGs = {
-    ...currentGs,
-    starter_player: starter,
-    end_player: endPlayer,
+    ...currentGs, starter_player: starter,
+    end_player: Number(currentGs.end_player) || getLastBidderInCycle(starter, inactiveNow),
     current_turn: Number(currentGs.current_turn) || starter,
     bidding_closed: Boolean(currentGs.bidding_closed),
     consult_teammates: Boolean(currentGs.consult_teammates),
     consult_declined: Array.isArray(currentGs.consult_declined) ? [...currentGs.consult_declined] : [],
-    bids: { ...(currentGs.bids || {}) },
-    short_bids: { ...(currentGs.short_bids || {}) },
+    bids: { ...(currentGs.bids || {}) }, short_bids: { ...(currentGs.short_bids || {}) },
     passed: Array.isArray(currentGs.passed) ? [...currentGs.passed] : [],
     challengers: Array.isArray(currentGs.challengers) ? [...currentGs.challengers] : [],
     zero_hits: { ...(currentGs.zero_hits || {}) },
     was_zero_players: Array.isArray(currentGs.was_zero_players) ? [...currentGs.was_zero_players] : []
   };
-
   const nextGs = patchFn(draftGs);
-
-  const { data: rpcData, error: rpcErr } = await db.rpc("mdk_update_game_state", {
-    p_room_id: room.id,
-    p_game_state: nextGs
-  });
-
-  if(!rpcErr && rpcData){
-    room = rpcData;
-    await refreshRoom();
-    return;
-  }
-
-  const { data, error } = await db.from("mdk_rooms")
-    .update({ game_state: nextGs })
-    .eq("id", room.id)
-    .select();
-
-  if(error) return say("تعذر تحديث المزايدة: " + error.message);
-  room = data[0];
-  await refreshRoom();
+  const { data: rpcData, error: rpcErr } = await db.rpc("mdk_update_game_state", { p_room_id: room.id, p_game_state: nextGs });
+  if(!rpcErr && rpcData){ room = rpcData; await refreshRoom(); return; }
+  const { data, error } = await db.from("mdk_rooms").update({ game_state: nextGs }).eq("id", room.id).select();
+  if(error) return say("تعذر التحديث: " + error.message);
+  room = data[0]; await refreshRoom();
 }
 
 function scheduleBotMoveIfNeeded(){
-  if(botTimer){
-    clearTimeout(botTimer);
-    botTimer = null;
-  }
-  if(!room || !user || room.status !== "playing") return;
-  if(String(room.host_id) !== String(user.id)) return;
-
-  const gs = room.game_state || {};
-  const passed = Array.isArray(gs.passed) ? gs.passed : [];
-  const inactive = getInactiveNumbers();
+  if(botTimer){ clearTimeout(botTimer); botTimer = null; }
+  if(!room || !user || room.status !== "playing" || String(room.host_id) !== String(user.id)) return;
+  const gs = room.game_state || {}, passed = Array.isArray(gs.passed) ? gs.passed : [], inactive = getInactiveNumbers();
   const currentTurn = Number(gs.current_turn) || Number(gs.starter_player) || 1;
-  const activeTotal = 6 - inactive.length;
-  const activePassed = passed.filter(n => !inactive.includes(n)).length;
-  const biddingClosed = Boolean(gs.bidding_closed) || activePassed >= Math.max(1, activeTotal - 1);
-
+  const biddingClosed = Boolean(gs.bidding_closed) || passed.filter(n => !inactive.includes(n)).length >= Math.max(1, (6 - inactive.length) - 1);
   if(biddingClosed || inactive.includes(currentTurn) || passed.includes(currentTurn)) return;
-
   const turnPlayer = playersCache.find(p => Number(p.player_number) === currentTurn);
   if(!turnPlayer || !isBotPlayer(turnPlayer) || isPlayerInactive(turnPlayer)) return;
-
   const stateKey = `${room.id}:${gs.round || 1}:${currentTurn}:${Object.keys(gs.bids || {}).length}:${passed.length}`;
   if(botThinkingKey === stateKey) return;
-
-  botTimer = setTimeout(async () => {
-    botThinkingKey = stateKey;
-    try {
-      await executeBotBid(turnPlayer);
-    } finally {
-      botThinkingKey = "";
-    }
-  }, 900);
+  botTimer = setTimeout(async () => { botThinkingKey = stateKey; try { await executeBotBid(turnPlayer); } finally { botThinkingKey = ""; } }, 900);
 }
 
 async function executeBotBid(botPlayer){
   if(!room || room.status !== "playing" || isPlayerInactive(botPlayer)) return;
-  const num = Number(botPlayer.player_number);
-  const botTeam = getAlternatingTeamBySeat(num);
+  const num = Number(botPlayer.player_number), botTeam = getAlternatingTeamBySeat(num);
   const botScore = Math.max(0, Number(botPlayer.score || 0));
-  const top = getHighestBidderFromGs(room.game_state);
-  const currentTop = top ? Number(top.amount) : 0;
-  const holderNum = top ? Number(top.playerNum) : null;
-  const holderIsTeammate = Boolean(holderNum && getAlternatingTeamBySeat(holderNum) === botTeam && holderNum !== num);
+  const top = getHighestBidderFromGs(room.game_state), currentTop = top ? Number(top.amount) : 0;
+  const holderIsTeammate = Boolean(top && getAlternatingTeamBySeat(Number(top.playerNum)) === botTeam && Number(top.playerNum) !== num);
   const inactive = getInactiveNumbers();
-
-  if(botScore <= 0){
-    await updateGameStatePatch(state => {
-      if(!state.passed.includes(num)) state.passed.push(num);
-      const endNum = Number(state.end_player) || getLastBidderInCycle(Number(state.starter_player) || 1, inactive);
-      const remaining = [1, 2, 3, 4, 5, 6].filter(n => !inactive.includes(n) && !state.passed.includes(n));
-      const topNow = getHighestBidderFromGs(state);
-      if(remaining.length <= 1 && topNow){
-        state.bidding_closed = true;
-        state.current_turn = topNow.playerNum;
-      } else if(num === endNum || remaining.length === 0) state.bidding_closed = true;
-      else {
-        const nextTurn = getNextTurnWithinCycle(num, endNum, state.passed, inactive);
-        if(!nextTurn) state.bidding_closed = true;
-        else state.current_turn = nextTurn;
-      }
-      return state;
-    });
-    return;
+  const closeOrAdvance = (state) => {
+    const endNum = Number(state.end_player) || getLastBidderInCycle(Number(state.starter_player) || 1, inactive);
+    const remaining = [1,2,3,4,5,6].filter(n => !inactive.includes(n) && !state.passed.includes(n));
+    const topNow = getHighestBidderFromGs(state);
+    if(remaining.length <= 1 && topNow){ state.bidding_closed = true; state.current_turn = topNow.playerNum; }
+    else if(num === endNum || remaining.length === 0) state.bidding_closed = true;
+    else { const nextTurn = getNextTurnWithinCycle(num, endNum, state.passed, inactive); if(!nextTurn) state.bidding_closed = true; else state.current_turn = nextTurn; }
+    return state;
+  };
+  if(botScore <= 0){ await updateGameStatePatch(s => { if(!s.passed.includes(num)) s.passed.push(num); return closeOrAdvance(s); }); return; }
+  if(currentTop > 0 && botScore < currentTop && !holderIsTeammate && botScore >= currentTop * 0.65){
+    await updateGameStatePatch(s => { s.bids[String(num)] = botScore; s.short_bids = { ...(s.short_bids || {}), [String(num)]: true }; s.market_holder_num = top.playerNum; return closeOrAdvance(s); }); return;
   }
-
-  if(currentTop > 0 && botScore < currentTop){
-    const shouldShortEnter = !holderIsTeammate && botScore >= currentTop * 0.65;
-    if(shouldShortEnter){
-      await updateGameStatePatch(state => {
-        state.bids[String(num)] = botScore;
-        state.short_bids = { ...(state.short_bids || {}), [String(num)]: true };
-        state.market_holder_num = top.playerNum;
-        const endNum = Number(state.end_player) || getLastBidderInCycle(Number(state.starter_player) || 1, inactive);
-        if(num === endNum) state.bidding_closed = true;
-        else {
-          const nextTurn = getNextTurnWithinCycle(num, endNum, state.passed, inactive);
-          if(!nextTurn) state.bidding_closed = true;
-          else state.current_turn = nextTurn;
-        }
-        return state;
-      });
-      return;
-    }
-  }
-
-  const maxComfortBid = holderIsTeammate
-    ? Math.floor(botScore * 0.25)
-    : Math.floor(botScore * 0.55);
-
-  const snappedComfort = Math.floor(maxComfortBid / 5) * 5;
-  const snappedFirst = Math.max(5, Math.floor((botScore * 0.2) / 5) * 5);
-  const stepIncrement = currentTop >= 100 ? 10 : 5;
-  const nextStepBid = (Math.floor(currentTop / 5) * 5) + stepIncrement;
-  const targetBid = currentTop === 0
-    ? Math.min(snappedComfort, snappedFirst)
-    : nextStepBid;
-
-  const canRaise = targetBid > currentTop && targetBid % 5 === 0 && targetBid <= snappedComfort && targetBid <= botScore;
-
-  if(!canRaise){
-    await updateGameStatePatch(state => {
-      if(!state.passed.includes(num)) state.passed.push(num);
-      const endNum = Number(state.end_player) || getLastBidderInCycle(Number(state.starter_player) || 1, inactive);
-      const remaining = [1, 2, 3, 4, 5, 6].filter(n => !inactive.includes(n) && !state.passed.includes(n));
-      const topNow = getHighestBidderFromGs(state);
-
-      if(remaining.length <= 1 && topNow){
-        state.bidding_closed = true;
-        state.current_turn = topNow.playerNum;
-      } else if(num === endNum || remaining.length === 0) state.bidding_closed = true;
-      else {
-        const nextTurn = getNextTurnWithinCycle(num, endNum, state.passed, inactive);
-        if(!nextTurn) state.bidding_closed = true;
-        else state.current_turn = nextTurn;
-      }
-      return state;
-    });
+  const snappedComfort = Math.floor((botScore * (holderIsTeammate ? 0.25 : 0.55)) / 5) * 5;
+  const targetBid = currentTop === 0 ? Math.min(snappedComfort, Math.max(5, Math.floor((botScore * 0.2) / 5) * 5)) : (Math.floor(currentTop / 5) * 5) + (currentTop >= 100 ? 10 : 5);
+  if(targetBid > currentTop && targetBid % 5 === 0 && targetBid <= snappedComfort && targetBid <= botScore){
+    await updateGameStatePatch(s => { s.bids[String(num)] = targetBid; s.market_holder_num = num; return closeOrAdvance(s); });
   } else {
-    await updateGameStatePatch(state => {
-      state.bids[String(num)] = targetBid;
-      state.market_holder_num = num;
-      const endNum = Number(state.end_player) || getLastBidderInCycle(Number(state.starter_player) || 1, inactive);
-      if(num === endNum) state.bidding_closed = true;
-      else {
-        const nextTurn = getNextTurnWithinCycle(num, endNum, state.passed, inactive);
-        if(!nextTurn) state.bidding_closed = true;
-        else state.current_turn = nextTurn;
-      }
-      return state;
-    });
+    await updateGameStatePatch(s => { if(!s.passed.includes(num)) s.passed.push(num); return closeOrAdvance(s); });
   }
 }
 
 async function submitBid(){
-  if(!myPlayer?.player_number) return say("لم يتم تحديد رقم لاعبك بعد");
-  if(isPlayerEliminated(myPlayer)) return say("لقد خرجت من اللعبة");
-  if(isPlayerQualified(myPlayer)) return say("وصلت إلى 1000 نقطة");
-
-  const num = Number(myPlayer.player_number);
-  const myScore = Math.max(0, Number(myPlayer?.score || 0));
-  const gs = room?.game_state || {};
-  const currentTurn = Number(gs.current_turn) || Number(gs.starter_player) || 1;
-
-  if(gs.bidding_closed) return say("انتهت المزايدة في هذه الجولة");
-  if(num !== currentTurn) return say(`ليس دورك الآن! الدور عند اللاعب ${currentTurn}`);
-  if((gs.passed || []).includes(num)) return say("لقد انسحبت من المزايدة");
-
+  if(!myPlayer?.player_number || isPlayerInactive(myPlayer)) return;
+  const num = Number(myPlayer.player_number), myScore = Math.max(0, Number(myPlayer?.score || 0));
+  const gs = room?.game_state || {}, currentTurn = Number(gs.current_turn) || Number(gs.starter_player) || 1;
+  if(gs.bidding_closed || num !== currentTurn || (gs.passed || []).includes(num)) return;
   const val = Number($("myBidInput").value);
-  if(!Number.isFinite(val) || val <= 0) return say("أدخل رقماً أكبر من 0");
-  if(val % 5 !== 0) return say("السومات يجب أن تكون من مضاعفات 5 (مثال: 5، 10، 15، 170، 175)");
-  if(val > myScore) return say(`لا يمكنك المزايدة بأعلى من رصيدك (${myScore})`);
-
+  if(!Number.isFinite(val) || val <= 0 || val % 5 !== 0) return say("أدخل من مضاعفات 5");
+  if(val > myScore) return say(`أعلى من رصيدك (${myScore})`);
   const top = getHighestBidder();
-  if(top && val <= top.amount) return say(`أدخل رقماً أعلى من السوق الحالي (${top.amount})`);
-
+  if(top && val <= top.amount) return say(`أعلى من السوق (${top.amount})`);
   const inactive = getInactiveNumbers();
   await updateGameStatePatch(state => {
-    state.bids[String(num)] = val;
-    state.market_holder_num = num;
-    const nextShort = { ...(state.short_bids || {}) };
-    delete nextShort[String(num)];
-    state.short_bids = nextShort;
-
+    state.bids[String(num)] = val; state.market_holder_num = num;
+    const nextShort = { ...(state.short_bids || {}) }; delete nextShort[String(num)]; state.short_bids = nextShort;
     const endNum = Number(state.end_player) || getLastBidderInCycle(Number(state.starter_player) || 1, inactive);
     if(num === endNum) state.bidding_closed = true;
-    else {
-      const nextTurn = getNextTurnWithinCycle(num, endNum, state.passed, inactive);
-      if(!nextTurn) state.bidding_closed = true;
-      else state.current_turn = nextTurn;
-    }
+    else { const nextTurn = getNextTurnWithinCycle(num, endNum, state.passed, inactive); if(!nextTurn) state.bidding_closed = true; else state.current_turn = nextTurn; }
     return state;
   });
-
-  $("myBidInput").value = "";
-  say(`رفعت السوق إلى ${val}.`);
+  $("myBidInput").value = ""; say(`رفعت السوق إلى ${val}.`);
 }
 
 async function passBid(){
-  if(!myPlayer?.player_number) return;
-  if(isPlayerInactive(myPlayer)) return;
-
-  const num = Number(myPlayer.player_number);
-  const gs = room?.game_state || {};
-  const currentTurn = Number(gs.current_turn) || Number(gs.starter_player) || 1;
-
-  if(gs.bidding_closed || num !== currentTurn || (gs.passed || []).includes(num)) return;
-
+  if(!myPlayer?.player_number || isPlayerInactive(myPlayer)) return;
+  const num = Number(myPlayer.player_number), gs = room?.game_state || {};
+  if(gs.bidding_closed || num !== (Number(gs.current_turn) || Number(gs.starter_player) || 1) || (gs.passed || []).includes(num)) return;
   const inactive = getInactiveNumbers();
   await updateGameStatePatch(state => {
     if(!state.passed.includes(num)) state.passed.push(num);
     const endNum = Number(state.end_player) || getLastBidderInCycle(Number(state.starter_player) || 1, inactive);
-    const remaining = [1, 2, 3, 4, 5, 6].filter(n => !inactive.includes(n) && !state.passed.includes(n));
+    const remaining = [1,2,3,4,5,6].filter(n => !inactive.includes(n) && !state.passed.includes(n));
     const topNow = getHighestBidderFromGs(state);
-
-    if(remaining.length <= 1 && topNow){
-      state.bidding_closed = true;
-      state.current_turn = topNow.playerNum;
-    } else if(num === endNum || remaining.length === 0) state.bidding_closed = true;
-    else {
-      const nextTurn = getNextTurnWithinCycle(num, endNum, state.passed, inactive);
-      if(!nextTurn) state.bidding_closed = true;
-      else state.current_turn = nextTurn;
-    }
+    if(remaining.length <= 1 && topNow){ state.bidding_closed = true; state.current_turn = topNow.playerNum; }
+    else if(num === endNum || remaining.length === 0) state.bidding_closed = true;
+    else { const nextTurn = getNextTurnWithinCycle(num, endNum, state.passed, inactive); if(!nextTurn) state.bidding_closed = true; else state.current_turn = nextTurn; }
     return state;
   });
-
   say("انسحبت من المزايدة.");
 }
 
 async function toggleChallenge(){
   if(!myPlayer?.player_number || isPlayerInactive(myPlayer)) return;
   if((room?.game_state?.passed || []).map(Number).includes(Number(myPlayer.player_number))) return;
-
   const num = Number(myPlayer.player_number);
   await updateGameStatePatch(state => {
-    if(state.challengers.includes(num)){
-      state.challengers = state.challengers.filter(n => n !== num);
-    } else {
-      state.challengers.push(num);
-    }
+    state.challengers = state.challengers.includes(num) ? state.challengers.filter(n => n !== num) : [...state.challengers, num];
     return state;
   });
 }
 
 async function autoResolveRound(){
-  if(!room || !user || resolvingRoundLock) return;
-  if(String(room.host_id) !== String(user.id)) return say("مالك الغرفة فقط يستطيع حسم الجولة");
-
-  const top = getHighestBidder();
-  if(!top) return say("لا توجد مزايدة نشطة لحسم الجولة");
-
-  resolvingRoundLock = true;
-  const resolveBtn = $("resolveRoundBtn");
-  if(resolveBtn) resolveBtn.disabled = true;
-
+  if(!room || !user || resolvingRoundLock || String(room.host_id) !== String(user.id)) return;
+  const top = getHighestBidder(); if(!top) return say("لا توجد مزايدة نشطة");
+  resolvingRoundLock = true; const resolveBtn = $("resolveRoundBtn"); if(resolveBtn) resolveBtn.disabled = true;
   try {
-    const bidAmount = Number(top.amount);
-    const marketHolderNum = Number(top.playerNum);
+    const bidAmount = Number(top.amount), marketHolderNum = Number(top.playerNum);
     const challengerNums = getEffectiveChallengerNums(room?.game_state);
-
     const { winner, isTie } = await evaluateShowdownPlayers(room?.game_state);
-
     if(isTie){
-      await updateGameStatePatch(gs => ({
-        ...gs,
-        bidding_closed: true,
-        challengers: challengerNums,
-        round_resolved: true,
-        is_tie_round: true,
-        round_winner_player: null,
-        holder_won_round: false,
-        gifts_distributed: false
-      }));
-      await refreshRoom();
-      await revealAllHandsAndComputeWinner();
-      say("تعادل في الأوراق (بغض النظر عن الترتيب) — كل طرف يأخذ اللي دخل فيه.");
-      return;
+      await updateGameStatePatch(gs => ({ ...gs, bidding_closed: true, challengers: challengerNums, round_resolved: true, is_tie_round: true, round_winner_player: null, holder_won_round: false, gifts_distributed: false }));
+      await refreshRoom(); await revealAllHandsAndComputeWinner(); say("تعادل في الأوراق."); return;
     }
-
     const computedWinnerNum = winner && winner.hand.length ? Number(winner.playerNum) : marketHolderNum;
-
-    const { data, error } = await window.mdkResolveRound(
-      room.id,
-      bidAmount,
-      marketHolderNum,
-      challengerNums,
-      {}
-    );
-
-    if(error) return say("تعذر حسم الجولة: " + error.message);
-
-    const rpcWinner = (data?.best_player_num !== undefined && data?.best_player_num !== null)
-      ? Number(data.best_player_num)
-      : computedWinnerNum;
-
-    const winnerNum = winner && winner.hand.length ? computedWinnerNum : rpcWinner;
-    const holderWon = winnerNum === marketHolderNum;
-
-    await updateGameStatePatch(gs => ({
-      ...gs,
-      bidding_closed: true,
-      challengers: challengerNums,
-      round_resolved: true,
-      is_tie_round: false,
-      round_winner_player: winnerNum,
-      holder_won_round: holderWon,
-      gifts_distributed: false
-    }));
-
-    await refreshRoom();
-    await revealAllHandsAndComputeWinner();
-
-    if(data?.game_over){
-      say(`انتهت اللعبة! الفائز الفريق ${data.winner_team}.`);
-    } else {
-      say(`تم حسم الجولة — الفائز: اللاعب ${winnerNum}.`);
-    }
-  } finally {
-    resolvingRoundLock = false;
-    if(resolveBtn) resolveBtn.disabled = false;
-  }
+    const { data, error } = await window.mdkResolveRound(room.id, bidAmount, marketHolderNum, challengerNums, {});
+    if(error) return say("تعذر الحسم: " + error.message);
+    const winnerNum = winner && winner.hand.length ? computedWinnerNum : (data?.best_player_num !== undefined && data?.best_player_num !== null ? Number(data.best_player_num) : computedWinnerNum);
+    await updateGameStatePatch(gs => ({ ...gs, bidding_closed: true, challengers: challengerNums, round_resolved: true, is_tie_round: false, round_winner_player: winnerNum, holder_won_round: winnerNum === marketHolderNum, gifts_distributed: false }));
+    await refreshRoom(); await revealAllHandsAndComputeWinner();
+    say(data?.game_over ? `انتهت اللعبة! الفائز الفريق ${data.winner_team}.` : `الفائز: اللاعب ${winnerNum}.`);
+  } finally { resolvingRoundLock = false; if(resolveBtn) resolveBtn.disabled = false; }
 }
 
 async function refreshRoom(){
   if(!room || !user) return;
-
-  const { data: freshRoom } = await db.from("mdk_rooms")
-    .select("*").eq("id", room.id).maybeSingle();
+  const { data: freshRoom } = await db.from("mdk_rooms").select("*").eq("id", room.id).maybeSingle();
   if(freshRoom) room = freshRoom;
-
-  const { data, error } = await db.from("mdk_players")
-    .select("id,player_number,player_name,team_number,score,is_connected,is_eliminated,is_bot,user_id")
-    .eq("room_id", room.id).order("player_number");
-
-  if(error){ say("تعذر تحديث الطاولة: " + error.message); return; }
-
+  const { data, error } = await db.from("mdk_players").select("id,player_number,player_name,team_number,score,is_connected,is_eliminated,is_bot,user_id").eq("room_id", room.id).order("player_number");
+  if(error) return say("تعذر التحديث: " + error.message);
   playersCache = Array.isArray(data) ? data : [];
   myPlayer = playersCache.find(p => String(p.user_id) === String(user.id)) || myPlayer;
   await connectVoicePeers();
 
   let gs = room.game_state || {};
-
   const zeroSet = new Set(Array.isArray(gs.was_zero_players) ? gs.was_zero_players.map(Number) : []);
   let zeroListChanged = false;
   playersCache.forEach(p => {
     const pNum = Number(p.player_number);
-    if(!isPlayerEliminated(p) && Number(p.score || 0) === 0 && !zeroSet.has(pNum)){
-      zeroSet.add(pNum);
-      zeroListChanged = true;
-    }
+    if(!isPlayerEliminated(p) && Number(p.score || 0) === 0 && !zeroSet.has(pNum)){ zeroSet.add(pNum); zeroListChanged = true; }
   });
   if(zeroListChanged && String(room.host_id) === String(user.id)){
-    const nextZeroArr = Array.from(zeroSet);
-    gs = { ...gs, was_zero_players: nextZeroArr };
+    gs = { ...gs, was_zero_players: Array.from(zeroSet) };
     db.from("mdk_rooms").update({ game_state: gs }).eq("id", room.id).then(() => {});
   }
 
   const team1Players = playersCache.filter(p => getAlternatingTeamBySeat(p.player_number) === 1);
   const team2Players = playersCache.filter(p => getAlternatingTeamBySeat(p.player_number) === 2);
-
-  const team1QualifiedCount = team1Players.filter(p => !isPlayerEliminated(p) && Number(p.score || 0) >= 1000).length;
-  const team2QualifiedCount = team2Players.filter(p => !isPlayerEliminated(p) && Number(p.score || 0) >= 1000).length;
-
-  const team1EliminatedCount = team1Players.filter(p => isPlayerEliminated(p)).length;
-  const team2EliminatedCount = team2Players.filter(p => isPlayerEliminated(p)).length;
-
   let computedWinnerTeam = gs.winner_team || null;
   if(!computedWinnerTeam){
-    if(team1QualifiedCount >= 2 || team2EliminatedCount >= 2) computedWinnerTeam = 1;
-    else if(team2QualifiedCount >= 2 || team1EliminatedCount >= 2) computedWinnerTeam = 2;
+    if(team1Players.filter(p => !isPlayerEliminated(p) && Number(p.score || 0) >= 1000).length >= 2 || team2Players.filter(p => isPlayerEliminated(p)).length >= 2) computedWinnerTeam = 1;
+    else if(team2Players.filter(p => !isPlayerEliminated(p) && Number(p.score || 0) >= 1000).length >= 2 || team1Players.filter(p => isPlayerEliminated(p)).length >= 2) computedWinnerTeam = 2;
   }
 
   const isFinished = room.status === "finished" || Boolean(computedWinnerTeam);
   const isPlaying = room.status === "playing" && !isFinished;
-
-  const starterNum = Number(gs.starter_player) || 1;
-  const currentTurnNum = Number(gs.current_turn) || starterNum;
+  const currentTurnNum = Number(gs.current_turn) || Number(gs.starter_player) || 1;
   const biddingClosed = Boolean(gs.bidding_closed);
   const passedList = Array.isArray(gs.passed) ? gs.passed.map(Number) : [];
-  const bidsMap = gs.bids || {};
-  const top = getHighestBidderFromGs(gs);
-  const challengersList = getEffectiveChallengerNums(gs);
+  const bidsMap = gs.bids || {}, top = getHighestBidderFromGs(gs), challengersList = getEffectiveChallengerNums(gs);
 
   $("players").innerHTML = "";
   playersCache.forEach(p => {
-    const pNum = Number(p.player_number);
-    const pTeam = getAlternatingTeamBySeat(pNum);
-    const curScore = Math.max(0, Number(p.score || 0));
-    const isOut = isPlayerEliminated(p);
-    const isQual = isPlayerQualified(p);
+    const pNum = Number(p.player_number), pTeam = getAlternatingTeamBySeat(pNum), curScore = Math.max(0, Number(p.score || 0));
+    const isOut = isPlayerEliminated(p), isQual = isPlayerQualified(p), hasWarned = !isOut && !isQual && (curScore === 0 || zeroSet.has(pNum));
     const isTurnPlayer = isPlaying && !isOut && !isQual && !biddingClosed && pNum === currentTurnNum;
-    const hasWarned = !isOut && !isQual && (curScore === 0 || zeroSet.has(pNum));
     const isPassed = isPlaying && !isOut && passedList.includes(pNum);
     const isHolder = isPlaying && !isOut && top && Number(top.playerNum) === pNum;
     const pBid = bidsMap[String(pNum)];
-
     let flagsHtml = "";
-    if(isOut) flagsHtml += `<span class="flag-pill flag-pass">🚫 خارج</span>`;
-    else if(hasWarned) flagsHtml += `<span class="flag-pill flag-warn">⚠️ إنذار أخير</span>`;
-    if(isPlaying && !isOut && challengersList.includes(pNum)) flagsHtml += `<span class="flag-pill flag-challenge">🔥 مداقش</span>`;
-    if(isPassed) flagsHtml += `<span class="flag-pill flag-pass">🏳️ منسحب</span>`;
-    if(isQual) flagsHtml += `<span class="flag-pill flag-pass">🏆 1000</span>`;
-
-    const nodeClass = `seat-node pos-${pNum} ${pTeam === 1 ? "team-1" : "team-2"}` +
-      (isHolder ? " holder-glow" : "") +
-      (isTurnPlayer ? " active-turn" : "") +
-      (hasWarned ? " last-chance" : "") +
-      (isOut ? " eliminated" : "");
-
-    const crownHtml = isHolder ? `<div class="crown-badge">👑</div>` : "";
+    if(isOut) flagsHtml += `<span class="flag-pill flag-pass">خارج</span>`;
+    else if(hasWarned) flagsHtml += `<span class="flag-pill flag-warn">إنذار</span>`;
+    if(isPlaying && !isOut && challengersList.includes(pNum)) flagsHtml += `<span class="flag-pill flag-challenge">مداقش</span>`;
+    if(isPassed) flagsHtml += `<span class="flag-pill flag-pass">منسحب</span>`;
+    if(isQual) flagsHtml += `<span class="flag-pill flag-pass">1000</span>`;
     const bidPill = (!isOut && isPlaying && pBid !== undefined && Number(pBid) >= 0 && hasEnteredMarket(gs, pNum))
-      ? `<div class="seat-bid ${isHolder ? "holder-pill" : ""}">${isHolder ? `👑 ماسك السوق: ${pBid}` : `سومته: ${pBid}`}</div>`
-      : "";
-
+      ? `<div class="seat-bid ${isHolder ? "holder-pill" : ""}">${isHolder ? `👑 ${pBid}` : `سوم: ${pBid}`}</div>` : "";
     const div = document.createElement("div");
-    div.className = nodeClass;
-    div.innerHTML =
-      crownHtml +
-      `<div class="seat-badge-top">الفريق ${pTeam} • مقعد ${pNum}</div>` +
-      `<div class="seat-title">${p.player_name}</div>` +
-      `<div class="seat-pts">الرصيد: ${curScore} نقطة</div>` +
-      bidPill +
-      `<div class="seat-flags">${flagsHtml}</div>`;
+    div.className = `seat-node pos-${pNum} ${pTeam === 1 ? "team-1" : "team-2"}${isHolder ? " holder-glow" : ""}${isTurnPlayer ? " active-turn" : ""}${hasWarned ? " last-chance" : ""}${isOut ? " eliminated" : ""}`;
+    div.innerHTML = `<div class="seat-badge-top">ف${pTeam} • م${pNum}</div><div class="seat-title">${p.player_name}</div><div class="seat-pts">${curScore} نقطة</div>${bidPill}<div class="seat-flags">${flagsHtml}</div>`;
     $("players").appendChild(div);
   });
 
-  const roundNum = gs.round ?? 1;
-  $("roomStatus").textContent = `${playersCache.length}/6 لاعبين • الجولة ${roundNum}`;
-
-  if(isFinished){
-    $("winnerBanner").textContent = computedWinnerTeam ? `🏆 انتهت اللعبة! الفائز الفريق ${computedWinnerTeam}` : "🏆 انتهت اللعبة!";
-    show("winnerBanner");
-  } else {
-    hide("winnerBanner");
-  }
+  $("roomStatus").textContent = `${playersCache.length}/6 لاعبين • ج${gs.round ?? 1}`;
+  if(isFinished){ $("winnerBanner").textContent = computedWinnerTeam ? `🏆 الفائز الفريق ${computedWinnerTeam}` : "🏆 انتهت اللعبة"; show("winnerBanner"); } else hide("winnerBanner");
 
   const isHost = String(room.host_id) === String(user.id);
   $("addBotBtn").classList.toggle("hidden", !(room.status === "waiting" && isHost && playersCache.length < 6));
@@ -2156,9 +1384,8 @@ async function refreshRoom(){
 
   if(isPlaying) renderBidsPanel();
   else {
-    hide("teammateGiftBox");
-    hide("showdownRevealBox");
-    $("tableCenterInfo").textContent = isFinished ? "انتهت اللعبة 🏆" : "بانتظار اكتمال اللاعبين وبدء اللعب";
+    hide("teammateGiftBox"); hide("showdownRevealBox");
+    $("tableCenterInfo").textContent = isFinished ? "انتهت اللعبة 🏆" : "بانتظار اكتمال اللاعبين";
   }
 }
 
@@ -2171,260 +1398,104 @@ function normalizeCardList(rawCards){
 
 function buildTenPipsHtml(suitClass){
   const sym = suitClass === "suit-red" ? "♦" : "♠";
-  return `<div class="ten-pips ${suitClass}">` +
-    `<span>${sym}</span><span>${sym}</span><span>${sym}</span>` +
-    `<span>${sym}</span><span>${sym}</span><span>${sym}</span>` +
-    `<span>${sym}</span><span>${sym}</span><span>${sym}</span>` +
-    `<span>${sym}</span>` +
-    `</div>`;
+  return `<div class="ten-pips ${suitClass}">${(`<span>${sym}</span>`).repeat(10)}</div>`;
 }
 
 function renderCardsUI(rawCards){
   const list = normalizeCardList(rawCards);
-  if(!list.length){
-    $("cards").innerHTML = "لا توجد أوراق بعد";
-    return;
-  }
-
+  if(!list.length){ $("cards").innerHTML = "لا توجد أوراق"; return; }
   $("cards").innerHTML = "";
   list.forEach(cardName => {
-    let topCode = "♠";
-    let mainTitle = cardName;
-    let midHtml = "♠";
-    let suitClass = "suit-black";
-
-    if(/شايب|شيبة|باشا|ملك|king/i.test(cardName)){
-      topCode = "K";
-      mainTitle = "باشا";
-      midHtml = "🤴 K";
-      suitClass = "suit-red";
-    } else if(/بنت|queen/i.test(cardName)){
-      topCode = "Q";
-      mainTitle = "بنت";
-      midHtml = "👸 Q";
-      suitClass = "suit-red";
-    } else if(/ولد|جاك|jack/i.test(cardName)){
-      topCode = "J";
-      mainTitle = "ولد";
-      midHtml = "💂 J";
-      suitClass = "suit-black";
-    } else if(/إك|اكة|إكة|آس|ace/i.test(cardName)){
-      topCode = "A";
-      mainTitle = "إك";
-      midHtml = "♠ A";
-      suitClass = "suit-black";
-    } else if(/عشرة|10/i.test(cardName)){
-      topCode = "10";
-      mainTitle = "عشرة";
-      midHtml = buildTenPipsHtml("suit-black");
-    } else if(/تسعة|9/i.test(cardName)){
-      topCode = "9";
-      mainTitle = "تسعة";
-      midHtml = "♦";
-      suitClass = "suit-red";
-    }
-
-    const el = document.createElement("div");
-    el.className = "card-item";
-    el.innerHTML =
-      `<div class="card-head ${suitClass}"><span>${mainTitle}</span><span>${topCode}</span></div>` +
-      `<div class="card-mid ${suitClass}">${midHtml}</div>` +
-      `<div class="card-foot">مداقش</div>`;
+    let topCode = "♠", mainTitle = cardName, midHtml = "♠", suitClass = "suit-black";
+    if(/شايب|شيبة|باشا|ملك|king/i.test(cardName)){ topCode = "K"; mainTitle = "باشا"; midHtml = "🤴"; suitClass = "suit-red"; }
+    else if(/بنت|queen/i.test(cardName)){ topCode = "Q"; mainTitle = "بنت"; midHtml = "👸"; suitClass = "suit-red"; }
+    else if(/ولد|جاك|jack/i.test(cardName)){ topCode = "J"; mainTitle = "ولد"; midHtml = "💂"; suitClass = "suit-black"; }
+    else if(/إك|اكة|إكة|آس|ace/i.test(cardName)){ topCode = "A"; mainTitle = "إك"; midHtml = "♠"; suitClass = "suit-black"; }
+    else if(/عشرة|10/i.test(cardName)){ topCode = "10"; mainTitle = "عشرة"; midHtml = buildTenPipsHtml("suit-black"); }
+    else if(/تسعة|9/i.test(cardName)){ topCode = "9"; mainTitle = "تسعة"; midHtml = "♦"; suitClass = "suit-red"; }
+    const el = document.createElement("div"); el.className = "card-item";
+    el.innerHTML = `<div class="card-head ${suitClass}"><span>${mainTitle}</span><span>${topCode}</span></div><div class="card-mid ${suitClass}">${midHtml}</div><div class="card-foot">مداقش</div>`;
     $("cards").appendChild(el);
   });
 }
 
 async function loadMyCards(){
-  if(!room || !user) return;
-  const targetPlayerId = myPlayer?.id;
-  if(!targetPlayerId) return;
-
-  const { data, error } = await db.from("mdk_private_cards")
-    .select("cards")
-    .eq("room_id", room.id)
-    .eq("player_id", targetPlayerId)
-    .maybeSingle();
-
-  if(error) return;
-  renderCardsUI(data?.cards);
+  if(!room || !user || !myPlayer?.id) return;
+  const { data, error } = await db.from("mdk_private_cards").select("cards").eq("room_id", room.id).eq("player_id", myPlayer.id).maybeSingle();
+  if(!error) renderCardsUI(data?.cards);
 }
 
 function subscribeRoom(){
-  if(roomChannel){
-    db.removeChannel(roomChannel);
-    roomChannel = null;
-  }
+  if(roomChannel){ db.removeChannel(roomChannel); roomChannel = null; }
   roomChannel = db.channel("room-" + room.id, { config: { broadcast: { ack: true } } })
-    .on("postgres_changes", {
-      event: "*", schema: "public", table: "mdk_players",
-      filter: "room_id=eq." + room.id
-    }, async () => {
+    .on("postgres_changes", { event: "*", schema: "public", table: "mdk_players", filter: "room_id=eq." + room.id }, async () => { if(!resolvingRoundLock) await refreshRoom(); })
+    .on("postgres_changes", { event: "*", schema: "public", table: "mdk_private_cards", filter: "room_id=eq." + room.id }, async () => { if(room?.status === "playing") await loadMyCards(); })
+    .on("postgres_changes", { event: "UPDATE", schema: "public", table: "mdk_rooms", filter: "id=eq." + room.id }, async payload => {
+      const prevStatus = room?.status; room = payload.new;
       if(!resolvingRoundLock) await refreshRoom();
+      if(room.status === "playing" || room.status === "finished") await loadMyCards();
+      else if(prevStatus === "playing" && room.status !== "playing") $("cards").innerHTML = "بانتظار اللعب";
     })
-    .on("postgres_changes", {
-      event: "*", schema: "public", table: "mdk_private_cards",
-      filter: "room_id=eq." + room.id
-    }, async () => {
-      if(room?.status === "playing") await loadMyCards();
-    })
-    .on("postgres_changes", {
-      event: "UPDATE", schema: "public", table: "mdk_rooms",
-      filter: "id=eq." + room.id
-    }, async payload => {
-      const prevStatus = room?.status;
-      room = payload.new;
-      if(!resolvingRoundLock) await refreshRoom();
-      if(room.status === "playing" || room.status === "finished"){
-        await loadMyCards();
-      } else if(prevStatus === "playing" && room.status !== "playing"){
-        $("cards").innerHTML = "بانتظار بدء اللعب";
-      }
-    })
-    .on("broadcast", { event: "webrtc-hello" }, async ({ payload }) => {
-      if(!payload || String(payload.from) === String(user.id)) return;
-      await connectVoicePeers();
-    })
-    .on("broadcast", { event: "webrtc-offer" }, async ({ payload }) => {
-      if(!payload || String(payload.to) !== String(user.id)) return;
-      await handleIncomingOffer(String(payload.from), payload.offer);
-    })
+    .on("broadcast", { event: "webrtc-hello" }, async ({ payload }) => { if(payload && String(payload.from) !== String(user.id)) await connectVoicePeers(); })
+    .on("broadcast", { event: "webrtc-offer" }, async ({ payload }) => { if(payload && String(payload.to) === String(user.id)) await handleIncomingOffer(String(payload.from), payload.offer); })
     .on("broadcast", { event: "webrtc-answer" }, async ({ payload }) => {
       if(!payload || String(payload.to) !== String(user.id)) return;
       const pc = peerConnections.get(String(payload.from));
-      if(!pc) return;
-      try { await pc.setRemoteDescription(new RTCSessionDescription(payload.answer)); } catch(_) {}
+      if(pc) try { await pc.setRemoteDescription(new RTCSessionDescription(payload.answer)); } catch(_) {}
     })
     .on("broadcast", { event: "webrtc-ice" }, async ({ payload }) => {
       if(!payload || String(payload.to) !== String(user.id)) return;
-      const fromId = String(payload.from);
-      const pc = peerConnections.get(fromId);
-      if(!pc || !pc.remoteDescription){
-        const list = pendingIce.get(fromId) || [];
-        list.push(payload.candidate);
-        pendingIce.set(fromId, list);
-        return;
-      }
+      const fromId = String(payload.from), pc = peerConnections.get(fromId);
+      if(!pc || !pc.remoteDescription){ const list = pendingIce.get(fromId) || []; list.push(payload.candidate); pendingIce.set(fromId, list); return; }
       try { await pc.addIceCandidate(new RTCIceCandidate(payload.candidate)); } catch(_) {}
     })
     .subscribe(async status => {
       if(status === "SUBSCRIBED"){
         await connectVoicePeers();
-        roomChannel?.send({
-          type: "broadcast",
-          event: "webrtc-hello",
-          payload: { from: user.id }
-        });
+        roomChannel?.send({ type: "broadcast", event: "webrtc-hello", payload: { from: user.id } });
       }
     });
 }
 
-window.mdkStartGame = (roomId) =>
-  db.rpc("mdk_start_game", { p_room_id: roomId });
-
-window.mdkResolveRound = (roomId, bidAmount, marketHolderNum, challengerNums = [], giftAllocations = {}) =>
-  db.rpc("mdk_resolve_round", {
-    p_room_id: roomId,
-    p_bid_amount: bidAmount,
-    p_market_holder_num: marketHolderNum,
-    p_challenger_nums: challengerNums,
-    p_gift_allocations: giftAllocations
-  });
-
-window.mdkNextRound = (roomId) =>
-  db.rpc("mdk_next_round", { p_room_id: roomId });
+window.mdkStartGame = (roomId) => db.rpc("mdk_start_game", { p_room_id: roomId });
+window.mdkResolveRound = (roomId, bidAmount, marketHolderNum, challengerNums = [], giftAllocations = {}) => db.rpc("mdk_resolve_round", { p_room_id: roomId, p_bid_amount: bidAmount, p_market_holder_num: marketHolderNum, p_challenger_nums: challengerNums, p_gift_allocations: giftAllocations });
+window.mdkNextRound = (roomId) => db.rpc("mdk_next_round", { p_room_id: roomId });
 
 async function startGame(){
-  if(!room || !user) return;
-  if(String(room.host_id) !== String(user.id)) return say("مالك الغرفة فقط يستطيع بدء اللعبة");
-  if(room.status !== "waiting") return say("اللعبة بدأت بالفعل");
-
+  if(!room || !user || String(room.host_id) !== String(user.id) || room.status !== "waiting") return;
   const { error } = await window.mdkStartGame(room.id);
-  if(error) return say("تعذر بدء اللعبة: " + error.message);
-
-  const inactive = getInactiveNumbers();
-  const endNum = getLastBidderInCycle(1, inactive);
-
+  if(error) return say("تعذر البدء: " + error.message);
+  const endNum = getLastBidderInCycle(1, getInactiveNumbers());
   await updateGameStatePatch(gs => ({
-    ...gs,
-    round: 1,
-    started: true,
-    starter_player: 1,
-    end_player: endNum,
-    current_turn: 1,
-    bidding_closed: false,
-    consult_teammates: false,
-    consult_declined: [],
-    bids: {},
-    short_bids: {},
-    market_holder_num: null,
-    passed: [],
-    challengers: [],
-    zero_hits: {},
-    was_zero_players: [],
-    round_resolved: false,
-    is_tie_round: false,
-    round_winner_player: null,
-    holder_won_round: false,
-    gifts_distributed: false
+    ...gs, round: 1, started: true, starter_player: 1, end_player: endNum, current_turn: 1,
+    bidding_closed: false, consult_teammates: false, consult_declined: [], bids: {}, short_bids: {},
+    market_holder_num: null, passed: [], challengers: [], zero_hits: {}, was_zero_players: [],
+    round_resolved: false, is_tie_round: false, round_winner_player: null, holder_won_round: false, gifts_distributed: false
   }));
-
-  room.status = "playing";
-  $("revealedHandsList").innerHTML = "";
-  await refreshRoom();
-  await loadMyCards();
-  say(`بدأت اللعبة! الدور عند اللاعب 1 وتنتهي عند اللاعب ${endNum}.`);
+  room.status = "playing"; $("revealedHandsList").innerHTML = "";
+  await refreshRoom(); await loadMyCards(); say("بدأت اللعبة!");
 }
 
 async function nextRound(){
-  if(!room || !user) return;
-  if(String(room.host_id) !== String(user.id)) return say("مالك الغرفة فقط يستطيع بدء الجولة التالية");
-  if(room.status === "finished") return say("انتهت اللعبة بالفعل");
-
+  if(!room || !user || String(room.host_id) !== String(user.id) || room.status === "finished") return;
   const prevStarter = Number(room.game_state?.starter_player) || 1;
   const { error } = await window.mdkNextRound(room.id);
-  if(error) return say("تعذر الانتقال للجولة التالية: " + error.message);
-
-  const { data: freshAfterRpc } = await db.from("mdk_rooms")
-    .select("game_state").eq("id", room.id).maybeSingle();
-
+  if(error) return say("تعذر الجولة التالية: " + error.message);
+  const { data: freshAfterRpc } = await db.from("mdk_rooms").select("game_state").eq("id", room.id).maybeSingle();
   const inactive = getInactiveNumbers();
   let nextStarter = Number(freshAfterRpc?.game_state?.starter_player) || ((prevStarter % 6) + 1);
-  if(inactive.includes(nextStarter)){
-    nextStarter = getNextActiveTurn(nextStarter, [], inactive) || nextStarter;
-  }
-  const nextEndPlayer = getLastBidderInCycle(nextStarter, inactive);
+  if(inactive.includes(nextStarter)) nextStarter = getNextActiveTurn(nextStarter, [], inactive) || nextStarter;
   const nextRoundNum = Number(freshAfterRpc?.game_state?.round) || ((Number(room.game_state?.round) || 1) + 1);
-
   await updateGameStatePatch(gs => ({
-    ...gs,
-    round: nextRoundNum,
-    started: true,
-    starter_player: nextStarter,
-    end_player: nextEndPlayer,
-    current_turn: nextStarter,
-    bidding_closed: false,
-    consult_teammates: false,
-    consult_declined: [],
-    bids: {},
-    short_bids: {},
-    market_holder_num: null,
-    passed: [],
-    challengers: [],
-    round_resolved: false,
-    is_tie_round: false,
-    round_winner_player: null,
-    holder_won_round: false,
-    gifts_distributed: false
+    ...gs, round: nextRoundNum, started: true, starter_player: nextStarter,
+    end_player: getLastBidderInCycle(nextStarter, inactive), current_turn: nextStarter,
+    bidding_closed: false, consult_teammates: false, consult_declined: [], bids: {}, short_bids: {},
+    market_holder_num: null, passed: [], challengers: [], round_resolved: false,
+    is_tie_round: false, round_winner_player: null, holder_won_round: false, gifts_distributed: false
   }));
-
-  $("myBidInput").value = "";
-  $("revealedHandsList").innerHTML = "";
-  hide("showdownRevealBox");
-  hide("teammateGiftBox");
-
-  await refreshRoom();
-  await loadMyCards();
-  say(`بدأت الجولة ${nextRoundNum}! الدور عند اللاعب ${nextStarter}.`);
+  $("myBidInput").value = ""; $("revealedHandsList").innerHTML = "";
+  hide("showdownRevealBox"); hide("teammateGiftBox");
+  await refreshRoom(); await loadMyCards(); say(`بدأت الجولة ${nextRoundNum}.`);
 }
 
 function getNextActiveTurn(fromNum, passedList, inactiveList = []){
@@ -2436,24 +1507,12 @@ function getNextActiveTurn(fromNum, passedList, inactiveList = []){
 }
 
 async function leaveRoom(){
-  if(botTimer){
-    clearTimeout(botTimer);
-    botTimer = null;
-  }
+  if(botTimer){ clearTimeout(botTimer); botTimer = null; }
   cleanupVoiceConnection();
-  if(myPlayer && room && user){
-    await db.from("mdk_players")
-      .update({ is_connected: false })
-      .eq("room_id", room.id).eq("user_id", user.id);
-  }
-  if(roomChannel){
-    await db.removeChannel(roomChannel);
-    roomChannel = null;
-  }
+  if(myPlayer && room && user) await db.from("mdk_players").update({ is_connected: false }).eq("room_id", room.id).eq("user_id", user.id);
+  if(roomChannel){ await db.removeChannel(roomChannel); roomChannel = null; }
   room = null; myPlayer = null; playersCache = [];
-  hide("gamePanel");
-  show("authWrap");
-  show("homePanel");
+  hide("gamePanel"); show("authWrap"); show("homePanel");
 }
 
 window.addEventListener("beforeunload", () => {

@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
@@ -11,87 +11,202 @@
 <style>
 *{box-sizing:border-box}
 .hidden{display:none!important}
-body{margin:0;padding:10px;background:#07241a;color:#fff;font-family:Arial,sans-serif}
-h1{text-align:center;color:#f2cc70;margin:4px 0 8px;font-size:22px;text-shadow:0 2px 4px rgba(0,0,0,.6)}
-.panel{background:#0e3024;border:1px solid #d9ad53;border-radius:16px;padding:12px;margin:8px 0;box-shadow:0 4px 12px rgba(0,0,0,.35)}
-input,button,select{width:100%;padding:11px;margin:5px 0;border-radius:10px;font-size:15px}
+html,body{
+  margin:0;
+  padding:0;
+  width:100%;
+  height:100dvh;
+  background:#07241a;
+  color:#fff;
+  font-family:Arial,sans-serif;
+  overflow:hidden;
+}
+
+/* شاشة الدخول والغرف */
+.auth-wrap{
+  width:100%;
+  height:100dvh;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  padding:12px;
+  overflow-y:auto;
+}
+h1{text-align:center;color:#f2cc70;margin:4px 0 8px;font-size:20px;text-shadow:0 2px 4px rgba(0,0,0,.6)}
+.panel{
+  background:#0e3024;
+  border:1px solid #d9ad53;
+  border-radius:14px;
+  padding:12px;
+  width:100%;
+  max-width:420px;
+  box-shadow:0 4px 12px rgba(0,0,0,.35);
+}
+input,button,select{width:100%;padding:9px;margin:4px 0;border-radius:9px;font-size:13px}
 input,select{background:#fff;color:#111;border:0}
-button{background:#d9ad53;color:#171717;border:0;font-weight:bold;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.3)}
+button{background:#d9ad53;color:#171717;border:0;font-weight:bold;cursor:pointer;box-shadow:0 2px 5px rgba(0,0,0,.3)}
 button.secondary{background:#194737;color:#fff;border:1px solid #d9ad53}
 button:disabled{opacity:.45;cursor:not-allowed}
 
-.top-bar{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
-.voice-bar{
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
+/* التخطيط الرئيسي بعرض الجوال: التحكم يمين (~30%) والطاولة والأوراق يسار (~70%) */
+.game-shell{
+  width:100%;
+  height:100dvh;
+  display:grid;
+  grid-template-columns:minmax(225px, 30%) 1fr;
   gap:8px;
+  padding:6px 8px;
+  overflow:hidden;
+}
+
+/* عمود التحكم (اليمين في RTL) */
+.control-col{
+  background:#0b241b;
+  border:1px solid #d9ad53;
+  border-radius:14px;
+  padding:7px;
+  display:flex;
+  flex-direction:column;
+  gap:5px;
+  height:100%;
+  overflow-y:auto;
+}
+.top-bar{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:4px;
+  border-bottom:1px solid rgba(217,173,83,.35);
+  padding-bottom:4px;
+}
+.top-bar h3{margin:0;font-size:13px;color:#f2cc70;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.room-code-pill{
+  font-size:11px;
+  background:#164233;
+  border:1px solid #d9ad53;
+  padding:2px 6px;
+  border-radius:8px;
+  white-space:nowrap;
+}
+.voice-bar{
   background:#092118;
   border:1px solid #d9ad53;
-  border-radius:12px;
-  padding:8px 10px;
-  margin:8px 0;
-  flex-wrap:wrap;
+  border-radius:10px;
+  padding:5px;
+  display:flex;
+  flex-direction:column;
+  gap:4px;
 }
-.voice-btns{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
-.mini-btn{width:auto;margin:0;padding:8px 11px;font-size:12px;border-radius:10px}
+.voice-btns{display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px}
+.mini-btn{margin:0;padding:6px 4px;font-size:10px;border-radius:7px}
 .mic-live{background:#22c55e;color:#052e16}
 
-/* الطاولة السداسية */
+.host-tools-grid{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.host-tools-grid button{margin:0;padding:7px 5px;font-size:11px}
+
+.box{
+  background:#092118;
+  border:1px solid #398b70;
+  border-radius:10px;
+  padding:6px;
+  margin:0;
+}
+.turn-banner{
+  background:#164233;
+  border:1px solid #ffe08a;
+  color:#ffe08a;
+  padding:5px 6px;
+  border-radius:8px;
+  text-align:center;
+  font-weight:bold;
+  font-size:11px;
+  margin-bottom:4px;
+}
+.row-btns{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.row-btns button{margin:2px 0;padding:7px 4px;font-size:11px}
+.consult-trigger-btn{margin:2px 0;padding:7px;font-size:11px;background:#194737;color:#ffe08a;border:1px solid #d9ad53}
+.corner-actions-row{display:flex;justify-content:space-between;align-items:center;gap:4px;margin-top:4px}
+.corner-left-btn,.corner-right-btn{width:auto;flex:1;margin:0;padding:7px 5px;font-size:11px}
+.corner-left-btn{background:#194737;color:#ffe08a;border:1px solid #d9ad53}
+.corner-right-btn{background:#d9ad53;color:#171717}
+.resolve-btn{background:#f2cc70;color:#171717;font-size:11px;padding:7px 5px;margin:2px 0}
+.winner-banner-box{
+  background:#2b2005;
+  border:1.5px solid #f2cc70;
+  border-radius:9px;
+  padding:5px 6px;
+  text-align:center;
+  color:#ffe08a;
+  font-size:11px;
+  font-weight:bold;
+}
+.small{font-size:10px;color:#b9d4c8;margin:0}
+#message{font-size:11px;color:#ffe08a;line-height:1.3;min-height:14px}
+
+/* عمود الطاولة والأوراق (اليسار في RTL) */
+.board-col{
+  display:grid;
+  grid-template-rows:1fr auto;
+  gap:6px;
+  height:100%;
+  overflow:hidden;
+  position:relative;
+}
 .hex-stage{
   position:relative;
   width:100%;
-  max-width:420px;
-  height:450px;
-  margin:10px auto;
+  height:100%;
+  min-height:0;
   display:flex;
   align-items:center;
   justify-content:center;
+  overflow:hidden;
 }
 .hex-wood{
-  position:absolute;
-  width:340px;
-  height:370px;
+  position:relative;
+  width:min(82%, 440px);
+  height:min(88%, 275px);
   background:linear-gradient(135deg,#6d472c 0%,#4e301b 50%,#3b2211 100%);
-  clip-path:polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
-  box-shadow:0 12px 30px rgba(0,0,0,.65);
+  clip-path:polygon(16% 0%, 84% 0%, 100% 50%, 84% 100%, 16% 100%, 0% 50%);
+  box-shadow:0 10px 24px rgba(0,0,0,.6);
   display:flex;
   align-items:center;
   justify-content:center;
 }
 .hex-felt{
-  width:296px;
-  height:324px;
+  width:92%;
+  height:86%;
   background:radial-gradient(circle at center,#1d694e 0%,#104734 75%,#0a3023 100%);
-  clip-path:polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
+  clip-path:polygon(16% 0%, 84% 0%, 100% 50%, 84% 100%, 16% 100%, 0% 50%);
   display:flex;
   align-items:center;
   justify-content:center;
-  padding:18px;
+  padding:8px;
 }
 .table-center-board{
   background:rgba(7,28,20,.92);
   border:1.5px solid #d9ad53;
-  border-radius:14px;
-  padding:10px 8px;
+  border-radius:12px;
+  padding:6px 10px;
   text-align:center;
-  width:188px;
-  box-shadow:0 0 15px rgba(0,0,0,.5);
+  width:min(68%, 210px);
+  box-shadow:0 0 12px rgba(0,0,0,.5);
   z-index:2;
 }
-.table-center-title{color:#f2cc70;font-weight:bold;font-size:14px;margin-bottom:4px}
-.table-center-status{font-size:11px;color:#e6f5ee;line-height:1.5}
+.table-center-title{color:#f2cc70;font-weight:bold;font-size:12px;margin-bottom:2px}
+.table-center-status{font-size:10px;color:#e6f5ee;line-height:1.4}
 
 .seat-node{
   position:absolute;
-  width:124px;
+  width:116px;
   background:#0d2b21;
   border:2px solid #d9ad53;
-  border-radius:12px;
-  padding:6px 7px;
+  border-radius:10px;
+  padding:4px 5px;
   text-align:center;
   z-index:5;
-  box-shadow:0 4px 10px rgba(0,0,0,.55);
+  box-shadow:0 3px 8px rgba(0,0,0,.55);
   transition:all .2s ease;
 }
 .seat-node.team-1{
@@ -104,235 +219,278 @@ button:disabled{opacity:.45;cursor:not-allowed}
 }
 .seat-node.holder-glow{
   border-color:#ffe08a !important;
-  box-shadow:0 0 16px rgba(242,204,112,.85);
+  box-shadow:0 0 12px rgba(242,204,112,.85);
 }
 .seat-node.active-turn{
-  box-shadow:0 0 16px #ffe08a, 0 0 6px #fff;
-  transform:scale(1.05);
+  box-shadow:0 0 14px #ffe08a, 0 0 5px #fff;
+  transform:scale(1.04);
   z-index:8;
 }
 .seat-node.last-chance{
   background:linear-gradient(180deg,#5c1414 0%,#2e0808 100%) !important;
   border-color:#ff4d4d !important;
-  box-shadow:0 0 14px rgba(255,77,77,.75);
+  box-shadow:0 0 12px rgba(255,77,77,.75);
 }
 .seat-node.eliminated{opacity:.45;filter:grayscale(85%)}
 
+/* توزيع المقاعد الـ 6 بالوضع الأفقي */
 .pos-1{top:2px; left:50%; transform:translateX(-50%)}
-.pos-1.active-turn{transform:translateX(-50%) scale(1.05)}
-.pos-2{top:88px; right:2px}
-.pos-3{bottom:88px; right:2px}
+.pos-1.active-turn{transform:translateX(-50%) scale(1.04)}
+.pos-2{top:18%; right:2px}
+.pos-3{bottom:18%; right:2px}
 .pos-4{bottom:2px; left:50%; transform:translateX(-50%)}
-.pos-4.active-turn{transform:translateX(-50%) scale(1.05)}
-.pos-5{bottom:88px; left:2px}
-.pos-6{top:88px; left:2px}
+.pos-4.active-turn{transform:translateX(-50%) scale(1.04)}
+.pos-5{bottom:18%; left:2px}
+.pos-6{top:18%; left:2px}
 
-.crown-badge{font-size:15px;line-height:1;margin-bottom:1px}
+.crown-badge{font-size:12px;line-height:1}
 .seat-badge-top{
-  font-size:10px;
+  font-size:8.5px;
   font-weight:bold;
-  padding:1px 6px;
+  padding:1px 5px;
   border-radius:999px;
   display:inline-block;
-  margin-bottom:2px;
+  margin-bottom:1px;
 }
 .team-1 .seat-badge-top{background:#f2cc70;color:#1a1304}
 .team-2 .seat-badge-top{background:#4fc3f7;color:#041824}
-.seat-title{font-size:12px;font-weight:bold;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.seat-pts{font-size:11px;color:#ffe08a;font-weight:bold;margin-top:1px}
+.seat-title{font-size:10.5px;font-weight:bold;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.seat-pts{font-size:9.5px;color:#ffe08a;font-weight:bold}
 .seat-bid{
   display:inline-block;
-  margin-top:3px;
-  padding:1px 6px;
+  margin-top:2px;
+  padding:1px 5px;
   border-radius:999px;
-  font-size:10px;
+  font-size:8.5px;
   font-weight:bold;
   background:rgba(16,185,129,.22);
   color:#a7f3d0;
   border:1px solid rgba(167,243,208,.45);
 }
-.seat-bid.holder-pill{
-  background:#f2cc70;
-  color:#171717;
-  border-color:#ffe08a;
-}
-.seat-flags{margin-top:2px;display:flex;justify-content:center;gap:3px;flex-wrap:wrap}
-.flag-pill{font-size:9px;font-weight:bold;padding:1px 5px;border-radius:4px}
+.seat-bid.holder-pill{background:#f2cc70;color:#171717;border-color:#ffe08a}
+.seat-flags{margin-top:1px;display:flex;justify-content:center;gap:2px;flex-wrap:wrap}
+.flag-pill{font-size:8px;font-weight:bold;padding:1px 4px;border-radius:3px}
 .flag-challenge{background:#e53935;color:#fff}
 .flag-pass{background:#546e7a;color:#fff}
 .flag-warn{background:#ff1744;color:#fff}
 
-.resolve-bar{display:flex;justify-content:center;margin:6px 0}
-.resolve-btn{width:auto;margin:0;padding:9px 16px;font-size:14px;background:#f2cc70;color:#171717;border-radius:10px}
-
-.cards-row{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:8px 0}
+/* شريط الأوراق الأربعة أسفل الطاولة */
+.cards-tray{
+  background:#092118;
+  border:1px solid #d9ad53;
+  border-radius:12px;
+  padding:5px 8px;
+}
+.cards-tray-title{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  font-size:11px;
+  color:#f2cc70;
+  margin-bottom:3px;
+}
+.cards-row{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:0}
 .card-item{
   background:#f8fafc;
   color:#111827;
   border:2px solid #d9ad53;
-  border-radius:12px;
-  padding:6px 5px;
-  min-height:112px;
+  border-radius:9px;
+  padding:4px 5px;
+  min-height:70px;
   display:flex;
   flex-direction:column;
   justify-content:space-between;
-  box-shadow:0 3px 8px rgba(0,0,0,.35);
+  box-shadow:0 2px 6px rgba(0,0,0,.35);
 }
-.card-head{display:flex;justify-content:space-between;align-items:center;font-weight:bold;font-size:11px}
+.card-head{display:flex;justify-content:space-between;align-items:center;font-weight:bold;font-size:10px}
 .card-mid{
   text-align:center;
-  font-size:16px;
+  font-size:14px;
   font-weight:bold;
-  margin:2px 0;
   display:flex;
   align-items:center;
   justify-content:center;
-  min-height:54px;
+  min-height:30px;
 }
-.card-foot{text-align:center;font-size:10px;color:#4b5563;font-weight:bold}
+.card-foot{text-align:center;font-size:8.5px;color:#4b5563;font-weight:bold}
 .suit-red{color:#b91c1c}
 .suit-black{color:#111827}
+.ten-pips{display:grid;grid-template-columns:repeat(3,1fr);gap:0 2px;font-size:7.5px;line-height:1}
 
-.ten-pips{
-  display:grid;
-  grid-template-columns:repeat(3,1fr);
-  gap:1px 3px;
-  font-size:9px;
-  line-height:1;
+/* نوافذ عائمة فوق الطاولة حتى لا تتمدد الصفحة */
+.overlay-box{
+  position:absolute;
+  top:50%;
+  left:50%;
+  transform:translate(-50%,-50%);
+  width:min(92%, 390px);
+  max-height:86%;
+  overflow-y:auto;
+  background:rgba(9,33,24,.97);
+  border:2px solid #f2cc70;
+  border-radius:14px;
+  padding:10px;
+  z-index:30;
+  box-shadow:0 12px 32px rgba(0,0,0,.78);
 }
+.overlay-head{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:8px;
+  margin-bottom:6px;
+}
+.overlay-head h4{margin:0;color:#f2cc70;font-size:13px}
+.close-overlay-btn{width:auto;margin:0;padding:4px 9px;font-size:11px}
 
-.winner-banner-box{background:#2b2005;border:2px solid #f2cc70;border-radius:14px;padding:12px;margin:8px 0;text-align:center;color:#ffe08a;font-size:16px;font-weight:bold}
-.turn-banner{background:#164233;border:1px solid #ffe08a;color:#ffe08a;padding:8px;border-radius:10px;text-align:center;font-weight:bold;margin-bottom:8px}
-.box{background:#0b241b;border:1px solid #398b70;border-radius:12px;padding:10px;margin:10px 0}
-.row-btns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.consult-trigger-btn{margin-top:8px;background:#194737;color:#ffe08a;border:1px solid #d9ad53}
-.corner-actions-row{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px}
-.corner-left-btn{width:auto;margin:0;padding:9px 13px;font-size:13px;background:#194737;color:#ffe08a;border:1px solid #d9ad53}
-.corner-right-btn{width:auto;margin:0;padding:9px 14px;font-size:13px;background:#d9ad53;color:#171717}
-.reveal-card{background:#082017;border:1px solid #398b70;border-radius:10px;padding:8px;margin:5px 0;font-size:13px}
+.reveal-card{background:#082017;border:1px solid #398b70;border-radius:8px;padding:6px;margin:4px 0;font-size:11.5px}
 .reveal-card.top-winner{border:2px solid #ffe08a;background:#183d2e}
-.gift-row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:6px 0;background:#082218;padding:8px;border-radius:8px;border:1px solid #2b6e56}
-.gift-row span{flex:1;font-size:13px}
-.gift-row input{width:115px;margin:0;padding:8px;font-size:14px}
-.small{font-size:12px;color:#b9d4c8}
+.gift-row{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:5px 0;background:#082218;padding:6px;border-radius:8px;border:1px solid #2b6e56}
+.gift-row span{flex:1;font-size:11.5px}
+.gift-row input{width:90px;margin:0;padding:6px;font-size:12px}
+
+/* شاشات العرض الضيقة جداً (الوضع الطولي احتياطاً) */
+@media (max-width:600px){
+  .game-shell{grid-template-columns:1fr;grid-template-rows:auto 1fr;overflow-y:auto;height:100dvh}
+  .control-col{height:auto;overflow:visible}
+  .board-col{height:auto;min-height:460px}
+}
 </style>
 </head>
 <body>
-<h1>♠ مداقش خالد ♠</h1>
 
-<div class="panel" id="loginPanel">
-<h3>دخول اللعبة</h3>
-<input id="name" placeholder="اكتب اسمك">
-<button onclick="window.loginGame()">دخول</button>
-</div>
+<div class="auth-wrap" id="authWrap">
+  <h1>♠ مداقش خالد ♠</h1>
 
-<div class="panel hidden" id="homePanel">
-<h3>الغرف</h3>
-<input id="roomName" placeholder="اسم الغرفة">
-<button onclick="createRoom()">إنشاء غرفة جديدة</button>
-<hr>
-<input id="roomCode" placeholder="أدخل رمز الغرفة">
-<button onclick="joinRoom()">دخول غرفة موجودة</button>
-</div>
-
-<div class="panel hidden" id="gamePanel">
-<div class="top-bar">
-  <h3 id="roomTitle" style="margin:0">الغرفة</h3>
-  <span>الرمز: <strong id="code" style="color:#f2cc70;font-size:18px"></strong></span>
-</div>
-
-<div class="voice-bar">
-  <div>
-    <div style="font-weight:bold;color:#f2cc70;font-size:13px">🎙️ الصوت المباشر</div>
-    <div id="micStatusText" class="small">بانتظار تشغيل الصوت</div>
+  <div class="panel" id="loginPanel">
+    <h3 style="margin:0 0 6px">دخول اللعبة</h3>
+    <input id="name" placeholder="اكتب اسمك">
+    <button onclick="window.loginGame()">دخول</button>
   </div>
-  <div class="voice-btns">
-    <button id="micToggleBtn" class="secondary mini-btn" onclick="toggleLiveMic()">تشغيل المايك 🎤</button>
-    <button class="secondary mini-btn" onclick="enableSpeakerPlayback()">تفعيل السماع 🔊</button>
-    <button class="secondary mini-btn" onclick="reconnectVoiceNow()">إعادة الربط 🔄</button>
+
+  <div class="panel hidden" id="homePanel">
+    <h3 style="margin:0 0 6px">الغرف</h3>
+    <input id="roomName" placeholder="اسم الغرفة">
+    <button onclick="createRoom()">إنشاء غرفة جديدة</button>
+    <hr>
+    <input id="roomCode" placeholder="أدخل رمز الغرفة">
+    <button onclick="joinRoom()">دخول غرفة موجودة</button>
   </div>
 </div>
 
-<p id="roomStatus" class="small" style="margin:4px 0">بانتظار اللاعبين...</p>
-<div id="winnerBanner" class="winner-banner-box hidden"></div>
+<div class="game-shell hidden" id="gamePanel">
+  <!-- عمود التحكم والمزايدة وأدوات المضيف (اليمين) -->
+  <div class="control-col">
+    <div class="top-bar">
+      <h3 id="roomTitle">الغرفة</h3>
+      <span class="room-code-pill">الرمز: <strong id="code" style="color:#f2cc70"></strong></span>
+    </div>
 
-<div class="hex-stage">
-  <div class="hex-wood">
-    <div class="hex-felt">
-      <div class="table-center-board">
-        <div class="table-center-title">وسط الطاولة ♠</div>
-        <div class="table-center-status" id="tableCenterInfo">بانتظار بدء اللعب...</div>
+    <div class="voice-bar">
+      <div class="small" id="micStatusText">🎙️ بانتظار تشغيل الصوت</div>
+      <div class="voice-btns">
+        <button id="micToggleBtn" class="secondary mini-btn" onclick="toggleLiveMic()">تشغيل المايك 🎤</button>
+        <button class="secondary mini-btn" onclick="enableSpeakerPlayback()">السماع 🔊</button>
+        <button class="secondary mini-btn" onclick="reconnectVoiceNow()">إعادة الربط 🔄</button>
       </div>
     </div>
+
+    <p id="roomStatus" class="small">بانتظار اللاعبين...</p>
+    <div id="winnerBanner" class="winner-banner-box hidden"></div>
+
+    <div class="host-tools-grid">
+      <button id="addBotBtn" class="secondary hidden" onclick="addBotPlayer()">إضافة كمبيوتر 🤖</button>
+      <button id="startGameBtn" class="hidden" onclick="startGame()">بدء اللعبة ♠️</button>
+      <button id="resolveRoundBtn" class="resolve-btn hidden" onclick="autoResolveRound()">🃏 كشف وحسم الجولة</button>
+      <button id="nextRoundBtn" class="corner-right-btn hidden" onclick="nextRound()">الجولة التالية ⏭️</button>
+    </div>
+
+    <div id="playerBidControls" class="box hidden">
+      <div id="turnBanner" class="turn-banner">بانتظار تحديد الدور...</div>
+      <input id="myBidInput" type="number" min="5" step="5" placeholder="سومة من مضاعفات 5">
+      <div class="row-btns">
+        <button id="raiseBidBtn" onclick="submitBid()">رفع السوق ⬆️</button>
+        <button id="passBidBtn" class="secondary" onclick="passBid()">انسحاب 🏳️</button>
+      </div>
+      <button id="equalMarketBtn" class="secondary hidden" onclick="takeEqualMarket()">مسك السوق بنفس الرصيد 👑</button>
+      <button id="shortMarketBtn" class="secondary hidden" onclick="enterShortMarket()">دخول بسوقي 💰</button>
+
+      <button id="openConsultBtn" class="consult-trigger-btn hidden" onclick="toggleConsultPanel()">مشاورة الزملاء 🤝</button>
+
+      <div id="holderConsultBox" class="box hidden" style="margin-top:4px">
+        <b style="font-size:11px">مشاورة زملاء الفريق للمداقشة:</b>
+        <p class="small" id="consultStatusText">أنت ماسك السوق — اختر هل تشاور زملاءك في فريقك أم لا.</p>
+        <div class="row-btns">
+          <button id="enableConsultBtn" onclick="setConsultTeammates(true)">شاور زملائي ✓</button>
+          <button id="disableConsultBtn" class="secondary" onclick="setConsultTeammates(false)">بدون مشاورة ✕</button>
+        </div>
+      </div>
+
+      <div id="teammateConsultReplyBox" class="box hidden" style="margin-top:4px">
+        <b style="font-size:11px">ماسك السوق يشاورك: تبغى تداقش؟</b>
+        <p class="small" style="color:#ffd54f">الافتراضي «لا أداقش» إلا إذا ضغطت «نعم، أداقش»</p>
+        <div class="row-btns">
+          <button id="replyYesBtn" onclick="replyConsultChallenge(true)">نعم، أداقش 🔥</button>
+          <button id="replyNoBtn" class="secondary" onclick="replyConsultChallenge(false)">لا أداقش ✕</button>
+        </div>
+      </div>
+
+      <button id="toggleChallengeBtn" class="secondary hidden" onclick="toggleChallenge()">إعلان مداقشة 🔥</button>
+
+      <div class="corner-actions-row">
+        <button id="giftShortcutBtn" class="corner-left-btn hidden" onclick="focusGiftBox()">توزيع النقاط 🎁</button>
+        <span id="leftCornerSpacer"></span>
+      </div>
+    </div>
+
+    <div id="message"></div>
+    <button class="secondary" style="margin-top:auto;padding:7px;font-size:11px" onclick="leaveRoom()">مغادرة الطاولة</button>
   </div>
-  <div id="players"></div>
-</div>
 
-<div class="resolve-bar">
-  <button id="resolveRoundBtn" class="resolve-btn hidden" onclick="autoResolveRound()">🃏 كشف أوراق وحسم الجولة</button>
-</div>
+  <!-- عمود الطاولة السداسية والأوراق الأربعة (اليسار) -->
+  <div class="board-col">
+    <div class="hex-stage">
+      <div class="hex-wood">
+        <div class="hex-felt">
+          <div class="table-center-board">
+            <div class="table-center-title">وسط الطاولة ♠</div>
+            <div class="table-center-status" id="tableCenterInfo">بانتظار بدء اللعب...</div>
+          </div>
+        </div>
+      </div>
+      <div id="players"></div>
 
-<button id="addBotBtn" class="secondary hidden" onclick="addBotPlayer()">إضافة لاعب كمبيوتر 🤖</button>
-<button id="startGameBtn" class="hidden" onclick="startGame()">بدء اللعبة ♠️</button>
+      <!-- نافذة عائمة لتوزيع النقاط -->
+      <div id="teammateGiftBox" class="overlay-box hidden">
+        <div class="overlay-head">
+          <h4>توزيع النقاط على زملائك الداخلين السوق 🎁</h4>
+          <button class="secondary close-overlay-btn" onclick="hide('teammateGiftBox')">إغلاق ✕</button>
+        </div>
+        <p class="small" id="giftPoolInfo" style="margin-bottom:6px">أنت ماسك السوق وفزت بالجولة — وزّع نقاطك على زملائك الداخلين السوق غير المداقشين.</p>
+        <div id="giftTargetsContainer"></div>
+        <button id="sendGiftsBtn" onclick="distributeTeammateGifts()">إرسال التوزيع واعتماد النقاط 🎁</button>
+      </div>
 
-<h4 style="margin:10px 0 4px;color:#f2cc70">أوراقك الخاصة</h4>
-<div id="cards" class="cards-row">بانتظار بدء اللعب</div>
+      <!-- نافذة عائمة لكشف أوراق المداقشين وحساب الفائز -->
+      <div id="showdownRevealBox" class="overlay-box hidden">
+        <div class="overlay-head">
+          <h4>كشف أوراق المداقشين وحساب الفائز</h4>
+          <button class="secondary close-overlay-btn" onclick="hide('showdownRevealBox')">إغلاق ✕</button>
+        </div>
+        <p class="small" id="showdownSummary" style="margin-bottom:6px">تُكشف أوراق ماسك السوق والمداقشين فقط لمعرفة الفائز.</p>
+        <button onclick="revealAllHandsAndComputeWinner()">كشف الأوراق وحساب الفائز 🃏</button>
+        <div id="revealedHandsList"></div>
+      </div>
+    </div>
 
-<div id="playerBidControls" class="box hidden">
-  <div id="turnBanner" class="turn-banner">بانتظار تحديد الدور...</div>
-  <input id="myBidInput" type="number" min="5" step="5" placeholder="أدخل سومتك (مثال: 100)">
-  <div class="row-btns">
-    <button id="raiseBidBtn" onclick="submitBid()">رفع السوق ⬆️</button>
-    <button id="passBidBtn" class="secondary" onclick="passBid()">انسحاب 🏳️</button>
-  </div>
-  <button id="equalMarketBtn" class="secondary hidden" onclick="takeEqualMarket()">مسك السوق بنفس الرصيد 👑</button>
-  <button id="shortMarketBtn" class="secondary hidden" onclick="enterShortMarket()">دخول بسوقي 💰</button>
-
-  <button id="openConsultBtn" class="consult-trigger-btn hidden" onclick="toggleConsultPanel()">مشاورة الزملاء 🤝</button>
-
-  <div id="holderConsultBox" class="box hidden">
-    <b>مشاورة زملاء الفريق للمداقشة:</b>
-    <p class="small" id="consultStatusText">أنت ماسك السوق — اختر هل تشاور زملاءك في فريقك أم لا.</p>
-    <div class="row-btns">
-      <button id="enableConsultBtn" onclick="setConsultTeammates(true)">شاور زملائي ✓</button>
-      <button id="disableConsultBtn" class="secondary" onclick="setConsultTeammates(false)">بدون مشاورة ✕</button>
+    <div class="cards-tray">
+      <div class="cards-tray-title">
+        <span>أوراقك الخاصة</span>
+        <span class="small">مداقش خالد</span>
+      </div>
+      <div id="cards" class="cards-row">بانتظار بدء اللعب</div>
     </div>
   </div>
-
-  <div id="teammateConsultReplyBox" class="box hidden">
-    <b>ماسك السوق يشاورك: تبغى تداقش؟</b>
-    <p class="small" style="color:#ffd54f">الافتراضي «لا أداقش» إلا إذا ضغطت «نعم، أداقش»</p>
-    <div class="row-btns">
-      <button id="replyYesBtn" onclick="replyConsultChallenge(true)">نعم، أداقش 🔥</button>
-      <button id="replyNoBtn" class="secondary" onclick="replyConsultChallenge(false)">لا أداقش ✕</button>
-    </div>
-  </div>
-
-  <button id="toggleChallengeBtn" class="secondary hidden" onclick="toggleChallenge()">إعلان مداقشة 🔥</button>
-
-  <div class="corner-actions-row">
-    <button id="giftShortcutBtn" class="corner-left-btn hidden" onclick="focusGiftBox()">توزيع النقاط 🎁</button>
-    <span id="leftCornerSpacer"></span>
-    <button id="nextRoundBtn" class="corner-right-btn hidden" onclick="nextRound()">الجولة التالية ⏭️</button>
-  </div>
-</div>
-
-<div id="teammateGiftBox" class="box hidden">
-  <h4 style="margin:0 0 6px;color:#f2cc70">توزيع النقاط على زملائك الداخلين السوق (غير المداقشين) 🎁</h4>
-  <p class="small" id="giftPoolInfo">أنت ماسك السوق وفزت بالجولة — وزّع نقاطك على زملائك الداخلين السوق غير المداقشين.</p>
-  <div id="giftTargetsContainer"></div>
-  <button id="sendGiftsBtn" onclick="distributeTeammateGifts()">إرسال التوزيع واعتماد النقاط 🎁</button>
-</div>
-
-<div id="showdownRevealBox" class="box hidden">
-  <h4 style="margin:0 0 6px">كشف أوراق المداقشين وحساب الفائز</h4>
-  <p class="small" id="showdownSummary">تُكشف أوراق ماسك السوق والمداقشين فقط لمعرفة الفائز.</p>
-  <button onclick="revealAllHandsAndComputeWinner()">كشف الأوراق وحساب الفائز 🃏</button>
-  <div id="revealedHandsList"></div>
-</div>
-
-<div id="message" style="margin:8px 0;color:#ffe08a;font-size:13px"></div>
-<button class="secondary" onclick="leaveRoom()">مغادرة الطاولة</button>
 </div>
 
 <script>
@@ -663,8 +821,8 @@ function toggleConsultPanel(){
 
 function focusGiftBox(){
   if($("giftShortcutBtn").classList.contains("hidden")) return;
+  hide("showdownRevealBox");
   show("teammateGiftBox");
-  $("teammateGiftBox").scrollIntoView({ behavior: "smooth", block: "nearest" });
 }
 
 function getAlternatingTeamBySeat(seatNum){
@@ -866,7 +1024,7 @@ async function addBotPlayer(){
 }
 
 async function openRoom(){
-  hide("homePanel");
+  hide("authWrap");
   show("gamePanel");
   $("roomTitle").textContent = room.room_name;
   $("code").textContent = room.room_code;
@@ -1376,7 +1534,7 @@ function renderBidsPanel(){
   $("myBidInput").disabled = !isMyTurn || amInactive;
   $("raiseBidBtn").disabled = !isMyTurn || amInactive;
   $("passBidBtn").disabled = !isMyTurn || amInactive;
-  $("myBidInput").placeholder = top ? `أدخل سومة من مضاعفات 5 أعلى من ${top.amount}` : "أدخل سومة من مضاعفات 5 (مثال: 100)";
+  $("myBidInput").placeholder = top ? `مضاعفات 5 أعلى من ${top.amount}` : "سومة من مضاعفات 5 (مثال: 100)";
 
   const canTakeEqual = Boolean(isMyTurn && !amInactive && top && myScore > 0 && myScore === Number(top.amount) && myNum !== top.playerNum);
   $("equalMarketBtn").classList.toggle("hidden", !canTakeEqual);
@@ -1999,6 +2157,7 @@ async function refreshRoom(){
   if(isPlaying) renderBidsPanel();
   else {
     hide("teammateGiftBox");
+    hide("showdownRevealBox");
     $("tableCenterInfo").textContent = isFinished ? "انتهت اللعبة 🏆" : "بانتظار اكتمال اللاعبين وبدء اللعب";
   }
 }
@@ -2260,6 +2419,8 @@ async function nextRound(){
 
   $("myBidInput").value = "";
   $("revealedHandsList").innerHTML = "";
+  hide("showdownRevealBox");
+  hide("teammateGiftBox");
 
   await refreshRoom();
   await loadMyCards();
@@ -2290,7 +2451,9 @@ async function leaveRoom(){
     roomChannel = null;
   }
   room = null; myPlayer = null; playersCache = [];
-  hide("gamePanel"); show("homePanel");
+  hide("gamePanel");
+  show("authWrap");
+  show("homePanel");
 }
 
 window.addEventListener("beforeunload", () => {
